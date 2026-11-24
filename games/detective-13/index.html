@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-left"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탐정: 범인을 찾아라</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1b2f;--panel:#2a2742;--panel2:#35315a;--ink:#f5f1ff;--dim:#b7b0d6;--gold:#ffd166;--good:#4cd37a;--bad:#ff6b6b;--line:#4a4575}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Gowun Dodum',sans-serif;font-size:15px}
+h1,h2,h3,.jua{font-family:'Jua',sans-serif;font-weight:400}
+button{font-family:'Jua',sans-serif;font-size:15px;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;background:var(--panel2);color:var(--ink)}
+button:hover{filter:brightness(1.15)}
+button:disabled{opacity:.4;cursor:default;filter:none}
+button.primary{background:var(--gold);color:#2a2000}
+button.sel{outline:3px solid var(--gold)}
+.hidden{display:none!important}
+.screen{max-width:1200px;margin:0 auto;padding:12px 16px 40px}
+/* 첫 화면 */
+.title{text-align:center;margin:18px 0 4px;font-size:40px;color:var(--gold);text-shadow:0 3px 0 #000}
+.sub{text-align:center;color:var(--dim);margin-bottom:18px}
+.pickrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:10px 0 20px}
+.pick{background:var(--panel);border:3px solid transparent;border-radius:16px;padding:12px;text-align:center;cursor:pointer}
+.pick.on{border-color:var(--gold)}
+.pick img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;background:#0002}
+.pick .big{font-size:56px;line-height:1.2}
+.pick .nm{font-family:'Jua';font-size:20px;margin-top:6px}
+.pick .ds{color:var(--dim);font-size:13px}
+.center{text-align:center}
+.stats{color:var(--dim);font-size:13px;text-align:center;margin-top:8px}
+/* 카드 */
+.card{position:relative;width:var(--w,84px);border-radius:10px;background:#fff;color:#222;border:4px solid var(--c,#999);overflow:hidden;flex:none;cursor:pointer;user-select:none}
+.card .art{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:calc(var(--w,84px)*.5);background:#f3efe6}
+.card .art img{width:100%;height:100%;object-fit:cover;display:block}
+.card .nm{font-size:calc(var(--w,84px)*.1 + 4px);text-align:center;padding:2px 2px 0;line-height:1.15;font-weight:700;min-height:2.3em;display:flex;align-items:center;justify-content:center;word-break:keep-all}
+.card .tag{display:flex;justify-content:space-between;font-size:calc(var(--w,84px)*.06 + 6px);padding:0 4px 3px;color:#555;white-space:nowrap}
+.card .tag b{color:var(--c)}
+.card.back{background:repeating-linear-gradient(45deg,#3b3566,#3b3566 8px,#443d75 8px,#443d75 16px);border-color:#6c63a8;color:var(--ink)}
+.card.back .art{background:transparent;font-size:calc(var(--w,84px)*.4)}
+.card.back .nm{color:var(--ink)}
+.card .stamp{position:absolute;top:4px;right:4px;font-size:calc(var(--w,84px)*.28);filter:drop-shadow(0 1px 1px #0008)}
+.card .pct{position:absolute;left:3px;top:3px;background:#000b;color:#fff;font-size:11px;border-radius:6px;padding:1px 5px}
+.card.dead{opacity:.35}
+.card.chosen{outline:4px solid var(--gold);outline-offset:2px}
+.card .seen{position:absolute;left:3px;top:3px;background:#2d6cdf;color:#fff;font-size:10px;border-radius:6px;padding:1px 5px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+/* 게임판 */
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.top .ttl{font-family:'Jua';font-size:22px;color:var(--gold);margin-right:auto}
+.chip{background:var(--panel2);border-radius:20px;padding:4px 10px;font-size:13px}
+.turn{font-family:'Jua';font-size:16px;padding:5px 12px;border-radius:20px}
+.turn.me{background:var(--good);color:#063}
+.turn.comp{background:#ff9f43;color:#402000}
+.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border-radius:16px;padding:12px;margin-bottom:12px}
+.panel h3{margin:0 0 8px;font-size:18px;display:flex;align-items:center;gap:8px}
+.panel h3 .r{margin-left:auto;display:flex;gap:6px}
+.panel h3 .r button{font-size:13px;padding:5px 10px}
+.hint{color:var(--dim);font-size:13px}
+.zone{display:flex;gap:14px;flex-wrap:wrap}
+.zone>div{flex:1 1 auto}
+.zl{font-size:13px;color:var(--dim);margin-bottom:4px}
+.bubble{background:#fff;color:#222;border-radius:14px;padding:10px 12px;margin-top:8px;position:relative;font-size:15px;line-height:1.45}
+.bubble:empty{display:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1 1 120px;padding:12px}
+.qgrid{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.qgrid button{padding:6px 10px;font-size:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:3px;border:1px solid #0005}
+.memo-type{margin-bottom:10px}
+.memo-type .zl{font-family:'Jua';font-size:15px;color:var(--ink)}
+table.log{width:100%;border-collapse:collapse;font-size:13px}
+table.log td,table.log th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+table.log tr.me td:first-child{color:var(--good)}
+table.log tr.comp td:first-child{color:#ffb36b}
+.logwrap{max-height:280px;overflow:auto}
+textarea{width:100%;min-height:70px;background:#1a182b;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;font-size:14px}
+input[type=text]{width:100%;background:#1a182b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;font-family:inherit;font-size:14px}
+.ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.box{background:var(--panel);border-radius:18px;padding:18px;max-width:640px;width:100%;max-height:90vh;overflow:auto}
+.box h2{margin:0 0 10px;color:var(--gold)}
+.box li{margin:4px 0;line-height:1.5}
+.helper{background:#1f3b2c;border:1px solid #2f6b47;border-radius:12px;padding:8px 10px;font-size:14px;margin-bottom:8px}
+.guess{font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ok{color:var(--good)} .no{color:var(--bad)}
+.thinking::after{content:'…';animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.mini{font-size:12px;padding:4px 8px}
+@media(max-width:520px){.title{font-size:30px}.card{--w:66px}}
+</style>
+</head>
+<body>
+
+<!-- 첫 화면 -->
+<div id="home" class="screen">
+  <h1 class="title">🕵️ 탐정: 범인을 찾아라</h1>
+  <div class="sub">컴퓨터 탐정과 1:1 추리 대결! 내 사건의 <b>범인·장소·도구</b>를 먼저 맞히면 승리</div>
+  <h3>① 사건 주제 고르기</h3>
+  <div class="pickrow" id="themePick"></div>
+  <h3>② 컴퓨터 탐정 실력</h3>
+  <div class="pickrow" id="levelPick"></div>
+  <div class="center">
+    <button class="primary" style="font-size:20px;padding:12px 30px" onclick="startSetup()">사건 시작! 🔍</button>
+    <button onclick="show('rules')">📖 규칙 보기</button>
+    <button id="muteBtn0" onclick="toggleMute()">🔊</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+
+<!-- 카드 고르기 -->
+<div id="setup" class="screen hidden">
+  <h2 class="jua" style="color:var(--gold)">🎴 내 카드 5장을 받았어요</h2>
+  <div class="hint" id="storyLine"></div>
+  <p>이 중에서 <b>컴퓨터 탐정이 풀어야 할 사건</b>을 골라 주세요: <b>사람 1장 · 장소 1장 · 도구 1장</b>.<br>
+  나머지 2장은 <b>나만 보는 비밀 카드 ①②</b>가 돼요. <span class="hint">(💡 같은 색 3장은 피하는 게 좋아요. 색을 물어보면 금방 들키거든요!)</span></p>
+  <div class="row" id="handRow" style="--w:110px"></div>
+  <p class="hint" id="setupMsg">아직 고르지 않았어요.</p>
+  <button class="primary" id="setupGo" disabled onclick="finishSetup()">이걸로 정했어요 ✅</button>
+  <button onclick="autoPick()">🎲 알아서 골라 줘</button>
+  <button onclick="goHome()">← 처음으로</button>
+</div>
+
+<!-- 게임 -->
+<div id="game" class="screen hidden">
+  <div class="top">
+    <span class="ttl" id="gTitle">🕵️ 탐정: 범인을 찾아라</span>
+    <span class="chip" id="gLevel"></span>
+    <span class="turn me" id="turnTag">내 차례</span>
+    <button class="mini" onclick="show('rules')">📖 규칙</button>
+    <button class="mini" id="muteBtn" onclick="toggleMute()">🔊</button>
+    <button class="mini" onclick="pause()">⏸</button>
+    <button class="mini" onclick="if(confirm('지금 사건을 그만두고 처음으로 갈까요?'))goHome()">🏠</button>
+  </div>
+  <div class="layout">
+    <div>
+      <div class="panel">
+        <h3>🤖 컴퓨터 탐정의 칸막이</h3>
+        <div class="zone">
+          <div><div class="zl">컴퓨터의 사건 카드 (나는 보이고, 컴퓨터는 못 봐요)</div><div class="row" id="compCase"></div></div>
+          <div><div class="zl">컴퓨터만 보는 비밀 카드</div><div class="row" id="compInside"></div></div>
+        </div>
+        <div class="bubble" id="compBubble"></div>
+      </div>
+      <div class="panel">
+        <h3>🕵️ 비밀 정보원 <span class="hint">한 장을 몰래 볼 수 있어요</span></h3>
+        <div class="row" id="infoRow" style="--w:62px"></div>
+      </div>
+      <div class="panel">
+        <h3>🙋 나의 칸막이</h3>
+        <div class="zone">
+          <div><div class="zl">내 사건 카드 (나는 못 봐요! 이걸 맞혀야 해요)</div><div class="row" id="myCase"></div></div>
+          <div><div class="zl">나만 보는 비밀 카드</div><div class="row" id="myInside"></div></div>
+        </div>
+      </div>
+      <div class="panel" id="actPanel">
+        <h3>🎯 내 행동 <span class="hint">한 턴에 하나</span></h3>
+        <div class="acts" id="actBtns">
+          <button onclick="openAsk()">❓ 질문하기</button>
+          <button onclick="openPeek()">🕵️ 정보원 보기</button>
+          <button onclick="openAccuse()">⚖️ 고발하기</button>
+        </div>
+        <div id="actBody"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>📋 추리 메모판
+          <span class="r">
+            <button id="modeBtn" onclick="toggleMode()">🗂️ 펼치기로</button>
+            <button id="helpBtn" onclick="toggleHelper()">🧠 도우미 켜짐</button>
+          </span>
+        </h3>
+        <div id="helperBox" class="helper"></div>
+        <div class="hint" style="margin-bottom:6px">카드를 누르면 ❌아님 · ⭕내 사건 같음 · 🤔헷갈림 표시와 메모를 남길 수 있어요.</div>
+        <div id="memo"></div>
+        <div style="margin-top:6px"><button onclick="checkGuess()">🔎 내 예상(⭕) 검사하기</button></div>
+        <div id="guessList" style="margin-top:6px"></div>
+      </div>
+      <div class="panel">
+        <h3>📜 질문 기록 <span class="hint">자동으로 쌓여요</span></h3>
+        <div class="logwrap"><table class="log"><thead><tr><th>#</th><th>누가</th><th>내용</th><th>대답</th></tr></thead><tbody id="logBody"></tbody></table></div>
+      </div>
+      <div class="panel">
+        <h3>✏️ 탐정 수첩</h3>
+        <textarea id="notebook" placeholder="자유롭게 적어 보세요. 예) 빨강 0장이면 빨강 카드는 다 아님!"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 규칙 -->
+<div id="rules" class="ov hidden" onclick="if(event.target===this)hide('rules')">
+  <div class="box">
+    <h2>📖 규칙</h2>
+    <ol>
+      <li>카드는 <b>사람 · 장소 · 도구</b> 세 종류. 색이 6가지이고 색마다 사람·장소·도구가 1장씩 있어요 (모두 18장).</li>
+      <li>나와 컴퓨터는 5장씩 받아요. 내가 고른 3장은 <b>컴퓨터의 사건</b>이 되고, 컴퓨터가 고른 3장은 <b>나의 사건</b>이 돼요.</li>
+      <li>내 사건 카드는 <b>컴퓨터만 볼 수 있고 나는 못 봐요.</b> 남은 2장은 각자만 보는 <b>비밀 카드 ①②</b>.</li>
+      <li>남은 8장은 가운데 <b>비밀 정보원 A~H</b>로 뒤집어 둬요.</li>
+      <li>차례마다 하나만 해요:
+        <ul>
+          <li>❓ <b>질문</b>: "①번(또는 ②번) 비밀 카드까지 포함해서, ○○ 카드 몇 장 보여요?" — ○○은 색 하나, 또는 남자/여자·실내/실외·가까이/멀리 중 하나. 상대는 <b>내 사건 카드 3장 + 자기 비밀 카드 1장</b>을 세어서 정직하게 답해요.</li>
+          <li>🕵️ <b>정보원</b>: 가운데 카드 한 장을 몰래 봐요. 그 카드는 누구의 사건도 아니에요.</li>
+          <li>⚖️ <b>고발</b>: 사람·장소·도구를 하나씩 말해요. 다 맞으면 <b>바로 승리!</b> 틀리면 "틀렸어요"만 듣고 차례가 끝나요.</li>
+        </ul></li>
+      <li>💡 이미 보이는 카드는 내 사건이 아니에요. 그걸 지우면 후보가 <b>13장</b> 남아요.</li>
+      <li>💡 "0장"이라는 대답은 아주 좋은 단서예요!</li>
+    </ol>
+    <p class="hint">키보드: P/Esc 일시정지 · M 소리 · 1 질문 · 2 정보원 · 3 고발</p>
+    <div class="center"><button class="primary" onclick="hide('rules')">알겠어요!</button></div>
+  </div>
+</div>
+
+<!-- 카드 메모 팝업 -->
+<div id="pop" class="ov hidden" onclick="if(event.target===this)hide('pop')">
+  <div class="box" style="max-width:380px">
+    <div class="row" style="justify-content:center" id="popCard"></div>
+    <div class="center hint" id="popInfo" style="margin:6px 0"></div>
+    <div class="acts" id="popMarks"></div>
+    <div style="margin-top:10px"><input type="text" id="popNote" placeholder="이 카드 메모 (예: 3번 질문에서 의심)"></div>
+    <div class="center" style="margin-top:10px"><button class="primary" onclick="savePop()">확인</button></div>
+  </div>
+</div>
+
+<!-- 일시정지 -->
+<div id="pauseOv" class="ov hidden"><div class="box center"><h2>⏸ 잠깐 쉬는 중</h2><button class="primary" onclick="unpause()">계속하기 (P)</button></div></div>
+
+<!-- 결과 -->
+<div id="result" class="ov hidden"><div class="box" id="resultBox"></div></div>
+
+<script src="cards.js"></script>
+<script>
+'use strict';
+const D = window.CARDS;
+const COLOR = Object.fromEntries(D.colors.map(c => [c.id, c]));
+const LEVELS = [
+  {id:'easy', name:'쉬움', emoji:'🐣', ds:'아무 질문이나 하고, 천천히 추리해요'},
+  {id:'normal', name:'보통', emoji:'🦉', ds:'똑똑하게 묻지만 가끔 실수해요'},
+  {id:'hard', name:'어려움', emoji:'🦊', ds:'모든 경우를 계산해서 가장 좋은 수만 둬요'},
+];
+const SUBN = {p:['남자','여자'], l:['실내 장소','실외 장소'], t:['가까이 쓰는 도구','멀리 쓰는 도구']};
+const SUBS = {p:['남','여'], l:['실내','실외'], t:['가까이','멀리']};
+const TYPEN = {p:'사람', l:'장소', t:'도구'};
+const SLOT = 'ABCDEFGH';
+
+// ---------- 저장 ----------
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('detective13.'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('detective13.'+k, JSON.stringify(v)); }catch(e){} },
+};
+let opt = Object.assign({theme:'fairy', level:'easy', mute:false, mode:'table', helper:true}, store.get('opt', {}));
+function saveOpt(){ store.set('opt', opt); }
+
+// ---------- 소리 ----------
+let AC = null;
+function beep(f=600, d=0.08, type='sine', v=0.08){
+  if(opt.mute) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f; g.gain.value = v;
+    o.connect(g); g.connect(AC.destination);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + d);
+    o.start(); o.stop(AC.currentTime + d);
+  }catch(e){}
+}
+const sfx = {
+  click(){ beep(700,.05,'triangle'); },
+  ask(){ beep(520,.08); setTimeout(()=>beep(780,.1),90); },
+  peek(){ beep(300,.15,'sine'); setTimeout(()=>beep(450,.15),120); },
+  wrong(){ beep(220,.25,'sawtooth',.05); },
+  win(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.18,'triangle'),i*130)); },
+  lose(){ [400,330,262].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle'),i*170)); },
+};
+function toggleMute(){ opt.mute = !opt.mute; saveOpt(); updMute(); }
+function updMute(){ ['muteBtn','muteBtn0'].forEach(id => document.getElementById(id).textContent = opt.mute ? '🔇' : '🔊'); }
+
+// ---------- 공용 ----------
+const $ = id => document.getElementById(id);
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
+function shuffle(a, rnd=Math.random){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function pickRand(a, rnd=Math.random){ return a[Math.floor(rnd()*a.length)]; }
+
+// 질문 q: 'c:red' (색) 또는 's:p1' (분류)
+function matches(card, q){
+  if(q[0]==='c') return card.color === q.slice(2);
+  return card.type === q[2] && card.sub === +q[3];
+}
+function qName(q){
+  if(q[0]==='c') return COLOR[q.slice(2)].name + ' 카드';
+  return SUBN[q[2]][+q[3]];
+}
+function qHTML(q){
+  if(q[0]==='c') return `<span class="dot" style="background:${COLOR[q.slice(2)].hex}"></span>${qName(q)}`;
+  return qName(q);
+}
+
+// ================= 추리 엔진 (사람·컴퓨터 같이 씀) =================
+// 지식 K: seen(보이는 카드 id), peeks(정보원으로 본 카드 id), clues[{q,side,ans}], wrong(틀린 고발)
+function newKnow(seenIds){ return {seen:new Set(seenIds), peeks:new Set(), peekSlots:new Set(), clues:[], wrong:new Set()}; }
+
+// 가능한 사건 조합과 무게(=상대 비밀 카드 ①② 배치 가짓수) 계산
+function solve(K, deck, extraClue){
+  const U = deck.filter(c => !K.seen.has(c.id) && !K.peeks.has(c.id));
+  const by = {p:[], l:[], t:[]};
+  U.forEach(c => by[c.type].push(c));
+  const clues = extraClue ? K.clues.concat([extraClue]) : K.clues;
+  const out = [];
+  let total = 0;
+  for(const a of by.p) for(const b of by.l) for(const c of by.t){
+    const key = a.id+'|'+b.id+'|'+c.id;
+    if(K.wrong.has(key)) continue;
+    const w = tripleWeight([a,b,c], U, clues);
+    if(w > 0){ out.push({t:[a,b,c], key, w}); total += w; }
+  }
+  return {list: out, total, U};
+}
+function tripleWeight(t, U, clues, avoid){
+  // side별로 상대 비밀 카드가 될 수 있는 카드 집합
+  const R = U.filter(c => c !== t[0] && c !== t[1] && c !== t[2] && c !== avoid);
+  const need = [[],[]];
+  for(const cl of clues){
+    let tc = 0; for(const x of t) if(matches(x, cl.q)) tc++;
+    const n = cl.ans - tc;
+    if(n !== 0 && n !== 1) return 0;
+    need[cl.side].push([cl.q, n===1]);
+  }
+  let A = 0, B = 0, AB = 0;
+  for(const c of R){
+    const okA = need[0].every(([q,m]) => matches(c,q) === m);
+    const okB = need[1].every(([q,m]) => matches(c,q) === m);
+    if(okA) A++; if(okB) B++; if(okA && okB) AB++;
+  }
+  return A*B - AB;
+}
+function entropy(ws){ let T=0; for(const w of ws) T+=w; if(!T) return 0; let h=0; for(const w of ws){ if(w>0){ const p=w/T; h-=p*Math.log2(p); } } return h; }
+function cardProbs(sol){
+  const P = {};
+  for(const h of sol.list) for(const c of h.t) P[c.id] = (P[c.id]||0) + h.w;
+  for(const k in P) P[k] /= sol.total;
+  return P;
+}
+function allQuestions(colors){
+  const qs = colors.map(c => 'c:'+c);
+  for(const ty of 'plt') for(const s of [0,1]) qs.push('s:'+ty+s);
+  return qs;
+}
+// 질문 하나의 기대 엔트로피(작을수록 좋은 질문)
+function evalQuestion(K, deck, sol, q, side){
+  const byAns = {};
+  for(const h of sol.list){
+    for(const ans of [0,1,2,3,4]){
+      const w = tripleWeight(h.t, sol.U, K.clues.concat([{q, side, ans}]));
+      if(w>0) (byAns[ans] = byAns[ans] || []).push(w);
+    }
+  }
+  let e = 0;
+  for(const a in byAns){ const s = byAns[a].reduce((x,y)=>x+y,0); e += s/sol.total * entropy(byAns[a]); }
+  return e;
+}
+function evalPeek(K, deck, sol){
+  // 정보원 카드 한 장이 무엇인지 알게 됨
+  const k = 8 - K.peekSlots.size;
+  if(k <= 0) return Infinity;
+  let e = 0;
+  for(const c of sol.U){
+    const ws = [];
+    let pc = 0;
+    for(const h of sol.list){
+      if(h.t.includes(c)){ ws.push(0); continue; }
+      const w = tripleWeight(h.t, sol.U, K.clues, c);
+      ws.push(w); pc += w;
+    }
+    if(pc>0) e += pc / k / sol.total * entropy(ws);
+  }
+  return e;
+}
+
+// 컴퓨터(또는 시뮬레이션용 봇)가 할 행동 고르기
+function aiChoose(K, deck, colors, level, rnd=Math.random){
+  const sol = solve(K, deck);
+  const list = sol.list.slice().sort((a,b)=>b.w-a.w);
+  const n = list.length;
+  const top = list[0];
+  const pTop = top ? top.w / sol.total : 0;
+  const canPeek = K.peekSlots.size < 8;
+  const peekAct = () => ({type:'peek', slot: pickRand([...Array(8).keys()].filter(i => !K.peekSlots.has(i)), rnd)});
+  const randQ = () => ({type:'ask', q: pickRand(allQuestions(colors), rnd), side: rnd()<.5?0:1});
+  if(level === 'easy'){
+    if(n <= 2 || (n <= 4 && rnd() < .35)) return {type:'accuse', t: pickRand(list, rnd).t};
+    return (canPeek && rnd() < .35) ? peekAct() : randQ();
+  }
+  if(level === 'normal'){
+    if(n <= 2 || pTop >= .6) return {type:'accuse', t: top.t};
+    if(rnd() < .35) return (canPeek && rnd() < .4) ? peekAct() : randQ();
+  }
+  if(level === 'hard' && (pTop >= .45 || n <= 2)) return {type:'accuse', t: top.t};
+  // 가장 좋은 질문 찾기
+  let best = null, be = Infinity;
+  for(const q of allQuestions(colors)) for(const side of [0,1]){
+    const e = evalQuestion(K, deck, sol, q, side) + rnd()*1e-6;
+    if(e < be){ be = e; best = {type:'ask', q, side}; }
+  }
+  if(canPeek){ const pe = evalPeek(K, deck, sol); if(pe < be) return peekAct(); }
+  return best;
+}
+
+// ================= 게임 진행 =================
+let G = null;       // 게임 상태
+let busy = false;   // 컴퓨터 차례 진행 중
+let paused = false;
+
+function newGame(themeId, level, rnd=Math.random){
+  const th = D.themes.find(t => t.id === themeId);
+  const colors = shuffle(D.colors.map(c=>c.id), rnd).slice(0,6);
+  const deck = th.cards.filter(c => colors.includes(c.color));
+  const by = {p:[], l:[], t:[]};
+  shuffle(deck.slice(), rnd).forEach(c => by[c.type].push(c));
+  const myHand = [by.p.pop(), by.l.pop(), by.t.pop()];
+  const compHand = [by.p.pop(), by.l.pop(), by.t.pop()];
+  const rest = shuffle([...by.p, ...by.l, ...by.t], rnd);
+  myHand.push(rest.pop(), rest.pop());
+  compHand.push(rest.pop(), rest.pop());
+  return {th, level, colors, deck, byId:Object.fromEntries(deck.map(c=>[c.id,c])),
+    myHand, compHand, inf: rest, compCase:null, myCase:null, myInside:null, compInside:null,
+    turn:'me', turnNo:1, log:[], marks:{}, guesses:[], over:false, myPeeked:{}, compPeeked:new Set(), rnd};
+}
+// 컴퓨터가 내 사건 고르기: 같은 색 3장은 피함
+function compPickCase(hand, rnd=Math.random){
+  for(let tries=0; tries<50; tries++){
+    const pick = ['p','l','t'].map(ty => pickRand(hand.filter(c=>c.type===ty), rnd));
+    const cols = new Set(pick.map(c=>c.color));
+    if(cols.size > 1 || tries > 40) return pick;
+  }
+}
+function applyCases(g, compCase){
+  g.myCase = compPickCase(g.compHand, g.rnd);
+  g.compInside = g.compHand.filter(c => !g.myCase.includes(c));
+  g.compCase = compCase;
+  g.myInside = g.myHand.filter(c => !compCase.includes(c));
+  g.know = {
+    me: newKnow([...g.myInside, ...g.compCase].map(c=>c.id)),
+    comp: newKnow([...g.compInside, ...g.myCase].map(c=>c.id)),
+  };
+}
+// 대답: 질문받은 쪽이 보는 것 = 묻는 쪽 사건 3장 + 자기 비밀 카드[side]
+function answerFor(g, asker, q, side){
+  const cs = asker==='me' ? [...g.myCase, g.compInside[side]] : [...g.compCase, g.myInside[side]];
+  return cs.filter(c => matches(c,q)).length;
+}
+function doAction(g, who, act){
+  const K = g.know[who];
+  const ent = {n: g.log.length+1, who, turn: g.turnNo};
+  if(act.type === 'ask'){
+    const ans = answerFor(g, who, act.q, act.side);
+    K.clues.push({q:act.q, side:act.side, ans});
+    Object.assign(ent, {type:'ask', q:act.q, side:act.side, ans});
+  } else if(act.type === 'peek'){
+    const card = g.inf[act.slot];
+    K.peeks.add(card.id); K.peekSlots.add(act.slot);
+    if(who==='me') g.myPeeked[act.slot] = card.id; else g.compPeeked.add(act.slot);
+    Object.assign(ent, {type:'peek', slot:act.slot, card: who==='me' ? card.id : null});
+  } else if(act.type === 'accuse'){
+    const real = who==='me' ? g.myCase : g.compCase;
+    const ok = act.t.every((c,i) => c.id === real[i].id);
+    if(!ok) K.wrong.add(act.t.map(c=>c.id).join('|'));
+    Object.assign(ent, {type:'accuse', t: act.t.map(c=>c.id), ok});
+    if(ok){ g.over = true; g.winner = who; }
+  }
+  g.log.push(ent);
+  if(!g.over){ g.turn = who==='me' ? 'comp' : 'me'; if(g.turn==='me') g.turnNo++; }
+  return ent;
+}
+
+// ---------- 화면: 첫 화면 ----------
+function imgPath(th, c){ return `images/${th}/${c.id}.webp`; }
+function renderHome(){
+  $('themePick').innerHTML = D.themes.map(t => {
+    const c = t.cards[0];
+    return `<div class="pick ${opt.theme===t.id?'on':''}" onclick="opt.theme='${t.id}';saveOpt();sfx.click();renderHome()">
+      <div style="position:relative"><img src="${imgPath(t.id,c)}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'big',textContent:'${t.emoji}'}))"></div>
+      <div class="nm">${t.emoji} ${t.name}</div><div class="ds">${t.story}</div></div>`;
+  }).join('');
+  $('levelPick').innerHTML = LEVELS.map(l => `<div class="pick ${opt.level===l.id?'on':''}" onclick="opt.level='${l.id}';saveOpt();sfx.click();renderHome()">
+      <div class="big">${l.emoji}</div><div class="nm">${l.name}</div><div class="ds">${l.ds}</div></div>`).join('');
+  const st = store.get('stats', {});
+  $('stats').innerHTML = LEVELS.map(l => { const s = st[l.id]||{w:0,l:0}; return `${l.emoji} ${l.name} ${s.w}승 ${s.l}패`; }).join(' · ');
+  updMute();
+}
+function goHome(){ busy=false; G=null; hide('game'); hide('setup'); hide('result'); show('home'); renderHome(); }
+
+// ---------- 카드 그리기 ----------
+function cardHTML(c, o={}){
+  const col = COLOR[c.color];
+  const th = G ? G.th.id : opt.theme;
+  const attrs = o.click ? `onclick="${o.click}"` : '';
+  return `<div class="card ${o.cls||''}" style="--c:${col.hex};${o.w?`--w:${o.w}px`:''}" ${attrs} title="${c.name} (${col.name}, ${SUBS[c.type][c.sub]})">
+    <div class="art"><img src="${imgPath(th,c)}" alt="${c.name}" onerror="this.replaceWith(document.createTextNode('${c.emoji}'))"></div>
+    <div class="nm">${c.name}</div>
+    <div class="tag"><b>●${col.name}</b><span>${SUBS[c.type][c.sub]}</span></div>
+    ${o.badge||''}${o.stamp?`<div class="stamp">${o.stamp}</div>`:''}</div>`;
+}
+function backHTML(label, sub, o={}){
+  return `<div class="card back ${o.cls||''}" style="${o.w?`--w:${o.w}px`:''}" ${o.click?`onclick="${o.click}"`:''}>
+    <div class="art">${o.icon||'❓'}</div><div class="nm">${label}</div><div class="tag" style="color:var(--dim)"><span>${sub||''}</span></div></div>`;
+}
+
+// ---------- 카드 고르기 ----------
+let chosen = [];
+function startSetup(){
+  sfx.click();
+  G = newGame(opt.theme, opt.level);
+  chosen = [];
+  hide('home'); show('setup');
+  $('storyLine').textContent = `${G.th.emoji} ${G.th.name} — ${G.th.story}`;
+  renderSetup();
+}
+function renderSetup(){
+  $('handRow').innerHTML = G.myHand.map((c,i) => cardHTML(c, {cls: chosen.includes(c)?'chosen':'', click:`pickHand(${i})`, w:110,
+    stamp: chosen.includes(c) ? '🤖' : ''})).join('');
+  const ok = ['p','l','t'].every(ty => chosen.some(c=>c.type===ty));
+  $('setupGo').disabled = !ok;
+  const sameColor = ok && new Set(chosen.map(c=>c.color)).size === 1;
+  $('setupMsg').innerHTML = chosen.length ? `컴퓨터의 사건: <b>${chosen.map(c=>c.name).join(' · ')}</b>${sameColor?' <span class="no">(세 장이 같은 색이에요!)</span>':''}` : '아직 고르지 않았어요.';
+}
+function pickHand(i){
+  const c = G.myHand[i];
+  sfx.click();
+  if(chosen.includes(c)) chosen = chosen.filter(x=>x!==c);
+  else { chosen = chosen.filter(x=>x.type!==c.type); chosen.push(c); }
+  renderSetup();
+}
+function autoPick(){ chosen = compPickCase(G.myHand); renderSetup(); sfx.click(); }
+function finishSetup(){
+  const cc = ['p','l','t'].map(ty => chosen.find(c=>c.type===ty));
+  applyCases(G, cc);
+  hide('setup'); show('game');
+  $('notebook').value = '';
+  $('gTitle').textContent = `${G.th.emoji} ${G.th.name}`;
+  const L = LEVELS.find(l=>l.id===G.level);
+  $('gLevel').textContent = `컴퓨터: ${L.emoji} ${L.name}`;
+  $('compBubble').innerHTML = `🤖 "잘 부탁해요, 탐정님! 누가 먼저 자기 사건을 푸는지 겨뤄 봐요." <br><span class="hint">내 차례부터 시작해요.</span>`;
+  $('actBody').innerHTML = '';
+  renderAll();
+}
+
+// ---------- 게임판 그리기 ----------
+function renderAll(){
+  if(!G) return;
+  const myTurn = G.turn==='me' && !busy && !G.over;
+  $('turnTag').className = 'turn ' + (G.turn==='me' ? 'me' : 'comp');
+  $('turnTag').innerHTML = G.over ? '사건 끝!' : G.turn==='me' ? `내 차례 (${G.turnNo}턴)` : '<span class="thinking">컴퓨터 생각 중</span>';
+  [...$('actBtns').children].forEach(b => b.disabled = !myTurn);
+  $('compCase').innerHTML = G.compCase.map(c => cardHTML(c, {w:84})).join('');
+  $('compInside').innerHTML = G.compInside.map((c,i) => backHTML(`비밀 ${'①②'[i]}`, '컴퓨터만 봄', {w:70, icon:'🔒'})).join('');
+  $('myInside').innerHTML = G.myInside.map((c,i) => cardHTML(c, {w:84, badge:`<span class="seen">비밀 ${'①②'[i]}</span>`})).join('');
+  $('myCase').innerHTML = ['p','l','t'].map(ty => {
+    const m = Object.entries(G.marks).find(([id,v]) => v.m==='o' && G.byId[id].type===ty);
+    return backHTML(`내 ${TYPEN[ty]}?`, m ? `⭕ ${G.byId[m[0]].name}` : '맞혀 보세요', {w:84, icon:{p:'👤',l:'📍',t:'🔧'}[ty]});
+  }).join('');
+  $('infoRow').innerHTML = G.inf.map((c,i) => {
+    const mine = G.myPeeked[i];
+    const sub = (mine ? '👀 내가 봄' : '') + (G.compPeeked.has(i) ? ' 🤖봄' : '');
+    if(mine) return `<div style="text-align:center">${cardHTML(G.byId[mine], {w:62, click:`openCard('${mine}')`})}<div class="hint">${SLOT[i]}</div></div>`;
+    return backHTML(SLOT[i], sub, {w:62, icon:'🕵️', click: myTurn ? `peekSlot(${i})` : ''});
+  }).join('');
+  renderMemo();
+  renderLog();
+  renderGuesses();
+  $('modeBtn').textContent = opt.mode==='table' ? '🗂️ 펼치기로' : '📋 표로';
+  $('helpBtn').textContent = opt.helper ? '🧠 도우미 켜짐' : '🧠 도우미 꺼짐';
+}
+
+function seenWhere(id){
+  if(G.myInside.some(c=>c.id===id)) return '내 비밀';
+  if(G.compCase.some(c=>c.id===id)) return '컴퓨터 사건';
+  if(Object.values(G.myPeeked).includes(id)) return '정보원';
+  return null;
+}
+const MARK = {x:'❌', o:'⭕', q:'🤔'};
+function renderMemo(){
+  const sol = solve(G.know.me, G.deck);
+  const P = cardProbs(sol);
+  // 도우미
+  if(opt.helper){
+    const n = sol.list.length;
+    const top = sol.list.slice().sort((a,b)=>b.w-a.w)[0];
+    $('helperBox').innerHTML = `🧠 지금까지 단서로 가능한 내 사건 조합: <b>${n}가지</b>` +
+      (n<=3 ? `<br>${sol.list.map(h=>`· ${h.t.map(c=>c.name).join(' · ')} (${Math.round(h.w/sol.total*100)}%)`).join('<br>')}` :
+       top ? `<br><span class="hint">카드 위 숫자 = 내 사건일 확률</span>` : '');
+    show('helperBox');
+  } else hide('helperBox');
+  const small = innerWidth < 520;
+  const W = opt.mode==='table' ? (small ? 66 : 70) : (small ? 92 : 104);
+  $('memo').innerHTML = ['p','l','t'].map(ty => {
+    const cards = G.deck.filter(c=>c.type===ty);
+    return `<div class="memo-type"><div class="zl">${{p:'👤',l:'📍',t:'🔧'}[ty]} ${TYPEN[ty]} <span class="hint">(${SUBS[ty].join(' / ')})</span></div><div class="row">` +
+      cards.map(c => {
+        const where = seenWhere(c.id);
+        const mk = G.marks[c.id] || {};
+        let badge = '';
+        if(where) badge = `<span class="seen">👀 ${where}</span>`;
+        else if(opt.helper) badge = `<span class="pct">${Math.round((P[c.id]||0)*100)}%</span>`;
+        const dead = where || (opt.helper && !P[c.id]);
+        return cardHTML(c, {w:W, cls: dead?'dead':'', stamp: MARK[mk.m]||'', badge, click:`openCard('${c.id}')`}) +
+               (opt.mode==='spread' && mk.note ? '' : '');
+      }).join('') + `</div></div>`;
+  }).join('') + (opt.mode==='spread' ? notesList() : '');
+}
+function notesList(){
+  const ns = Object.entries(G.marks).filter(([,v])=>v.note);
+  if(!ns.length) return '';
+  return `<div class="hint">📝 ${ns.map(([id,v])=>`<b>${G.byId[id].name}</b>: ${esc(v.note)}`).join(' · ')}</div>`;
+}
+function esc(s){ return s.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function toggleMode(){ opt.mode = opt.mode==='table' ? 'spread' : 'table'; saveOpt(); sfx.click(); renderAll(); }
+function toggleHelper(){ opt.helper = !opt.helper; saveOpt(); sfx.click(); renderAll(); }
+
+// 카드 메모 팝업
+let popId = null, popMark = '';
+function openCard(id){
+  popId = id; const c = G.byId[id]; const mk = G.marks[id] || {};
+  popMark = mk.m || '';
+  $('popCard').innerHTML = cardHTML(c, {w:150});
+  const where = seenWhere(id);
+  $('popInfo').innerHTML = where ? `👀 <b>${where}</b>에서 보이는 카드라 내 사건이 아니에요.` : `${COLOR[c.color].name} · ${TYPEN[c.type]} · ${SUBS[c.type][c.sub]}`;
+  $('popNote').value = mk.note || '';
+  renderPopMarks();
+  show('pop');
+}
+function renderPopMarks(){
+  $('popMarks').innerHTML = [['','없음'],['x','❌ 아님'],['o','⭕ 내 사건 같음'],['q','🤔 헷갈림']].map(([m,l]) =>
+    `<button class="${popMark===m?'sel':''}" onclick="popMark='${m}';renderPopMarks()">${l}</button>`).join('');
+}
+function savePop(){
+  const c = G.byId[popId];
+  if(popMark==='o'){ // 종류마다 ⭕는 하나만
+    for(const [id,v] of Object.entries(G.marks)) if(v.m==='o' && G.byId[id].type===c.type && id!==popId) v.m = '';
+  }
+  G.marks[popId] = {m: popMark, note: $('popNote').value.trim()};
+  hide('pop'); sfx.click(); renderAll();
+}
+
+// 내 예상 검사
+function checkGuess(){
+  if(!G || G.over) return;
+  const picks = Object.entries(G.marks).filter(([,v])=>v.m==='o').map(([id])=>G.byId[id]);
+  if(!picks.length){ alert('메모판에서 내 사건 같은 카드에 ⭕를 먼저 찍어 주세요.'); return; }
+  const K = G.know.me;
+  const fits = sol => sol.list.filter(h => picks.every(p => h.t.includes(p)));
+  const sol = solve(K, G.deck);
+  const f = fits(sol);
+  let res, ok = f.length > 0;
+  if(ok){
+    const p = f.reduce((s,h)=>s+h.w,0)/sol.total;
+    res = `✅ 지금까지 단서와 맞아요` + (opt.helper ? ` (확률 ${Math.round(p*100)}%)` : '');
+  } else {
+    const seen = picks.find(p => seenWhere(p.id));
+    if(seen) res = `❌ ${seen.name}은(는) ${seenWhere(seen.id)}에서 보이는 카드예요`;
+    else {
+      // 몇 번째 단서에서 안 맞게 되는지 찾기
+      let why = '고발 기록';
+      for(let i=1;i<=K.clues.length;i++){
+        const K2 = Object.assign({}, K, {clues: K.clues.slice(0,i), wrong: new Set()});
+        if(!fits(solve(K2, G.deck)).length){ const cl = K.clues[i-1]; why = `내 질문 "${qName(cl.q)} (비밀 ${'①②'[cl.side]} 포함)" → ${cl.ans}장`; break; }
+      }
+      res = `❌ 단서와 안 맞아요 — ${why}`;
+    }
+  }
+  G.guesses.push({turn:G.turnNo, names: picks.map(p=>p.name), ok, res});
+  sfx.click(); renderGuesses();
+}
+function renderGuesses(){
+  $('guessList').innerHTML = G.guesses.slice().reverse().map(g =>
+    `<div class="guess"><span class="hint">${g.turn}턴</span> ${g.names.join(' · ')} → <span class="${g.ok?'ok':'no'}">${g.res}</span></div>`).join('');
+}
+
+// 기록
+function renderLog(){
+  $('logBody').innerHTML = G.log.slice().reverse().map(e => {
+    const who = e.who==='me' ? '나' : '컴퓨터';
+    let what='', ans='';
+    if(e.type==='ask'){
+      const whose = e.who==='me' ? `컴퓨터 비밀 ${'①②'[e.side]}` : `내 비밀 ${'①②'[e.side]}`;
+      what = `${qHTML(e.q)} 몇 장? <span class="hint">(${whose} 포함)</span>`; ans = `<b>${e.ans}장</b>`;
+    } else if(e.type==='peek'){
+      what = `정보원 ${SLOT[e.slot]} 몰래 보기`; ans = e.card ? G.byId[e.card].name : '🤫';
+    } else {
+      what = `고발: ${e.t.map(id=>G.byId[id].name).join(' · ')}`; ans = e.ok ? '<span class="ok">정답!</span>' : '<span class="no">틀림</span>';
+    }
+    return `<tr class="${e.who}"><td>${e.n}</td><td>${who}</td><td>${what}</td><td>${ans}</td></tr>`;
+  }).join('');
+}
+
+// ---------- 내 행동 ----------
+let askQ = null, askSide = 0;
+function openAsk(){
+  if(G.turn!=='me' || busy || G.over) return;
+  sfx.click(); askQ = askQ || null;
+  renderAsk();
+}
+function renderAsk(){
+  const colorBtns = G.colors.map(id => `<button class="${askQ==='c:'+id?'sel':''}" onclick="askQ='c:${id}';renderAsk()"><span class="dot" style="background:${COLOR[id].hex}"></span>${COLOR[id].name}</button>`).join('');
+  const subBtns = ['p','l','t'].flatMap(ty => [0,1].map(s => `<button class="${askQ==='s:'+ty+s?'sel':''}" onclick="askQ='s:${ty}${s}';renderAsk()">${SUBN[ty][s]}</button>`)).join('');
+  $('actBody').innerHTML = `<div class="hint" style="margin-top:8px">무엇을 물어볼까요? (색 하나 또는 분류 하나)</div>
+    <div class="qgrid">${colorBtns}</div><div class="qgrid">${subBtns}</div>
+    <div class="hint">컴퓨터의 어느 비밀 카드까지 포함할까요?</div>
+    <div class="qgrid"><button class="${askSide===0?'sel':''}" onclick="askSide=0;renderAsk()">🔒 비밀 ①</button><button class="${askSide===1?'sel':''}" onclick="askSide=1;renderAsk()">🔒 비밀 ②</button></div>
+    <div class="bubble">${askQ ? `🙋 "비밀 ${'①②'[askSide]}번 카드까지 포함해서, <b>${qName(askQ)}</b>는 몇 장 보여요?"` : '물어볼 것을 골라 주세요.'}</div>
+    <div style="margin-top:8px"><button class="primary" ${askQ?'':'disabled'} onclick="sendAsk()">물어보기 ❓</button> <button onclick="$('actBody').innerHTML=''">취소</button></div>`;
+}
+function sendAsk(){
+  const e = doAction(G, 'me', {type:'ask', q:askQ, side:askSide});
+  sfx.ask();
+  $('compBubble').innerHTML = `🤖 "비밀 ${'①②'[e.side]}번까지 포함하면… <b>${qName(e.q)}는 ${e.ans}장</b> 보여요."`;
+  $('actBody').innerHTML = '';
+  afterMine();
+}
+function openPeek(){
+  if(G.turn!=='me' || busy || G.over) return;
+  sfx.click();
+  const free = [...Array(8).keys()].filter(i => !(i in G.myPeeked));
+  $('actBody').innerHTML = free.length ? `<div class="hint" style="margin-top:8px">어느 정보원 카드를 몰래 볼까요?</div><div class="qgrid">${free.map(i=>`<button onclick="peekSlot(${i})">🕵️ ${SLOT[i]}</button>`).join('')}</div>`
+    : `<div class="hint">정보원 카드를 모두 봤어요!</div>`;
+}
+function peekSlot(i){
+  if(G.turn!=='me' || busy || G.over || (i in G.myPeeked)) return;
+  const e = doAction(G, 'me', {type:'peek', slot:i});
+  sfx.peek();
+  const c = G.byId[e.card];
+  $('actBody').innerHTML = '';
+  $('compBubble').innerHTML = `🕵️ 정보원 ${SLOT[i]}의 카드는 <b>${c.name}</b>! 이 카드는 누구의 사건도 아니에요.`;
+  if(!G.marks[c.id] || !G.marks[c.id].m) G.marks[c.id] = Object.assign(G.marks[c.id]||{}, {m:'x'});
+  afterMine();
+}
+let acc = {};
+function openAccuse(){
+  if(G.turn!=='me' || busy || G.over) return;
+  sfx.click();
+  acc = {};
+  for(const [id,v] of Object.entries(G.marks)) if(v.m==='o') acc[G.byId[id].type] = id;
+  renderAccuse();
+}
+function renderAccuse(){
+  const rows = ['p','l','t'].map(ty => {
+    const cs = G.deck.filter(c => c.type===ty && !seenWhere(c.id));
+    return `<div class="zl" style="margin-top:6px">${TYPEN[ty]}</div><div class="row">${cs.map(c => cardHTML(c, {w:60, cls: acc[ty]===c.id?'chosen':'', click:`acc.${ty}='${c.id}';renderAccuse()`})).join('')}</div>`;
+  }).join('');
+  const ok = acc.p && acc.l && acc.t;
+  $('actBody').innerHTML = `<div class="hint" style="margin-top:8px">내 사건이라고 생각하는 카드를 하나씩 골라요. 틀리면 차례가 끝나요!</div>${rows}
+    <div style="margin-top:8px"><button class="primary" ${ok?'':'disabled'} onclick="sendAccuse()">⚖️ 고발!</button> <button onclick="$('actBody').innerHTML=''">취소</button></div>`;
+}
+function sendAccuse(){
+  const t = ['p','l','t'].map(ty => G.byId[acc[ty]]);
+  const e = doAction(G, 'me', {type:'accuse', t});
+  $('actBody').innerHTML = '';
+  if(e.ok){ sfx.win(); renderAll(); setTimeout(()=>endGame(), 500); return; }
+  sfx.wrong();
+  $('compBubble').innerHTML = `🤖 "음… <b>틀렸어요!</b>" <span class="hint">(${t.map(c=>c.name).join(' · ')}는 정답이 아니에요)</span>`;
+  afterMine();
+}
+function afterMine(){
+  renderAll();
+  if(G.over) return;
+  busy = true; renderAll();
+  setTimeout(compTurn, 1300);
+}
+
+// ---------- 컴퓨터 차례 ----------
+function compTurn(){
+  if(!G || G.over) return;
+  if(paused){ setTimeout(compTurn, 400); return; }
+  const act = aiChoose(G.know.comp, G.deck, G.colors, G.level);
+  const e = doAction(G, 'comp', act);
+  let msg = '';
+  if(e.type==='ask'){
+    sfx.ask();
+    msg = `🤖 "탐정님 비밀 ${'①②'[e.side]}번 카드까지 포함해서, <b>${qName(e.q)}</b>는 몇 장 보여요?"<br>🙋 (자동 대답) "<b>${e.ans}장</b> 보여요."`;
+  } else if(e.type==='peek'){
+    sfx.peek();
+    msg = `🤖 정보원 <b>${SLOT[e.slot]}</b> 카드를 몰래 봤어요. 🤫`;
+  } else {
+    msg = `🤖 "고발합니다! <b>${e.t.map(id=>G.byId[id].name).join(' · ')}</b>!"` + (e.ok ? '' : `<br>🙋 "틀렸어요!"`);
+    e.ok ? sfx.lose() : sfx.wrong();
+  }
+  $('compBubble').innerHTML = msg;
+  busy = false;
+  renderAll();
+  if(G.over) setTimeout(()=>endGame(), 900);
+}
+
+// ---------- 끝 ----------
+function endGame(){
+  const win = G.winner==='me';
+  const st = store.get('stats', {});
+  st[G.level] = st[G.level] || {w:0,l:0};
+  win ? st[G.level].w++ : st[G.level].l++;
+  store.set('stats', st);
+  // 내 메모가 맞았는지
+  const real = new Set(G.myCase.map(c=>c.id));
+  let oR=0,oN=0,xR=0,xN=0;
+  for(const [id,v] of Object.entries(G.marks)){
+    if(v.m==='o'){ oN++; if(real.has(id)) oR++; }
+    if(v.m==='x'){ xN++; if(!real.has(id)) xR++; }
+  }
+  const myAsk = G.log.filter(e=>e.who==='me').length;
+  $('resultBox').innerHTML = `<h2>${win ? '🎉 사건 해결! 내가 이겼어요!' : '😢 컴퓨터 탐정이 먼저 풀었어요'}</h2>
+    <p>${G.turnNo}턴 · 내 행동 ${myAsk}번</p>
+    <div class="zl">🙋 나의 사건 (정답)</div><div class="row">${G.myCase.map(c=>cardHTML(c,{w:90})).join('')}</div>
+    <div class="zl" style="margin-top:8px">🤖 컴퓨터의 사건</div><div class="row">${G.compCase.map(c=>cardHTML(c,{w:70})).join('')}</div>
+    <div class="zl" style="margin-top:8px">🔒 컴퓨터 비밀 카드 ①②</div><div class="row">${G.compInside.map(c=>cardHTML(c,{w:70})).join('')}</div>
+    <h3 style="margin-top:12px">📋 내 메모 채점</h3>
+    <p>⭕ 표시 ${oN}개 중 <b class="ok">${oR}개</b> 맞음 · ❌ 표시 ${xN}개 중 <b class="ok">${xR}개</b> 맞음</p>
+    ${G.guesses.length ? `<p class="hint">예상 검사 ${G.guesses.length}번 (가능 ${G.guesses.filter(g=>g.ok).length}번)</p>` : ''}
+    <div class="center"><button class="primary" onclick="hide('result');startSetup()">한 판 더! 🔍</button> <button onclick="goHome()">처음으로</button> <button onclick="hide('result')">게임판 보기</button></div>`;
+  show('result');
+  renderAll();
+}
+
+// ---------- 일시정지·키보드 ----------
+function pause(){ paused = true; show('pauseOv'); }
+function unpause(){ paused = false; hide('pauseOv'); }
+document.addEventListener('keydown', e => {
+  if(e.target.tagName==='INPUT' || e.target.tagName==='TEXTAREA') return;
+  if(e.code==='KeyM') toggleMute();
+  else if(e.code==='KeyP' || e.code==='Escape'){
+    if(!$('pop').classList.contains('hidden')) hide('pop');
+    else if(!$('rules').classList.contains('hidden')) hide('rules');
+    else if(G && !$('game').classList.contains('hidden')) paused ? unpause() : pause();
+  }
+  else if(G && !paused && !$('game').classList.contains('hidden')){
+    if(e.code==='Digit1') openAsk(); else if(e.code==='Digit2') openPeek(); else if(e.code==='Digit3') openAccuse();
+  }
+});
+
+renderHome();
+</script>
+</body>
+</html>

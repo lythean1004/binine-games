@@ -183,6 +183,17 @@
       "files": ["index.html"]
     },
     {
+      "slug": "detective-13",
+      "title": "탐정: 범인을 찾아라",
+      "emoji": "🕵️",
+      "color": "#b45309",
+      "category": "game",
+      "genre": "추리",
+      "summary": "컴퓨터 탐정과 질문을 주고받으며 내 사건의 범인·장소·도구를 먼저 맞혀요. 동화 마을, 옛날 런던, 우리 학교, 우주 정거장 중에서 골라요.",
+      "source": "../탐정 범인을 찾아라",
+      "files": ["index.html", "cards.js", "images/fairy", "images/london", "images/school", "images/space"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
