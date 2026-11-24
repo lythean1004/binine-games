@@ -150,6 +150,39 @@
       "files": ["index.html"]
     },
     {
+      "slug": "guess-king",
+      "title": "찍기 대장",
+      "emoji": "🍀",
+      "color": "#84cc16",
+      "category": "game",
+      "genre": "가족",
+      "summary": "아무도 답을 모르는 엉뚱한 숫자 문제! 폰을 돌려 가며 몰래 찍고, 정답에 가장 가깝게 찍은 사람이 찍기 대장이 돼요.",
+      "source": "../찍기 대장",
+      "files": ["index.html"]
+    },
+    {
+      "slug": "blind-draw",
+      "title": "눈 감고 그리기",
+      "emoji": "✏️",
+      "color": "#6366f1",
+      "category": "game",
+      "genre": "가족",
+      "summary": "까만 천에 가려진 화면에 제시어를 그려요. 천이 걷히면 가족이 무엇인지 맞히고, 가장 웃긴 그림에 투표해요.",
+      "source": "../눈 감고 그리기",
+      "files": ["index.html"]
+    },
+    {
+      "slug": "last-stone",
+      "title": "마지막 돌 안 집기",
+      "emoji": "🪨",
+      "color": "#78716c",
+      "category": "game",
+      "genre": "가족",
+      "summary": "돌아가며 1~3개씩 돌을 집어요. 마지막 돌을 집으면 져요! 컴퓨터, 가족과 겨루고 도전 7판도 깨요.",
+      "source": "../마지막 돌 안 집기",
+      "files": ["index.html"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",

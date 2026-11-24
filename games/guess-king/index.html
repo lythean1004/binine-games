@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-left"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>찍기 대장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff8e7;--card:#ffffff;--ink:#3b2f1e;--sub:#7a6a52;--accent:#2fa36b;--accent2:#ffb627;--line:#e8dcc2;--danger:#e2574c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:'Jua',system-ui,sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:560px;padding:16px;display:flex;flex-direction:column;min-height:100%}
+h1{font-size:40px;margin:8px 0 0;text-align:center}
+.sub{color:var(--sub);text-align:center;margin:4px 0 16px;font-size:17px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+button{font-family:inherit;font-size:20px;border:none;border-radius:14px;padding:12px 18px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 4px 0 #1f7a4e;transition:transform .05s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #1f7a4e}
+button.sec{background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+button.yel{background:var(--accent2);box-shadow:0 4px 0 #c98700;color:#3b2f1e}
+button:disabled{opacity:.4}
+.big{width:100%;font-size:24px;padding:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.players .p{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.players input{flex:1;font-family:inherit;font-size:20px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;min-width:0}
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;cursor:pointer}
+.chip{padding:8px 14px;border-radius:999px;border:2px solid var(--line);background:#fff;font-size:17px;cursor:pointer;user-select:none}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.q{font-size:28px;text-align:center;line-height:1.4;margin:8px 0}
+.qn{color:var(--sub);text-align:center;font-size:17px}
+.unit{color:var(--sub);font-size:20px}
+.disp{font-size:44px;text-align:center;background:#fffdf6;border:2px solid var(--line);border-radius:14px;padding:8px;min-height:72px;display:flex;align-items:center;justify-content:center;gap:8px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pad button{font-size:28px;padding:14px 0;background:#fff;color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.turn{font-size:30px;text-align:center;margin:20px 0}
+.turn .av{width:96px;height:96px;font-size:56px;margin:0 auto 12px}
+#line{position:relative;height:230px;margin:10px 0 0}
+.axis{position:absolute;left:4%;right:4%;top:150px;height:6px;background:var(--ink);border-radius:3px}
+.tick{position:absolute;top:162px;font-size:14px;color:var(--sub);transform:translateX(-50%);white-space:nowrap}
+.pin{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:top .4s}
+.pin .av{width:36px;height:36px;font-size:20px;border:3px solid #fff}
+.pin .v{font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:0 4px;margin-top:2px;white-space:nowrap}
+.pin.win .av{outline:4px solid var(--accent2);animation:bounce .6s ease 3}
+.pin .stick{width:3px;background:var(--ink);opacity:.4}
+.flag{position:absolute;top:-80px;transform:translateX(-50%);font-size:34px;transition:top .7s cubic-bezier(.3,1.6,.6,1);text-align:center}
+.flag .fv{font-size:15px;background:var(--danger);color:#fff;border-radius:8px;padding:2px 6px;white-space:nowrap}
+@keyframes bounce{50%{transform:translateY(-8px)}}
+.ans{text-align:center;font-size:30px;margin:6px 0}
+.fact{text-align:center;color:var(--sub);font-size:17px;line-height:1.5}
+.score{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:20px}
+.score:last-child{border:none}
+.plus{color:var(--accent);font-size:18px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.icon{background:#fff;border:2px solid var(--line);color:var(--ink);box-shadow:none;padding:6px 10px;font-size:18px}
+.drum{font-size:40px;text-align:center;height:50px}
+.crown{font-size:70px;text-align:center}
+.hint{font-size:16px;color:var(--sub);text-align:center;margin-top:6px}
+.err{color:var(--danger);text-align:center;font-size:16px;min-height:20px}
+textarea{width:100%;font-family:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:8px;min-height:90px}
+.x2{display:inline-block;background:var(--danger);color:#fff;border-radius:10px;padding:2px 10px;font-size:18px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+const QUESTIONS = [
+ {c:'동물',q:'다 자란 수컷 기린의 키는 약 몇 m일까?',a:5.5,u:'m',f:'수컷 기린은 5.5m쯤이에요. 2층 집 지붕만큼 높아요!'},
+ {c:'동물',q:'고양이는 하루에 약 몇 시간 잘까?',a:15,u:'시간',f:'고양이는 하루에 12~16시간쯤 자요. 거의 하루의 3분의 2!'},
+ {c:'동물',q:'치타가 가장 빨리 달릴 때는 시속 약 몇 km일까?',a:110,u:'km',f:'치타는 시속 110km쯤까지 달려요. 고속도로 자동차만큼 빨라요.'},
+ {c:'동물',q:'대왕고래의 몸길이는 가장 길면 약 몇 m일까?',a:30,u:'m',f:'대왕고래는 30m쯤까지 자라요. 버스 세 대를 이은 길이예요.'},
+ {c:'동물',q:'코끼리 엄마는 아기를 약 몇 달 동안 배 속에 품을까?',a:22,u:'개월',f:'코끼리는 22개월쯤 품어요. 거의 2년이에요!'},
+ {c:'동물',q:'타조알 하나의 무게는 약 몇 g일까?',a:1400,u:'g',f:'타조알은 1.4kg쯤이에요. 달걀 스물몇 개 무게예요.'},
+ {c:'동물',q:'거미의 다리는 몇 개일까?',a:8,u:'개',f:'거미는 다리가 8개예요. 곤충(6개)이 아니에요!'},
+ {c:'동물',q:'꿀벌 한 마리가 평생 만드는 꿀은 약 몇 숟가락일까? (작은 찻숟가락)',a:0.1,u:'숟가락',f:'꿀벌 한 마리는 평생 찻숟가락의 10분의 1쯤 만들어요. 그래서 꿀이 귀해요.'},
+ {c:'세계',q:'에베레스트산의 높이는 약 몇 m일까?',a:8849,u:'m',f:'에베레스트는 8,849m로 세계에서 가장 높은 산이에요.'},
+ {c:'세계',q:'지구를 한 바퀴 돌면 약 몇 km일까?',a:40000,u:'km',f:'지구 둘레는 약 4만 km예요. 서울~부산을 100번쯤 오가는 거리!'},
+ {c:'세계',q:'지구에서 달까지 거리는 약 몇 km일까?',a:384400,u:'km',f:'달까지는 약 38만 4천 km예요. 지구를 9바퀴 반쯤 도는 거리예요.'},
+ {c:'세계',q:'하루는 몇 초일까?',a:86400,u:'초',f:'24시간 × 60분 × 60초 = 86,400초예요.'},
+ {c:'세계',q:'유엔(UN)에 들어 있는 나라는 몇 개일까?',a:193,u:'개',f:'유엔 회원국은 193개 나라예요.'},
+ {c:'세계',q:'프랑스 에펠탑의 높이는 약 몇 m일까?',a:330,u:'m',f:'에펠탑은 안테나까지 330m쯤이에요.'},
+ {c:'세계',q:'지구의 물 가운데 바닷물은 약 몇 %일까?',a:97,u:'%',f:'지구 물의 97%쯤이 짠 바닷물이에요. 마실 수 있는 물은 아주 조금!'},
+ {c:'세계',q:'빛은 1초에 약 몇 만 km를 갈까?',a:30,u:'만 km',f:'빛은 1초에 30만 km쯤 가요. 지구를 7바퀴 반 도는 거리예요.'},
+ {c:'세계',q:'이집트 쿠푸왕 피라미드는 처음 지었을 때 약 몇 m였을까?',a:146,u:'m',f:'처음엔 146m쯤이었어요. 지금은 꼭대기가 깎여서 조금 낮아요.'},
+ {c:'생활',q:'어른 몸에 있는 뼈는 모두 몇 개일까?',a:206,u:'개',f:'어른 뼈는 206개예요. 아기는 300개쯤인데 자라면서 붙어요.'},
+ {c:'생활',q:'아이의 젖니(이갈이 전 이)는 모두 몇 개일까?',a:20,u:'개',f:'젖니는 20개, 어른 이는 사랑니까지 32개예요.'},
+ {c:'생활',q:'사람 심장은 하루에 약 몇 번 뛸까?',a:100000,u:'번',f:'심장은 하루에 10만 번쯤 뛰어요. 쉬지 않고요!'},
+ {c:'생활',q:'사람은 하루에 눈을 약 몇 번 깜빡일까?',a:15000,u:'번',f:'1분에 15번쯤, 깨어 있는 동안 1만 5천 번쯤 깜빡여요.'},
+ {c:'생활',q:'사람 머리카락은 약 몇 가닥일까?',a:100000,u:'가닥',f:'머리카락은 10만 가닥쯤이에요. 하루에 50~100가닥씩 빠지고 새로 나요.'},
+ {c:'생활',q:'축구공 하나의 무게는 약 몇 g일까?',a:430,u:'g',f:'경기용 축구공은 410~450g이에요.'},
+ {c:'생활',q:'피아노 건반은 모두 몇 개일까?',a:88,u:'개',f:'보통 피아노는 흰 건반 52개 + 검은 건반 36개 = 88개예요.'},
+ {c:'생활',q:'바둑판에서 돌을 놓을 수 있는 점은 몇 개일까?',a:361,u:'개',f:'가로 19줄 × 세로 19줄 = 361개예요.'},
+ {c:'생활',q:'물 1리터의 무게는 몇 g일까?',a:1000,u:'g',f:'물 1리터는 1,000g, 곧 1kg이에요.'},
+ {c:'생활',q:'마라톤은 몇 km를 달릴까?',a:42.195,u:'km',f:'마라톤은 42.195km예요. 소수점까지 정해져 있어요!'},
+ {c:'생활',q:'축구 경기는 전반과 후반을 합쳐 몇 분일까?',a:90,u:'분',f:'전반 45분 + 후반 45분 = 90분이에요.'},
+ {c:'한국',q:'한글의 기본 글자(자음+모음)는 몇 개일까?',a:24,u:'개',f:'자음 14개 + 모음 10개 = 24개예요.'},
+ {c:'한국',q:'훈민정음은 몇 년에 세상에 널리 알렸을까?',a:1446,u:'년',f:'세종대왕이 1446년에 훈민정음을 반포했어요.'},
+ {c:'한국',q:'백두산의 높이는 약 몇 m일까?',a:2744,u:'m',f:'백두산은 2,744m로 한반도에서 가장 높은 산이에요.'},
+ {c:'한국',q:'한라산의 높이는 약 몇 m일까?',a:1947,u:'m',f:'한라산은 1,947m로 남한에서 가장 높은 산이에요.'},
+ {c:'한국',q:'서울 롯데월드타워의 높이는 몇 m일까?',a:555,u:'m',f:'롯데월드타워는 555m, 123층이에요.'},
+ {c:'한국',q:'남산서울타워(탑만)의 높이는 약 몇 m일까?',a:237,u:'m',f:'탑만 236.7m예요. 남산 위에 있어서 더 높아 보여요.'},
+ {c:'한국',q:'태극기에 있는 검은 괘는 몇 개일까?',a:4,u:'개',f:'건·곤·감·리 4괘예요.'},
+ {c:'한국',q:'윷판에 있는 점(말이 설 수 있는 곳)은 모두 몇 개일까?',a:29,u:'개',f:'윷판은 바깥 20개 + 안쪽 9개 = 29개예요.'},
+ {c:'한국',q:'경부고속도로(서울~부산)는 약 몇 km일까?',a:416,u:'km',f:'경부고속도로는 416km쯤이에요.'},
+ {c:'한국',q:'우리나라 시·도(특별시·광역시·도 등)는 모두 몇 개일까?',a:17,u:'개',f:'특별시·광역시·특별자치시·도·특별자치도를 모두 합치면 17개예요.'},
+];
+const CATS=['동물','세계','생활','한국','우리 가족'];
+const AVS=['🐻','🐰','🐯','🐸','🐧','🦊'];
+const COLS=['#ffd6a5','#caffbf','#9bf6ff','#ffc6ff','#fdffb6','#bdb2ff'];
+const KEY='jjikgi.v1';
+let store={names:['엄마','아빠','나'],cats:['동물','세계','생활','한국'],count:10,family:'',best:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)store=Object.assign(store,s)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+
+let G=null; // game state
+let muted=false;
+const app=document.getElementById('app');
+const $=s=>app.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>{const r=Math.round(n*1000)/1000;return r.toLocaleString('ko-KR',{maximumFractionDigits:3})};
+
+// ---------- 소리 ----------
+let AC=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function tone(f,d,type='sine',v=.15,when=0){const a=ac();if(!a||muted)return;const t=a.currentTime+when;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
+function hit(when,v=.25){const a=ac();if(!a||muted)return;const t=a.currentTime+when;const len=a.sampleRate*.08;const b=a.createBuffer(1,len,a.sampleRate);const d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const s=a.createBufferSource();s.buffer=b;const g=a.createGain();g.gain.value=v;const fl=a.createBiquadFilter();fl.type='lowpass';fl.frequency.value=900;s.connect(fl).connect(g).connect(a.destination);s.start(t)}
+function drumroll(sec){for(let t=0;t<sec;t+=.06)hit(t,.08+.2*t/sec);hit(sec,.5);tone(196,.4,'triangle',.2,sec)}
+function tick(){tone(660,.06,'square',.05)}
+function fanfare(){[523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.15,i*.12))}
+
+// ---------- 화면: 처음 ----------
+function setup(){
+ G=null;
+ const famN=parseFamily(store.family).length;
+ app.innerHTML=`
+ <div class="top"><span></span><button class="icon" id="mute">${muted?'🔇':'🔊'}</button></div>
+ <h1>🍀 찍기 대장</h1>
+ <div class="sub">아무도 답을 모르는 문제! 가장 가깝게 찍은 사람이 이겨요</div>
+ <div class="card"><b>누가 하나요? (2~6명)</b>
+  <div class="players" id="pl" style="margin-top:10px"></div>
+  <div class="row"><button class="sec" id="add">+ 사람 추가</button></div></div>
+ <div class="card"><b>문제 묶음</b> <span class="hint">(여러 개 골라도 돼요)</span>
+  <div class="row" id="cats" style="margin-top:10px">${CATS.map(c=>`<span class="chip ${store.cats.includes(c)?'on':''}" data-c="${c}">${catIcon(c)} ${c}${c==='우리 가족'?` (${famN})`:''}</span>`).join('')}</div>
+ </div>
+ <div class="card"><b>몇 문제?</b>
+  <div class="row" id="cnt" style="margin-top:10px">${[5,10,15].map(n=>`<span class="chip ${store.count===n?'on':''}" data-n="${n}">${n}문제</span>`).join('')}</div>
+  <div class="hint">마지막 문제는 점수 두 배예요!</div></div>
+ <div class="card"><b>👨‍👩‍👧 우리 가족 문제 만들기</b>
+  <div class="hint" style="text-align:left">한 줄에 하나씩: <b>문제 / 정답 / 단위</b><br>예) 아빠 신발 크기는? / 270 / mm</div>
+  <textarea id="fam" placeholder="할머니 연세는? / 72 / 살">${esc(store.family)}</textarea>
+  <div class="err" id="famErr"></div></div>
+ <div class="err" id="err"></div>
+ <button class="big" id="go">시작! ▶</button>
+ <div class="hint" style="margin:14px 0">점수: 가장 가까우면 3점 · 두 번째 1점 · 딱 맞히면 +5점</div>`;
+ drawPlayers();
+ $('#add').onclick=()=>{if(store.names.length<6){store.names.push('');drawPlayers();}};
+ $('#cats').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;const k=c.dataset.c;store.cats=store.cats.includes(k)?store.cats.filter(x=>x!==k):[...store.cats,k];c.classList.toggle('on');$('#err').textContent=''};
+ $('#cnt').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;store.count=+c.dataset.n;app.querySelectorAll('#cnt .chip').forEach(x=>x.classList.toggle('on',x===c))};
+ $('#fam').oninput=e=>{store.family=e.target.value;const bad=familyErrors(store.family);$('#famErr').textContent=bad;save()};
+ $('#famErr').textContent=familyErrors(store.family);
+ $('#mute').onclick=toggleMute;
+ $('#go').onclick=start;
+}
+function catIcon(c){return {'동물':'🐘','세계':'🌏','생활':'🍚','한국':'🇰🇷','우리 가족':'👨‍👩‍👧'}[c]}
+function drawPlayers(){
+ const pl=$('#pl');
+ pl.innerHTML=store.names.map((n,i)=>`<div class="p"><div class="av" style="background:${COLS[i]}">${AVS[i]}</div><input maxlength="8" value="${esc(n)}" data-i="${i}" placeholder="이름">${store.names.length>2?`<button class="sec" data-del="${i}" aria-label="빼기" style="padding:8px 12px">✕</button>`:''}</div>`).join('');
+ pl.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{store.names[+inp.dataset.i]=inp.value;$('#err').textContent=''});
+ pl.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{store.names.splice(+b.dataset.del,1);drawPlayers()});
+ $('#add').style.display=store.names.length>=6?'none':'';
+}
+function parseFamily(txt){
+ return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('/').map(s=>s.trim());const a=parseFloat((p[1]||'').replace(/,/g,''));return (p[0]&&isFinite(a))?{c:'우리 가족',q:p[0],a,u:p[2]||'',f:'우리 가족만 아는 문제였어요!'}:null}).filter(Boolean);
+}
+function familyErrors(txt){
+ const lines=txt.split('\n').map(l=>l.trim()).filter(Boolean);
+ const bad=lines.filter(l=>{const p=l.split('/');return !(p[0]&&p[0].trim()&&isFinite(parseFloat((p[1]||'').replace(/,/g,''))))});
+ return bad.length?`"${bad[0].slice(0,20)}" 줄은 "문제 / 숫자 / 단위"로 적어 주세요`:'';
+}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+function start(){
+ ac();
+ const names=store.names.map(s=>s.trim());
+ if(names.some(n=>!n)){$('#err').textContent='이름을 모두 적어 주세요';return}
+ if(new Set(names).size!==names.length){$('#err').textContent='이름이 겹치지 않게 적어 주세요';return}
+ if(!store.cats.length){$('#err').textContent='문제 묶음을 하나 이상 골라 주세요';return}
+ let pool=QUESTIONS.filter(q=>store.cats.includes(q.c));
+ if(store.cats.includes('우리 가족'))pool=pool.concat(parseFamily(store.family));
+ if(!pool.length){$('#err').textContent='우리 가족 문제를 먼저 적어 주세요';return}
+ save();
+ const qs=shuffle(pool).slice(0,store.count);
+ G={players:names.map((n,i)=>({name:n,av:AVS[i],col:COLS[i],score:0,updown:true})),qs,qi:0,guesses:[],pi:0};
+ askTurn();
+}
+
+// ---------- 화면: 차례 넘기기 ----------
+function header(){const last=G.qi===G.qs.length-1;return `<div class="top"><span class="qn">문제 ${G.qi+1} / ${G.qs.length} ${last?'<span class="x2">점수 ×2</span>':''}</span><button class="icon" id="mute">${muted?'🔇':'🔊'}</button></div>`}
+function askTurn(){
+ const p=G.players[G.pi];
+ app.innerHTML=`${header()}
+ <div class="turn"><div class="av" style="background:${p.col}">${p.av}</div><b>${esc(p.name)}</b> 차례예요!</div>
+ <div class="hint" style="font-size:19px">폰을 ${esc(p.name)}에게 넘겨 주세요.<br>다른 사람은 보지 마세요 🙈</div>
+ <div style="flex:1"></div>
+ <button class="big" id="me">내가 할게 ✋</button>`;
+ $('#mute').onclick=toggleMute;
+ $('#me').onclick=inputGuess;
+}
+let buf='';
+function inputGuess(){
+ const p=G.players[G.pi],q=G.qs[G.qi];buf='';
+ app.innerHTML=`${header()}
+ <div class="card"><div class="q">${esc(q.q)}</div></div>
+ <div class="row" style="justify-content:center;margin-bottom:6px"><div class="av" style="background:${p.col};width:32px;height:32px;font-size:18px">${p.av}</div><span>${esc(p.name)}의 답</span></div>
+ <div class="disp"><span id="d">?</span><span class="unit">${esc(q.u)}</span></div>
+ <div class="err" id="err"></div>
+ <div class="pad" id="pad">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>
+ <div class="row" style="margin-top:12px">
+  <button class="yel" id="ud" style="flex:1" ${p.updown?'':'disabled'}>⬆⬇ 찬스 ${p.updown?'(1번)':'(다 씀)'}</button>
+  <button id="ok" style="flex:1">찍었다! ✔</button></div>
+ <div class="hint" id="udMsg">⬆⬇ 찬스: 정답이 지금 숫자보다 큰지 작은지 알려 줘요. 게임 전체에 한 번!</div>`;
+ $('#mute').onclick=toggleMute;
+ $('#pad').onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)};
+ $('#ok').onclick=submitGuess;
+ $('#ud').onclick=()=>{
+  if(!p.updown)return;const v=parseFloat(buf);
+  if(!isFinite(v)){$('#err').textContent='먼저 숫자를 넣고 찬스를 써요';return}
+  p.updown=false;$('#ud').disabled=true;$('#ud').textContent='⬆⬇ 찬스 (다 씀)';
+  $('#udMsg').innerHTML=v===q.a?'<b style="color:#2fa36b">😮 딱 맞았어요! 그대로 내세요</b>':(q.a>v?`<b style="font-size:20px">⬆ ${fmt(v)}보다 커요!</b>`:`<b style="font-size:20px">⬇ ${fmt(v)}보다 작아요!</b>`);
+  tone(880,.15,'triangle');
+ };
+}
+function press(k){
+ if(!$('#d'))return;
+ if(k==='⌫')buf=buf.slice(0,-1);
+ else if(k==='.'){if(!buf.includes('.'))buf=(buf||'0')+'.'}
+ else if(buf.replace('.','').length<9)buf=(buf==='0'?'':buf)+k;
+ $('#d').textContent=buf?Number(buf.split('.')[0]).toLocaleString('ko-KR')+(buf.includes('.')?'.'+buf.split('.')[1]:''):'?';
+ $('#err').textContent='';tick();
+}
+function submitGuess(){
+ const v=parseFloat(buf);
+ if(!isFinite(v)){$('#err').textContent='숫자를 먼저 넣어 주세요';return}
+ G.guesses[G.pi]=v;tone(523,.1,'triangle');
+ G.pi++;
+ if(G.pi<G.players.length)askTurn();else reveal();
+}
+
+// ---------- 화면: 공개 ----------
+function scaleFor(vals){
+ let lo=Math.min(...vals),hi=Math.max(...vals);
+ const useLog=lo>0&&hi/lo>30;
+ if(useLog){const L=Math.log10(lo),H=Math.log10(hi),pad=(H-L)*.08||.5;return {log:true,lo:L-pad,hi:H+pad,f:v=>(Math.log10(Math.max(v,1e-9))-(L-pad))/((H+pad)-(L-pad))}}
+ if(hi===lo){lo-=1;hi+=1}
+ const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+ return {log:false,lo,hi,f:v=>(v-lo)/(hi-lo)};
+}
+function score(){
+ const q=G.qs[G.qi],mult=G.qi===G.qs.length-1?2:1;
+ const d=G.guesses.map(g=>Math.abs(g-q.a));
+ const uniq=[...new Set(d)].sort((a,b)=>a-b);
+ return G.players.map((p,i)=>{let pts=0,why=[];
+  if(d[i]===uniq[0]){pts+=3;why.push('가장 가까움')}else if(d[i]===uniq[1]){pts+=1;why.push('두 번째')}
+  if(d[i]===0){pts+=5;why.push('딱 맞힘🎯')}
+  return {pts:pts*mult,why:why.join(' · '),best:d[i]===uniq[0]}});
+}
+function reveal(){
+ const q=G.qs[G.qi];
+ const vals=[...G.guesses,q.a];const S=scaleFor(vals);
+ const X=v=>4+92*S.f(v);
+ // 겹치는 핀은 위로 쌓기
+ const order=G.guesses.map((g,i)=>({g,i,x:X(g)})).sort((a,b)=>a.x-b.x);
+ const level={};let lastX=-99,lv=0;order.forEach(o=>{if(o.x-lastX<9)lv++;else lv=0;level[o.i]=lv;lastX=o.x});
+ const pins=G.players.map((p,i)=>{const h=40+level[i]*46;return `<div class="pin" id="pin${i}" style="left:${X(G.guesses[i])}%;top:${150-h-42}px"><div class="av" style="background:${p.col}">${p.av}</div><div class="v">${fmt(G.guesses[i])}</div><div class="stick" style="height:${h-30}px"></div></div>`}).join('');
+ const ticks=S.log?'':[0,.5,1].map(t=>{const v=S.lo+(S.hi-S.lo)*t;return `<div class="tick" style="left:${4+92*t}%">${fmt(Math.round(v*10)/10)}</div>`}).join('');
+ app.innerHTML=`${header()}
+ <div class="card"><div class="q" style="font-size:22px">${esc(q.q)}</div></div>
+ <div id="line"><div class="axis"></div>${ticks}${pins}<div class="flag" id="flag" style="left:${X(q.a)}%">🚩<div class="fv">정답 ${fmt(q.a)}${esc(q.u)}</div></div></div>
+ <div class="drum" id="drum">🥁 두구두구…</div>
+ <div id="after"></div>`;
+ $('#mute').onclick=toggleMute;
+ drumroll(1.6);
+ setTimeout(()=>{
+  const fl=$('#flag');if(!fl)return;fl.style.top='96px';
+  const sc=score();
+  sc.forEach((s,i)=>{if(s.best)$('#pin'+i).classList.add('win');G.players[i].score+=s.pts});
+  $('#drum').textContent='';
+  if(sc.some(s=>s.why.includes('딱')))fanfare();else tone(784,.3,'triangle',.18);
+  const rows=G.players.map((p,i)=>({p,s:sc[i],g:G.guesses[i]})).sort((a,b)=>b.s.pts-a.s.pts);
+  $('#after').innerHTML=`
+  <div class="ans">정답은 <b>${fmt(q.a)}${esc(q.u)}</b>!</div>
+  <div class="fact">${esc(q.f)}</div>
+  <div class="card" style="margin-top:12px">${rows.map(r=>`<div class="score"><span>${r.p.av} ${esc(r.p.name)} <span class="hint">${fmt(r.g)}</span></span><span>${r.s.pts?`<span class="plus">+${r.s.pts}</span> <span class="hint">${r.s.why}</span>`:'<span class="hint">0</span>'}</span></div>`).join('')}</div>
+  <button class="big" id="next">${G.qi===G.qs.length-1?'최종 결과 보기 👑':'다음 문제 ▶'}</button>`;
+  $('#next').onclick=next;
+ },1700);
+}
+function next(){G.qi++;G.pi=0;G.guesses=[];if(G.qi<G.qs.length)askTurn();else final()}
+
+// ---------- 화면: 끝 ----------
+function final(){
+ const rank=G.players.slice().sort((a,b)=>b.score-a.score);
+ const top=rank[0].score;const kings=rank.filter(p=>p.score===top);
+ kings.forEach(k=>{store.best[k.name]=(store.best[k.name]||0)+1});save();
+ fanfare();setTimeout(fanfare,600);
+ app.innerHTML=`<div class="top"><span></span><button class="icon" id="mute">${muted?'🔇':'🔊'}</button></div>
+ <div class="crown">👑</div>
+ <h1 style="font-size:32px">${kings.map(k=>k.av+' '+esc(k.name)).join(', ')}</h1>
+ <div class="sub" style="font-size:22px">오늘의 찍기 대장!</div>
+ <div class="card">${rank.map((p,i)=>`<div class="score"><span>${i+1}등 ${p.av} ${esc(p.name)}</span><b>${p.score}점</b></div>`).join('')}</div>
+ <div class="card"><b>🏆 지금까지 찍기 대장이 된 횟수</b>${Object.entries(store.best).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<div class="score"><span>${esc(n)}</span><span>👑 × ${c}</span></div>`).join('')}</div>
+ <div class="row"><button class="big" id="again" style="flex:1">한 번 더! 🔁</button></div>
+ <div class="row" style="margin-top:10px"><button class="sec big" id="home">처음으로</button></div>`;
+ $('#mute').onclick=toggleMute;
+ $('#again').onclick=start;$('#home').onclick=setup;
+}
+
+function toggleMute(){muted=!muted;const b=$('#mute');if(b)b.textContent=muted?'🔇':'🔊'}
+document.addEventListener('keydown',e=>{
+ if(e.code==='KeyM'&&!(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)){toggleMute();return}
+ if(!$('#pad'))return;
+ const m=e.code.match(/^(Digit|Numpad)(\d)$/);
+ if(m){press(m[2]);e.preventDefault()}
+ else if(e.code==='Period'||e.code==='NumpadDecimal')press('.');
+ else if(e.code==='Backspace'){press('⌫');e.preventDefault()}
+ else if(e.code==='Enter'||e.code==='NumpadEnter')submitGuess();
+});
+window.__jj={QUESTIONS,get G(){return G},scaleFor,score,parseFamily};
+setup();
+</script>
+</body>
+</html>

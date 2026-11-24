@@ -27,6 +27,9 @@
 | 🎵 [리듬 톡톡](https://lythean1004.github.io/binine-games/games/rhythm-toktok/) | 리듬 | 하늘에서 떨어지는 4분음표를 박자에 맞춰 누르며 노래 3곡을 깨요 |
 | 🫧 [방울 대작전](https://lythean1004.github.io/binine-games/games/bangul-battle/) | 액션 | 방울로 악당을 가두고 터뜨려 아이템을 모으며 10스테이지와 보스를 깨요 |
 | 🪜 [별까지 계단](https://lythean1004.github.io/binine-games/games/stairs-to-star/) | 계단 | ← → 로 네온 도시, 거대 나무, 구름 위를 지나 별까지 200칸 계단을 올라요 |
+| 🍀 [찍기 대장](https://lythean1004.github.io/binine-games/games/guess-king/) | 가족 | 아무도 답을 모르는 숫자 문제에 폰을 돌려 가며 찍고, 가장 가깝게 찍은 사람이 이겨요 |
+| ✏️ [눈 감고 그리기](https://lythean1004.github.io/binine-games/games/blind-draw/) | 가족 | 가려진 화면에 제시어를 그리고, 가족이 무엇인지 맞혀요 |
+| 🪨 [마지막 돌 안 집기](https://lythean1004.github.io/binine-games/games/last-stone/) | 가족 | 1~3개씩 돌을 집고, 마지막 돌을 집으면 지는 수 싸움이에요 |
 
 ### 배움 프로그램
 
