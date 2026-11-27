@@ -194,6 +194,17 @@
       "files": ["index.html", "cards.js", "images/fairy", "images/london", "images/school", "images/space"]
     },
     {
+      "slug": "light-tower",
+      "title": "마법사의 빛 탑",
+      "emoji": "🧙",
+      "color": "#8b5cf6",
+      "category": "game",
+      "genre": "퍼즐",
+      "summary": "거울을 눌러 돌려서 꼬마 마법사의 빛을 보석까지 보내요. 빛을 나누고 섞어 무지개를 만들며 10층 탑 꼭대기까지 올라가요.",
+      "source": "../마법사의 빛 탑",
+      "files": ["index.html"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",

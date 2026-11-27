@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-left"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>마법사의 빛 탑</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: 'Jua', 'Malgun Gothic', sans-serif;
+    background: radial-gradient(ellipse at top, #3b2a6b 0%, #1a1036 55%, #0b0720 100%);
+    color: #f3eaff; display: flex; flex-direction: column; align-items: center;
+    overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  header {
+    width: 100%; max-width: 600px; padding: 10px 12px 4px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  h1 { font-size: 22px; margin: 0; font-weight: normal; letter-spacing: 1px; text-shadow: 0 0 10px #b48cff; white-space: nowrap; }
+  .btns { display: flex; gap: 6px; }
+  button {
+    font-family: inherit; font-size: 16px; color: #f3eaff; cursor: pointer;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 10px; padding: 6px 10px;
+  }
+  button:hover { background: rgba(255,255,255,0.2); }
+  @media (max-width: 420px) { h1 { font-size: 18px; } header button { padding: 5px 8px; font-size: 15px; } .info { font-size: 15px; } }
+  .info {
+    width: 100%; max-width: 600px; padding: 2px 14px; display: flex; justify-content: space-between;
+    font-size: 17px;
+  }
+  .info { flex-wrap: wrap; gap: 0 10px; }
+  .info span { white-space: nowrap; }
+  .info .floor { color: #ffe08a; }
+  #wrap { position: relative; margin-top: 4px; }
+  canvas { display: block; border-radius: 14px; box-shadow: 0 0 30px rgba(140,100,255,0.35); touch-action: none; }
+  #hint {
+    width: 100%; max-width: 600px; padding: 8px 14px; font-size: 16px; text-align: center; color: #d8c8ff;
+    min-height: 44px; line-height: 1.4;
+  }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(8,4,24,0.78); display: none;
+    align-items: center; justify-content: center; z-index: 10; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .card {
+    background: linear-gradient(160deg, #3a2a72, #22174a); border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 18px; padding: 20px 22px; text-align: center; max-width: 420px; width: 100%;
+    box-shadow: 0 0 40px rgba(160,120,255,0.4); max-height: 90vh; overflow-y: auto;
+  }
+  .card h2 { margin: 4px 0 10px; font-weight: normal; font-size: 26px; }
+  .card p { margin: 8px 0; font-size: 17px; line-height: 1.5; }
+  .card button { margin: 6px 4px 0; font-size: 18px; padding: 8px 16px; }
+  .big { background: linear-gradient(180deg, #9b6bff, #6b3fd6); border-color: #c9adff; }
+  .stars { font-size: 40px; letter-spacing: 6px; margin: 6px 0; }
+  .stars .off { filter: grayscale(1) brightness(0.45); }
+  /* 빛 섞기 표 */
+  table.mix { margin: 8px auto; border-collapse: collapse; font-size: 17px; }
+  table.mix td { padding: 6px 6px; border-bottom: 1px solid rgba(255,255,255,0.12); white-space: nowrap; }
+  .dot { display: inline-block; width: 22px; height: 22px; border-radius: 50%; vertical-align: middle; box-shadow: 0 0 8px currentColor; }
+  .sub { font-size: 15px; color: #c8b8f0; }
+  /* 층 고르기 */
+  .tower { display: flex; flex-direction: column-reverse; gap: 6px; margin: 10px 0; }
+  .fl {
+    display: flex; justify-content: space-between; align-items: center; padding: 8px 14px;
+    border-radius: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18); font-size: 18px;
+  }
+  .fl.open { cursor: pointer; background: rgba(155,107,255,0.25); }
+  .fl.open:hover { background: rgba(155,107,255,0.4); }
+  .fl.locked { opacity: 0.45; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔮 마법사의 빛 탑</h1>
+  <div class="btns">
+    <button id="bHint" title="힌트 (H)">💡</button>
+    <button id="bMix" title="빛 섞기 표">📖</button>
+    <button id="bReset" title="다시 (R)">↺</button>
+    <button id="bTower" title="층 고르기">🏰</button>
+    <button id="bSound" title="소리 (M)">🔊</button>
+  </div>
+</header>
+<div class="info">
+  <span class="floor" id="floorName">1층</span>
+  <span id="clickInfo">돌린 횟수 0 · 목표 0번</span>
+</div>
+<div id="wrap"><canvas id="cv"></canvas></div>
+<div id="hint"></div>
+
+<!-- 시작 화면 -->
+<div class="overlay show" id="ovStart">
+  <div class="card">
+    <h2>🧙 마법사의 빛 탑</h2>
+    <p>꼬마 마법사가 탑 꼭대기까지 올라가요!<br>지팡이에서 나온 빛을 <b>거울</b>로 꺾어서<br><b>💎 보석</b>까지 보내 주세요.</p>
+    <p class="sub">빛나는 거울을 누르면 45°씩 돌아가요.<br>적게 돌릴수록 ⭐ 별을 많이 받아요.</p>
+    <p class="sub">PC: 클릭, 또는 방향키 + 스페이스 · R 다시 · P 멈춤 · M 소리</p>
+    <button class="big" id="bStart">탑 오르기 ⬆</button>
+  </div>
+</div>
+
+<!-- 깼을 때 -->
+<div class="overlay" id="ovClear">
+  <div class="card">
+    <h2 id="clearTitle">1층 통과!</h2>
+    <div class="stars" id="clearStars"></div>
+    <p id="clearMsg"></p>
+    <button id="bRetry">↺ 다시 해 보기</button>
+    <button class="big" id="bNext">다음 층 ⬆</button>
+  </div>
+</div>
+
+<!-- 빛 섞기 표 -->
+<div class="overlay" id="ovMix">
+  <div class="card">
+    <h2>📖 빛 섞기 표</h2>
+    <p class="sub">빛은 섞을수록 <b>밝아져요</b>. 물감과 달라요!</p>
+    <table class="mix" id="mixTable"></table>
+    <p class="sub">🔍 <b>필터</b>는 자기 색 빛만 통과시켜요.<br>흰빛 → 빨강 필터 → 빨강 빛<br>파랑 빛 → 빨강 필터 → 빛이 사라져요</p>
+    <p class="sub">🧱 <b>색 수정 벽</b>은 같은 색 빛만 지나가요.<br>💎 <b>보석</b>에 여러 빛이 닿으면 섞여요. 섞인 색이 보석 색과 같아야 빛나요.</p>
+    <p class="sub">🔷 <b>나누는 수정</b>은 빛을 양옆 두 갈래로 나눠요.<br>🧩 <b>주머니 거울</b>: 빈칸을 누르면 놓아요. \ 다음에 한 번 더 누르면 주머니로 돌아와요.</p>
+    <button class="big" id="bMixClose">알았어요</button>
+  </div>
+</div>
+
+<!-- 층 고르기 -->
+<div class="overlay" id="ovTower">
+  <div class="card">
+    <h2>🏰 층 고르기</h2>
+    <div class="tower" id="towerList"></div>
+    <button id="bTowerClose">닫기</button>
+  </div>
+</div>
+
+<!-- 멈춤 -->
+<div class="overlay" id="ovPause">
+  <div class="card">
+    <h2>⏸ 잠깐 멈춤</h2>
+    <p class="sub">P 또는 Esc를 누르면 다시 시작해요</p>
+    <button class="big" id="bResume">계속하기</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ───────── 색 (빛의 3원색: 빨강1 초록2 파랑4) ─────────
+const COLOR = { 1:'#ff5252', 2:'#4dff7a', 4:'#4f8dff', 3:'#ffe14d', 5:'#e45cff', 6:'#4ee8ff', 7:'#ffffff' };
+const CNAME = { 1:'빨강', 2:'초록', 4:'파랑', 3:'노랑', 5:'보라', 6:'하늘색', 7:'흰빛' };
+const CODE = { w:7, r:1, g:2, b:4, y:3, m:5, c:6 };
+
+// ==ENGINE START==
+// ───────── 층 지도 ─────────
+// 한 칸 = 두 글자
+// ..빈칸  ##돌벽  S>/S</S^/Sv 마법사(흰빛, 쏘는 방향)
+// M0~M3 돌릴 수 있는 거울(0:— 1:/ 2:| 3:\)  F0~F3 고정 거울
+// Gw/Gr… 보석  Lr… 색 필터  Xr… 색 수정 벽  PP 빛 나누는 수정
+// pouch: 주머니 거울 개수(직접 놓기)   par: 목표 횟수, sol: 정답(힌트용) — 둘 다 미리 계산해 둔 값
+const LEVELS = [
+  { name: '거울 첫걸음',
+    hint: '빛나는 거울을 눌러 돌려 보세요. 빛을 💎 보석까지 보내면 통과예요!',
+    map: [
+      '..............',
+      '..Gw......M2..',
+      '..............',
+      '..............',
+      '..............',
+      'S>........M0..',
+      '..............',
+    ]},
+  { name: '돌벽 사이로',
+    hint: '돌벽은 빛을 막아요. 어떤 거울을 써야 할지 먼저 길을 그려 보세요.',
+    map: [
+      '......Gw##....',
+      '..##..........',
+      '......M2..M1..',
+      '....##........',
+      '........##....',
+      '..##..........',
+      'S>..M0....M2..',
+    ]},
+  { name: '빨간 필터',
+    hint: '빨간 수정 벽은 빨강 빛만 지나가요. 🔍 필터로 흰빛을 빨강으로 바꿔 보세요!',
+    map: [
+      '..............',
+      '..M0..Lr..M2..',
+      '..............',
+      'S>M0......M3..',
+      '..........Xr..',
+      '..........Gr..',
+      '..............',
+    ]},
+  { name: '두 갈래 수정',
+    hint: '🔷 나누는 수정을 만나면 빛이 양옆 두 갈래로 나뉘어요. 보석 두 개를 모두 빛나게 해 보세요!',
+    map: [
+      '..............',
+      '......M0..Gw..',
+      '..............',
+      'S>....PP......',
+      '....##........',
+      '..Gw..M2......',
+      '..............',
+    ]},
+  { name: '노랑을 만들자',
+    hint: '보석에 여러 빛이 닿으면 섞여요. 빨강 + 초록 = 노랑! 📖 빛 섞기 표를 열어 보세요.',
+    map: [
+      '..............',
+      '....M0Lr..M2..',
+      '..............',
+      'S>..PP..##Gy..',
+      '..............',
+      '....M2Lg..M2..',
+      '..............',
+    ]},
+  { name: '주머니 거울',
+    hint: '🧩 빈칸을 누르면 주머니 거울을 놓아요. 누를 때마다 돌아가고, \\ 다음에 한 번 더 누르면 주머니로 돌아와요.',
+    pouch: 1,
+    map: [
+      '..............',
+      '....M0..Gw....',
+      '..............',
+      '........##....',
+      '..............',
+      'S>............',
+      '..............',
+    ]},
+  { name: '빨강과 파랑', par: 6, sol: { turn: [], place: [[3,1,1],[3,6,3]] },
+    hint: '거울을 직접 놓아서 빨강 빛과 파랑 빛을 각각 자기 보석으로 보내 주세요.',
+    pouch: 2,
+    map: [
+      '................',
+      '............XrGr',
+      '................',
+      '......Lr........',
+      'S>....PP........',
+      '......Lb........',
+      '............XbGb',
+      '................',
+    ]},
+  { name: '보라색 보석', par: 6, sol: { turn: [3], place: [[2,6,3]] },
+    hint: '🔒 회색 거울은 고정 거울이라 돌릴 수 없지만 빛을 꺾어 줘요. 빨강 + 파랑 = 보라!',
+    pouch: 1,
+    map: [
+      '................',
+      '....F1......M1..',
+      '....Lb....##....',
+      'S>..PP..........',
+      '....Lr..##......',
+      '..........##....',
+      '............Gm..',
+      '................',
+    ]},
+  { name: '하늘색과 빨강', par: 6, sol: { turn: [1,3], place: [[0,7,3]] },
+    hint: '수정이 두 개! 빛이 세 갈래가 돼요. 초록 + 파랑 = 하늘색이에요.',
+    pouch: 1,
+    map: [
+      '................',
+      '....M0........Gr',
+      '....Lr..........',
+      '................',
+      'S>..PP....##....',
+      '................',
+      'F1LgPPLb..M2....',
+      '..........Gc....',
+    ]},
+  { name: '무지개 보석', par: 8, sol: { turn: [1,3], place: [[0,7,3],[7,7,1]] },
+    hint: '👑 꼭대기! 무지개 보석은 빨강·초록·파랑 세 빛이 모두 모여야 빛나요.',
+    pouch: 2,
+    map: [
+      '..F1Lg..F3......',
+      'S>PP..##........',
+      '................',
+      '........Xg......',
+      'M0PPLrXrGwXb..M2',
+      '........##......',
+      '................',
+      '......Lb........',
+    ]},
+];
+const TOTAL_FLOORS = 10;
+
+function parseLevel(def) {
+  const H = def.map.length, W = def.map[0].length / 2;
+  const cells = [], mirrors = [], gems = [];
+  let src = null;
+  for (let y = 0; y < H; y++) {
+    cells.push([]);
+    for (let x = 0; x < W; x++) {
+      const t = def.map[y].substr(x * 2, 2);
+      const a = t[0], b = t[1];
+      let c = { t: 'empty' };
+      if (t === '##') c = { t: 'stone' };
+      else if (t === 'PP') c = { t: 'split' };
+      else if (a === 'S') {
+        const d = { '>': [1, 0], '<': [-1, 0], '^': [0, -1], 'v': [0, 1] }[b];
+        c = { t: 'src', dx: d[0], dy: d[1] }; src = { x, y, dx: d[0], dy: d[1], mask: 7 };
+      }
+      else if (a === 'M' || a === 'F') {
+        c = newMirror(+b, a === 'F', false);
+        if (a === 'M') mirrors.push({ x, y, c });
+      }
+      else if (a === 'G') { c = { t: 'gem', mask: CODE[b], lit: 0, glow: 0 }; gems.push({ x, y, c }); }
+      else if (a === 'L') c = { t: 'filter', mask: CODE[b] };
+      else if (a === 'X') c = { t: 'cwall', mask: CODE[b] };
+      cells[y].push(c);
+    }
+  }
+  return { W, H, cells, mirrors, gems, src, pouch: def.pouch || 0 };
+}
+function newMirror(s, fixed, placed) {
+  return { t: 'mirror', s, init: s, fixed, placed, vis: -45 * s, tgt: -45 * s, shake: 0 };
+}
+
+// ───────── 빛 따라가기 ─────────
+function reflect(s, dx, dy) {
+  if (s === 1) return [-dy, -dx];            // /
+  if (s === 3) return [dy, dx];              // \
+  if (s === 2) return dx !== 0 ? [-dx, -dy] : [dx, dy]; // | 가로 빛은 튕겨 나감
+  return dy !== 0 ? [-dx, -dy] : [dx, dy];   // — 세로 빛은 튕겨 나감
+}
+// 결과: segs(그릴 선), hits(보석 위치별 받은 빛을 모두 합친 색)
+function trace(lv) {
+  const segs = [], hits = {}, seen = new Set();
+  const q = [{ x: lv.src.x, y: lv.src.y, dx: lv.src.dx, dy: lv.src.dy, mask: 7 }];
+  let guard = 0;
+  while (q.length && guard < 4000) {
+    let { x, y, dx, dy, mask } = q.shift();
+    let px = x, py = y; // 선의 시작점(칸 중심)
+    while (guard++ < 4000) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= lv.W || ny >= lv.H) { segs.push([px, py, x + dx * 0.5, y + dy * 0.5, mask]); break; }
+      const c = lv.cells[ny][nx];
+      const key = nx + ',' + ny + ',' + dx + ',' + dy + ',' + mask;
+      if (seen.has(key)) { segs.push([px, py, nx, ny, mask]); break; }
+      seen.add(key);
+      if (c.t === 'stone' || c.t === 'src') { segs.push([px, py, x + dx * 0.5, y + dy * 0.5, mask]); break; }
+      if (c.t === 'cwall' && c.mask !== mask) { segs.push([px, py, x + dx * 0.42, y + dy * 0.42, mask]); break; }
+      x = nx; y = ny;
+      if (c.t === 'gem') {
+        segs.push([px, py, x, y, mask]);
+        const k = x + ',' + y; hits[k] = (hits[k] || 0) | mask; break;
+      }
+      if (c.t === 'filter') {
+        segs.push([px, py, x, y, mask]); px = x; py = y;
+        mask = mask & c.mask;
+        if (!mask) break;
+      }
+      if (c.t === 'mirror') {
+        segs.push([px, py, x, y, mask]); px = x; py = y;
+        [dx, dy] = reflect(c.s, dx, dy);
+      }
+      if (c.t === 'split') { // 양옆 두 갈래로 나뉨
+        segs.push([px, py, x, y, mask]);
+        q.push({ x, y, dx: dy, dy: dx, mask }, { x, y, dx: -dy, dy: -dx, mask });
+        break;
+      }
+    }
+  }
+  return { segs, hits };
+}
+function solved(lv, res) {
+  return lv.gems.every(g => res.hits[g.x + ',' + g.y] === g.c.mask);
+}
+// 가장 적게 누르는 횟수 (모든 경우를 다 해 봄)
+// 주머니 거울: 놓기 1번 + 돌리기 s번 (— / | \ 순서)
+function solve(def) {
+  const lv = parseLevel(def);
+  const n = lv.mirrors.length, P = lv.pouch;
+  const empties = [];
+  for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) if (lv.cells[y][x].t === 'empty') empties.push([x, y]);
+  let best = Infinity, plan = null, count = 0, tried = 0;
+  const placed = [];
+  const total = Math.pow(4, n);
+  function tryMirrors(base) {
+    for (let k = 0; k < total; k++) {
+      let v = k, cost = base; const st = [];
+      for (let i = 0; i < n; i++) {
+        const s = v % 4; v = Math.floor(v / 4); st.push(s);
+        lv.mirrors[i].c.s = s; cost += (s - lv.mirrors[i].c.init + 4) % 4;
+      }
+      if (P && cost >= best) continue;
+      tried++;
+      if (solved(lv, trace(lv))) {
+        count++;
+        if (cost < best) { best = cost; plan = { turn: st.slice(), place: placed.map(p => p.slice()) }; }
+      }
+    }
+  }
+  function rec(start, depth, cost) {
+    tryMirrors(cost);
+    if (depth === P) return;
+    for (let i = start; i < empties.length; i++) {
+      const [x, y] = empties[i];
+      for (let s = 0; s < 4; s++) {
+        if (cost + 1 + s >= best) continue;
+        lv.cells[y][x] = newMirror(s, false, true); placed.push([x, y, s]);
+        rec(i + 1, depth + 1, cost + 1 + s);
+        placed.pop(); lv.cells[y][x] = { t: 'empty' };
+      }
+    }
+  }
+  rec(0, 0, 0);
+  return { par: best, plan, solutions: count, tried };
+}
+// ==ENGINE END==
+
+// ───────── 기록 ─────────
+const SAVE_KEY = 'lightTower_v1';
+let save = { stars: {} };
+try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s && s.stars) save = s; } catch (e) {}
+function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+function unlockedUpTo() { let u = 0; while (u < LEVELS.length && save.stars[u + 1]) u++; return Math.min(u, LEVELS.length - 1); }
+
+// ───────── 소리 ─────────
+let actx = null, muted = false;
+try { muted = localStorage.getItem(SAVE_KEY + '_mute') === '1'; } catch (e) {}
+function ac() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === 'suspended') actx.resume(); return actx; }
+function tone(f, dur, type = 'sine', vol = 0.15, delay = 0) {
+  if (muted) return; const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + delay;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+const sfx = {
+  turn() { tone(880, 0.08, 'triangle', 0.1); tone(1320, 0.06, 'sine', 0.05, 0.03); },
+  nope() { tone(180, 0.12, 'square', 0.06); },
+  gem() { tone(1046, 0.25, 'sine', 0.12); tone(1568, 0.3, 'sine', 0.08, 0.06); },
+  place() { tone(520, 0.1, 'triangle', 0.1); tone(780, 0.1, 'sine', 0.06, 0.05); },
+  back() { tone(660, 0.08, 'triangle', 0.08); tone(440, 0.1, 'sine', 0.06, 0.05); },
+  hint() { tone(660, 0.12, 'sine', 0.08); tone(990, 0.18, 'sine', 0.07, 0.1); },
+  clear() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.35, 'triangle', 0.12, i * 0.11)); },
+};
+function updateSoundBtn() { document.getElementById('bSound').textContent = muted ? '🔇' : '🔊'; }
+function toggleMute() { muted = !muted; try { localStorage.setItem(SAVE_KEY + '_mute', muted ? '1' : '0'); } catch (e) {} updateSoundBtn(); }
+
+// ───────── 게임 상태 ─────────
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let floor = 0, lv = null, par = 0, clicks = 0, beam = null, cleared = false, paused = false;
+let cursor = null, cs = 60, sparkles = [], timeT = 0, hintTimer = 0;
+
+function startFloor(i) {
+  floor = i; lv = parseLevel(LEVELS[i]); par = LEVELS[i].par || solve(LEVELS[i]).par;
+  clicks = 0; cleared = false; sparkles = []; hintMark = null; hintsUsed = 0;
+  cursor = lv.mirrors.length ? { x: lv.mirrors[0].x, y: lv.mirrors[0].y } : { x: 0, y: 0 };
+  cursorVisible = false;
+  document.getElementById('floorName').textContent = (i + 1) + '층 · ' + LEVELS[i].name;
+  setHint(LEVELS[i].hint);
+  retrace(false); updateInfo(); resize();
+}
+function setHint(t) { document.getElementById('hint').textContent = t; }
+function updateInfo() {
+  let t = '누른 횟수 ' + clicks + ' · 목표 ' + par + '번';
+  if (LEVELS[floor].pouch) t = '🧩 주머니 ' + lv.pouch + ' · ' + t;
+  document.getElementById('clickInfo').textContent = t;
+}
+function retrace(sound) {
+  const before = beam ? beam.hits : {};
+  beam = trace(lv);
+  let newGem = false;
+  for (const g of lv.gems) {
+    const k = g.x + ',' + g.y; const ok = beam.hits[k] === g.c.mask;
+    if (ok && before[k] !== g.c.mask) newGem = true;
+    g.c.lit = ok ? 1 : 0;
+  }
+  if (sound && newGem) sfx.gem();
+  // 색이 다른 빛이 보석에 닿았을 때 알려 주기
+  for (const g of lv.gems) {
+    const got = beam.hits[g.x + ',' + g.y];
+    if (got && got !== g.c.mask && sound) setHint('💎 ' + CNAME[g.c.mask] + ' 보석에 ' + CNAME[got] + ' 빛이 닿았어요. 색이 같아야 빛나요!');
+  }
+  if (!cleared && solved(lv, beam)) onClear();
+}
+function rotateAt(x, y) {
+  if (cleared || paused) return;
+  pressCell(x, y);
+  if (hintMark && hintMark.x === x && hintMark.y === y && !cleared) {
+    const left = hintLeft(hintMark);
+    if (left === 0) { hintMark = null; setHint('👍 좋아요! 막히면 💡를 또 눌러 다음 힌트를 보세요.'); }
+    else setHint('💡 ' + left + '번 더 눌러 보세요.');
+  }
+}
+
+// ───────── 힌트 ─────────
+// 정답(sol)과 지금 모습을 비교해서 고칠 칸 하나를 알려 줌
+let hintMark = null, hintsUsed = 0;
+const solCache = {};
+function getSol() {
+  if (LEVELS[floor].sol) return LEVELS[floor].sol;
+  if (!solCache[floor]) solCache[floor] = solve(LEVELS[floor]).plan;
+  return solCache[floor];
+}
+// 칸을 몇 번 더 눌러야 목표 모습이 되는지 (t: 목표 거울 방향, -1이면 비우기)
+function hintLeft(h) {
+  const c = lv.cells[h.y][h.x];
+  if (h.orig) return (h.t - c.s + 4) % 4;
+  // 주머니 거울 칸: — / | \ 빈칸 다섯 모습이 돌아가며 바뀜
+  const now = c.t === 'mirror' ? c.s : 4, want = h.t < 0 ? 4 : h.t;
+  return (want - now + 5) % 5;
+}
+function findHint() {
+  const sol = getSol(); if (!sol) return null;
+  const want = {};
+  for (const [x, y, s] of sol.place) want[x + ',' + y] = s;
+  // 1) 필요 없는 자리에 놓은 주머니 거울
+  for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) {
+    const c = lv.cells[y][x];
+    if (c.t === 'mirror' && c.placed && !((x + ',' + y) in want)) return { x, y, t: -1, orig: false };
+  }
+  // 2) 처음부터 있던 거울
+  for (let i = 0; i < lv.mirrors.length; i++) {
+    const m = lv.mirrors[i], h = { x: m.x, y: m.y, t: sol.turn[i], orig: true };
+    if (hintLeft(h)) return h;
+  }
+  // 3) 주머니 거울을 놓을 자리
+  for (const [x, y, s] of sol.place) {
+    const h = { x, y, t: s, orig: false };
+    if (hintLeft(h)) return h;
+  }
+  return null;
+}
+function showHint() {
+  if (cleared || paused || anyOverlay()) return;
+  const h = findHint(); if (!h) return;
+  hintMark = h; hintsUsed++; sfx.hint();
+  const n = hintLeft(h), c = lv.cells[h.y][h.x];
+  if (h.t < 0) setHint('💡 반짝이는 칸의 주머니 거울은 필요 없어요. ' + n + '번 눌러 주머니로 돌려보내요.');
+  else if (c.t === 'empty') setHint('💡 반짝이는 빈칸에 주머니 거울을 놓아요. 점선 모양이 될 때까지 ' + n + '번 눌러요.');
+  else setHint('💡 반짝이는 거울을 점선 모양이 될 때까지 ' + n + '번 눌러 보세요.');
+}
+
+function pressCell(x, y) {
+  const c = lv.cells[y] && lv.cells[y][x];
+  if (!c) return;
+  if (c.t === 'empty') { // 주머니 거울 놓기
+    if (!lv.pouch) return;
+    lv.cells[y][x] = newMirror(0, false, true); lv.cells[y][x].pop = 1;
+    lv.pouch--; clicks++; sfx.place(); updateInfo(); retrace(true); return;
+  }
+  if (c.t !== 'mirror') return;
+  if (c.fixed) { c.shake = 1; sfx.nope(); setHint('🔒 회색 거울은 고정 거울이라 돌릴 수 없어요.'); return; }
+  if (c.placed && c.s === 3) { // 한 바퀴 다 돌면 주머니로 돌아옴
+    lv.cells[y][x] = { t: 'empty' }; lv.pouch++; clicks++;
+    sfx.back(); updateInfo(); retrace(true); return;
+  }
+  c.s = (c.s + 1) % 4; c.tgt -= 45; clicks++;
+  sfx.turn(); updateInfo(); retrace(true);
+}
+function starsFor(cl) { return cl <= par ? 3 : cl <= par + 4 ? 2 : 1; }
+function onClear() {
+  cleared = true; hintMark = null; sfx.clear(); setHint('✨ 모든 보석이 빛나요!');
+  for (const g of lv.gems) for (let i = 0; i < 24; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 0.02 + Math.random() * 0.05;
+    sparkles.push({ x: g.x + 0.5, y: g.y + 0.5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, col: COLOR[g.c.mask] });
+  }
+  const st = starsFor(clicks), n = floor + 1;
+  if (!save.stars[n] || save.stars[n] < st) { save.stars[n] = st; writeSave(); }
+  setTimeout(() => {
+    document.getElementById('clearTitle').textContent = n + '층 통과! 🎉';
+    document.getElementById('clearStars').innerHTML = [1, 2, 3].map(i => '<span class="' + (i <= st ? '' : 'off') + '">⭐</span>').join('');
+    let msg = clicks + '번 눌렀어요. ';
+    msg += st === 3 ? '가장 적게 눌렀어요! 최고예요 ✨' : '목표는 ' + par + '번이에요. 더 적게 할 수 있을까요?';
+    if (hintsUsed) msg += '<br>💡 힌트를 ' + hintsUsed + '번 봤어요.';
+    const last = floor >= LEVELS.length - 1;
+    if (last) {
+      document.getElementById('clearTitle').textContent = '👑 탑 꼭대기 도착!';
+      msg += '<br><br>🌈 무지개 빛을 완성했어요!<br>꼬마 마법사가 진짜 마법사가 되었어요 🧙✨';
+    }
+    document.getElementById('clearMsg').innerHTML = msg;
+    document.getElementById('bNext').style.display = last ? 'none' : '';
+    show('ovClear');
+  }, 900);
+}
+
+// ───────── 창 ─────────
+const overlays = ['ovStart', 'ovClear', 'ovMix', 'ovTower', 'ovPause'];
+function show(id) { document.getElementById(id).classList.add('show'); }
+function hide(id) { document.getElementById(id).classList.remove('show'); }
+function anyOverlay() { return overlays.some(id => document.getElementById(id).classList.contains('show')); }
+
+function buildMixTable() {
+  const rows = [[1, 2, 3], [1, 4, 5], [2, 4, 6], [1, 2, 4, 7]];
+  document.getElementById('mixTable').innerHTML = rows.map(r => {
+    const parts = r.slice(0, -1).map(m => '<span class="dot" style="background:' + COLOR[m] + ';color:' + COLOR[m] + '"></span> ' + CNAME[m]).join(' + ');
+    const res = r[r.length - 1];
+    return '<tr><td>' + parts + '</td><td>=</td><td><span class="dot" style="background:' + COLOR[res] + ';color:' + COLOR[res] + '"></span> <b>' + CNAME[res] + '</b></td></tr>';
+  }).join('');
+}
+function buildTower() {
+  const u = unlockedUpTo(); let h = '';
+  for (let i = 0; i < TOTAL_FLOORS; i++) {
+    const n = i + 1, made = i < LEVELS.length, open = made && i <= u;
+    const st = save.stars[n] || 0;
+    const right = !made ? '🚧 짓는 중' : !open ? '🔒' : (st ? '⭐'.repeat(st) + '<span style="opacity:.3">' + '⭐'.repeat(3 - st) + '</span>' : '새 층!');
+    h += '<div class="fl ' + (open ? 'open' : 'locked') + '" data-i="' + i + '"><span>' + (n === TOTAL_FLOORS ? '👑 ' : '') + n + '층 ' + (made ? LEVELS[i].name : '') + '</span><span>' + right + '</span></div>';
+  }
+  const el = document.getElementById('towerList'); el.innerHTML = h;
+  el.querySelectorAll('.fl.open').forEach(d => d.onclick = () => { hide('ovTower'); startFloor(+d.dataset.i); });
+}
+
+// ───────── 그리기 ─────────
+function resize() {
+  if (!lv) return;
+  const maxW = Math.min(window.innerWidth - 16, 600);
+  const maxH = window.innerHeight - 170;
+  cs = Math.floor(Math.min(maxW / lv.W, maxH / lv.H, 80));
+  cs = Math.max(cs, 30);
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = (cs * lv.W) + 'px'; cv.style.height = (cs * lv.H) + 'px';
+  cv.width = cs * lv.W * dpr; cv.height = cs * lv.H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+const stars = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), p: Math.random() * 6 }));
+function draw() {
+  const W = lv.W * cs, H = lv.H * cs;
+  ctx.clearRect(0, 0, W, H);
+  // 탑 안쪽 바닥
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#2a1d55'); bg.addColorStop(1, '#170f33');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  for (const s of stars) {
+    ctx.globalAlpha = 0.25 + 0.25 * Math.sin(timeT * 2 + s.p);
+    ctx.fillStyle = '#d9c8ff'; ctx.fillRect(s.x * W, s.y * H, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  // 바닥 타일
+  for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) {
+    ctx.fillStyle = (x + y) % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.065)';
+    ctx.fillRect(x * cs + 1, y * cs + 1, cs - 2, cs - 2);
+  }
+  // 물건 (빛 아래)
+  for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) {
+    const c = lv.cells[y][x], X = x * cs, Y = y * cs;
+    if (c.t === 'stone') drawStone(X, Y);
+    else if (c.t === 'cwall') drawCWall(X, Y, c.mask);
+    else if (c.t === 'filter') drawFilter(X, Y, c.mask);
+  }
+  // 빛
+  drawBeam();
+  // 물건 (빛 위)
+  for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) {
+    const c = lv.cells[y][x], X = x * cs, Y = y * cs;
+    if (c.t === 'mirror') drawMirror(X, Y, c);
+    else if (c.t === 'gem') drawGem(X, Y, c);
+    else if (c.t === 'src') drawWizard(X, Y, c);
+    else if (c.t === 'split') drawSplit(X, Y);
+  }
+  // 커서 (키보드)
+  if (cursorVisible && !cleared) {
+    ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+    ctx.strokeRect(cursor.x * cs + 3, cursor.y * cs + 3, cs - 6, cs - 6); ctx.setLineDash([]);
+  }
+  // 힌트 표시: 반짝이는 금빛 테두리 + 목표 거울 모양(점선)
+  if (hintMark && !cleared) {
+    const h = hintMark, cx = (h.x + 0.5) * cs, cy = (h.y + 0.5) * cs;
+    ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(timeT * 6);
+    ctx.beginPath(); ctx.arc(cx, cy, cs * 0.47, 0, 7); ctx.stroke();
+    ctx.globalAlpha = 0.9; ctx.setLineDash([5, 5]); ctx.lineCap = 'round';
+    if (h.t >= 0) {
+      const a = -45 * h.t * Math.PI / 180, L = cs * 0.44;
+      ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = Math.max(3, cs * 0.06);
+      ctx.beginPath(); ctx.moveTo(cx - Math.cos(a) * L, cy - Math.sin(a) * L); ctx.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); ctx.stroke();
+    } else {
+      const d = cs * 0.2; ctx.strokeStyle = '#ff9a9a'; ctx.lineWidth = Math.max(3, cs * 0.06);
+      ctx.beginPath(); ctx.moveTo(cx - d, cy - d); ctx.lineTo(cx + d, cy + d); ctx.moveTo(cx + d, cy - d); ctx.lineTo(cx - d, cy + d); ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+  // 반짝이
+  for (const p of sparkles) {
+    ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.col;
+    ctx.beginPath(); ctx.arc(p.x * cs, p.y * cs, 3, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawStone(X, Y) {
+  ctx.fillStyle = '#4a4560'; ctx.fillRect(X + 2, Y + 2, cs - 4, cs - 4);
+  ctx.strokeStyle = '#2d2a3d'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(X + 2, Y + cs / 2); ctx.lineTo(X + cs - 2, Y + cs / 2);
+  ctx.moveTo(X + cs / 2, Y + 2); ctx.lineTo(X + cs / 2, Y + cs / 2);
+  ctx.moveTo(X + cs / 4, Y + cs / 2); ctx.lineTo(X + cs / 4, Y + cs - 2);
+  ctx.moveTo(X + cs * 3 / 4, Y + cs / 2); ctx.lineTo(X + cs * 3 / 4, Y + cs - 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(X + 2, Y + 2, cs - 4, 4);
+}
+function drawCWall(X, Y, m) {
+  ctx.fillStyle = COLOR[m]; ctx.globalAlpha = 0.28; ctx.fillRect(X + 3, Y + 3, cs - 6, cs - 6);
+  ctx.globalAlpha = 0.9; ctx.strokeStyle = COLOR[m]; ctx.lineWidth = 2;
+  for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(X + cs * i / 4, Y + 4); ctx.lineTo(X + cs * i / 4, Y + cs - 4); ctx.stroke(); }
+  ctx.strokeRect(X + 3, Y + 3, cs - 6, cs - 6); ctx.globalAlpha = 1;
+}
+function drawFilter(X, Y, m) {
+  const cx = X + cs / 2, cy = Y + cs / 2;
+  ctx.strokeStyle = '#c9b27a'; ctx.lineWidth = Math.max(3, cs * 0.07);
+  ctx.beginPath(); ctx.arc(cx, cy, cs * 0.32, 0, 7); ctx.stroke();
+  ctx.fillStyle = COLOR[m]; ctx.globalAlpha = 0.45;
+  ctx.beginPath(); ctx.arc(cx, cy, cs * 0.3, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(cx - cs * 0.1, cy - cs * 0.1, cs * 0.06, 0, 7); ctx.fill();
+}
+function drawBeam() {
+  ctx.lineCap = 'round';
+  for (const pass of [0, 1]) {
+    for (const s of beam.segs) {
+      const [x1, y1, x2, y2, m] = s;
+      ctx.strokeStyle = COLOR[m];
+      ctx.globalAlpha = pass ? 1 : 0.35 + 0.1 * Math.sin(timeT * 6);
+      ctx.lineWidth = pass ? Math.max(3, cs * 0.07) : Math.max(10, cs * 0.25);
+      ctx.beginPath(); ctx.moveTo((x1 + 0.5) * cs, (y1 + 0.5) * cs); ctx.lineTo((x2 + 0.5) * cs, (y2 + 0.5) * cs); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawMirror(X, Y, c) {
+  const cx = X + cs / 2 + (c.shake ? Math.sin(timeT * 60) * 3 * c.shake : 0), cy = Y + cs / 2;
+  // 받침
+  ctx.beginPath(); ctx.arc(cx, cy, cs * 0.4, 0, 7);
+  if (c.fixed) { ctx.fillStyle = 'rgba(120,120,140,0.35)'; ctx.fill(); }
+  else if (c.placed) {
+    ctx.fillStyle = 'rgba(255,200,90,0.22)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,120,' + (0.55 + 0.3 * Math.sin(timeT * 3)) + ')'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  else {
+    ctx.fillStyle = 'rgba(140,110,255,0.22)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(190,160,255,' + (0.5 + 0.3 * Math.sin(timeT * 3)) + ')'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // 거울 판
+  const a = c.vis * Math.PI / 180, L = cs * 0.42;
+  const ux = Math.cos(a) * L, uy = Math.sin(a) * L;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = c.fixed ? '#8a8aa0' : '#5b4a9a'; ctx.lineWidth = Math.max(7, cs * 0.16);
+  ctx.beginPath(); ctx.moveTo(cx - ux, cy - uy); ctx.lineTo(cx + ux, cy + uy); ctx.stroke();
+  ctx.strokeStyle = c.fixed ? '#d5d5e0' : '#e8f4ff'; ctx.lineWidth = Math.max(3, cs * 0.07);
+  ctx.beginPath(); ctx.moveTo(cx - ux, cy - uy); ctx.lineTo(cx + ux, cy + uy); ctx.stroke();
+  if (c.fixed) { ctx.font = Math.round(cs * 0.22) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔒', X + cs * 0.82, Y + cs * 0.18); }
+}
+function drawGem(X, Y, c) {
+  const cx = X + cs / 2, cy = Y + cs / 2, r = cs * 0.3, col = COLOR[c.mask];
+  if (c.glow > 0.01) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 0.75);
+    g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = c.glow * (0.7 + 0.2 * Math.sin(timeT * 5)); ctx.fillStyle = g;
+    ctx.fillRect(X - cs * 0.3, Y - cs * 0.3, cs * 1.6, cs * 1.6); ctx.globalAlpha = 1;
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy - r * 0.2); ctx.lineTo(cx, cy + r * 1.05); ctx.lineTo(cx - r, cy - r * 0.2); ctx.closePath();
+  ctx.fillStyle = col; ctx.globalAlpha = 0.45 + 0.55 * c.glow; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - r, cy - r * 0.2); ctx.lineTo(cx + r, cy - r * 0.2);
+  ctx.moveTo(cx - r * 0.4, cy - r * 0.2); ctx.lineTo(cx, cy + r * 1.05); ctx.lineTo(cx + r * 0.4, cy - r * 0.2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+}
+function drawSplit(X, Y) {
+  const cx = X + cs / 2, cy = Y + cs / 2, r = cs * 0.3;
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(timeT * 1.5) * 0.08);
+  ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath();
+  const g = ctx.createLinearGradient(-r, -r, r, r);
+  g.addColorStop(0, '#bff3ff'); g.addColorStop(0.5, '#6fb8ff'); g.addColorStop(1, '#b48cff');
+  ctx.fillStyle = g; ctx.globalAlpha = 0.9; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, -r); ctx.lineTo(0, r);
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+function drawWizard(X, Y, c) {
+  ctx.font = Math.round(cs * 0.7) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const bob = Math.sin(timeT * 2.5) * cs * 0.03;
+  ctx.fillText('🧙', X + cs / 2, Y + cs / 2 + bob);
+  // 지팡이 끝 빛
+  const tx = X + cs / 2 + c.dx * cs * 0.42, ty = Y + cs / 2 + c.dy * cs * 0.42;
+  ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.7 + 0.3 * Math.sin(timeT * 8);
+  ctx.beginPath(); ctx.arc(tx, ty, cs * 0.08, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+}
+
+let last = 0, cursorVisible = false;
+function loop(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  if (!paused) {
+    timeT += dt;
+    for (let y = 0; y < lv.H; y++) for (let x = 0; x < lv.W; x++) {
+      const c = lv.cells[y][x];
+      if (c.t === 'mirror') { c.vis += (c.tgt - c.vis) * Math.min(1, dt * 16); if (c.shake) c.shake = Math.max(0, c.shake - dt * 3); }
+      if (c.t === 'gem') c.glow += (c.lit - c.glow) * Math.min(1, dt * 6);
+    }
+    for (const p of sparkles) { p.x += p.vx; p.y += p.vy; p.life -= dt * 0.8; }
+    sparkles = sparkles.filter(p => p.life > 0);
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// ───────── 조작 ─────────
+cv.addEventListener('pointerdown', e => {
+  if (anyOverlay()) return;
+  ac();
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / cs), y = Math.floor((e.clientY - r.top) / cs);
+  cursorVisible = false;
+  rotateAt(x, y);
+});
+function resetFloor() { if (paused) return; hide('ovClear'); startFloor(floor); }
+function togglePause() {
+  if (document.getElementById('ovStart').classList.contains('show')) return;
+  if (paused) { paused = false; hide('ovPause'); }
+  else if (!anyOverlay()) { paused = true; show('ovPause'); }
+}
+window.addEventListener('keydown', e => {
+  const k = e.code;
+  if (k === 'KeyM') { toggleMute(); return; }
+  if (k === 'KeyP' || k === 'Escape') {
+    if (k === 'Escape' && document.getElementById('ovMix').classList.contains('show')) { hide('ovMix'); return; }
+    if (k === 'Escape' && document.getElementById('ovTower').classList.contains('show')) { hide('ovTower'); return; }
+    togglePause(); return;
+  }
+  if (document.getElementById('ovStart').classList.contains('show')) {
+    if (k === 'Enter' || k === 'Space') { e.preventDefault(); document.getElementById('bStart').click(); } return;
+  }
+  if (document.getElementById('ovClear').classList.contains('show')) {
+    if (k === 'Enter' || k === 'Space') { e.preventDefault(); (floor < LEVELS.length - 1 ? document.getElementById('bNext') : document.getElementById('bRetry')).click(); }
+    return;
+  }
+  if (anyOverlay()) return;
+  if (k === 'KeyR') { resetFloor(); return; }
+  if (k === 'KeyH') { ac(); showHint(); return; }
+  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
+  if (mv) {
+    e.preventDefault();
+    if (!cursorVisible) { cursorVisible = true; return; }
+    cursor.x = Math.max(0, Math.min(lv.W - 1, cursor.x + mv[0]));
+    cursor.y = Math.max(0, Math.min(lv.H - 1, cursor.y + mv[1]));
+    return;
+  }
+  if (k === 'Space' || k === 'Enter') { e.preventDefault(); ac(); cursorVisible = true; rotateAt(cursor.x, cursor.y); }
+});
+document.getElementById('bStart').onclick = () => { ac(); hide('ovStart'); startFloor(unlockedUpTo()); };
+document.getElementById('bNext').onclick = () => { hide('ovClear'); startFloor(Math.min(floor + 1, LEVELS.length - 1)); };
+document.getElementById('bRetry').onclick = () => { hide('ovClear'); startFloor(floor); };
+document.getElementById('bReset').onclick = resetFloor;
+document.getElementById('bMix').onclick = () => { if (!paused) show('ovMix'); };
+document.getElementById('bMixClose').onclick = () => hide('ovMix');
+document.getElementById('bTower').onclick = () => { if (paused) return; buildTower(); show('ovTower'); };
+document.getElementById('bTowerClose').onclick = () => hide('ovTower');
+document.getElementById('bSound').onclick = toggleMute;
+document.getElementById('bHint').onclick = () => { ac(); showHint(); };
+document.getElementById('bResume').onclick = togglePause;
+
+buildMixTable(); updateSoundBtn();
+startFloor(unlockedUpTo());
+requestAnimationFrame(loop);
+// 검사용
+window.__LT = { LEVELS, parseLevel, trace, solve, solved, findHint, showHint, hintLeft, get lv() { return lv; }, startFloor, rotateAt, get cleared() { return cleared; }, get clicks() { return clicks; } };
+</script>
+</body>
+</html>

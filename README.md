@@ -31,6 +31,7 @@
 | ✏️ [눈 감고 그리기](https://lythean1004.github.io/binine-games/games/blind-draw/) | 가족 | 가려진 화면에 제시어를 그리고, 가족이 무엇인지 맞혀요 |
 | 🪨 [마지막 돌 안 집기](https://lythean1004.github.io/binine-games/games/last-stone/) | 가족 | 1~3개씩 돌을 집고, 마지막 돌을 집으면 지는 수 싸움이에요 |
 | 🕵️ [탐정: 범인을 찾아라](https://lythean1004.github.io/binine-games/games/detective-13/) | 추리 | 컴퓨터 탐정과 질문을 주고받으며 내 사건의 범인·장소·도구를 먼저 맞혀요 |
+| 🧙 [마법사의 빛 탑](https://lythean1004.github.io/binine-games/games/light-tower/) | 퍼즐 | 거울을 돌려 빛을 보석까지 보내고, 빛을 나누고 섞어 10층 탑 꼭대기까지 올라가요 |
 
 ### 배움 프로그램
 
