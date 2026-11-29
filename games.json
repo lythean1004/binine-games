@@ -227,6 +227,18 @@
       "files": ["index.html"]
     },
     {
+      "slug": "brain-pop",
+      "title": "두뇌 팡팡 : 뇌를 젊게",
+      "emoji": "🧠",
+      "color": "#db2777",
+      "category": "game",
+      "genre": "두뇌",
+      "summary": "숨은그림, 틀린그림, 넌센스, 기억 놀이 등 30가지가 랜덤으로 나와요. 나이에 맞춰 풀면서 모험 지도 4곳을 채워요.",
+      "source": "../두뇌 팡팡",
+      "files": ["index.html", "games.js", "data.js", "images"],
+      "replace": { "padding:16px 18px calc(18px": "padding:16px 18px calc(52px" }
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
