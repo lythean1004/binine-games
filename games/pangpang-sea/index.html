@@ -19,7 +19,9 @@ body {
   transition: background .5s;
 }
 body.d1 { background: linear-gradient(#2aa0d6, #0b4f96) fixed; }
-body.d2 { background: linear-gradient(#1f5fae, #071d4d) fixed; }
+body.d2 { background: linear-gradient(#1f8f8a, #063c4a) fixed; }
+body.d3 { background: linear-gradient(#3f5f9e, #161d45) fixed; }
+body.d4 { background: linear-gradient(#1b2f6b, #030820) fixed; }
 #app { width: min(94vw, 480px, calc(100vh - 230px)); min-width: 300px; padding: 10px 0 20px; }
 button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
@@ -90,6 +92,12 @@ h1 { font-size: 21px; font-weight: 400; text-align: center; flex: 1; white-space
 .panel button.sub { background: #dbeefa; color: #12306b; }
 .panel button:disabled { background: #c9d2dc; cursor: default; }
 .stars { font-size: 34px; }
+#map { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+#map h3 { grid-column: 1 / -1; font-weight: 400; font-size: 16px; text-align: left; margin-top: 6px; }
+.panel #map button.node { margin: 0; padding: 0; height: 46px; font-size: 17px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.panel #map button.node small { font-size: 10px; color: #ffd84a; min-height: 11px; }
+#goals.many { gap: 6px; font-size: 17px; }
+#goals.many .chip { width: 24px; height: 24px; font-size: 13px; margin-right: 1px; }
 </style>
 </head>
 <body>
@@ -108,7 +116,7 @@ h1 { font-size: 21px; font-weight: 400; text-align: center; flex: 1; white-space
   <div id="timebar"><i id="timefill"></i></div>
   <div id="board"><div id="cursor"></div><div id="toast"></div></div>
   <p class="help">옆 친구와 <b>밀어서 자리 바꾸기</b> · 같은 친구 3마리면 팡!<br>
-  ⏱️ 2번 바다부터 시간 제한 · 맞출 때마다 시간이 늘어나요<br>
+  ⏱️ 2번 스테이지부터 시간 제한 · 맞출 때마다 시간이 늘어나요<br>
   4줄 = ⚡전기 · ㄴ/ㅜ 5마리 = 🐡복어 · 5줄 = 🐳고래<br>
   키보드: 방향키 이동, Space 고르기 → 방향키 · P 일시정지 · M 소리</p>
 </div>
@@ -118,12 +126,20 @@ h1 { font-size: 21px; font-weight: 400; text-align: center; flex: 1; white-space
 'use strict';
 const N = 8;
 const FRIENDS = ['🐠', '🐙', '🐚', '🦀', '🐢', '🐧'];
-/* time: 0 이면 시간 제한 없음 */
+/* 바다 5곳 × 6스테이지. [친구 종류 수, 시작 시간(0 = 제한 없음), 모아야 할 친구] */
+const ZONES = ['얕은 바다', '산호 마을', '해초 숲', '난파선', '깊은 바다'];
 const STAGES = [
-  { name: '얕은 바다', kinds: 5, time: 0, goals: { 0: 25 } },
-  { name: '산호 마을', kinds: 5, time: 60, goals: { 1: 30, 2: 30 } },
-  { name: '깊은 바다', kinds: 6, time: 75, goals: { 3: 25, 4: 25, 5: 25 } },
-];
+  // 얕은 바다
+  [5, 0, { 0: 25 }], [5, 60, { 1: 30, 2: 30 }], [5, 60, { 3: 35 }], [5, 55, { 0: 25, 4: 25 }], [5, 65, { 2: 40 }], [5, 50, { 0: 25, 1: 25, 3: 25 }],
+  // 산호 마을
+  [5, 60, { 4: 35 }], [5, 55, { 1: 30, 3: 30 }], [5, 55, { 0: 28, 2: 28, 4: 28 }], [5, 65, { 3: 45 }], [5, 55, { 0: 35, 4: 35 }], [5, 50, { 1: 30, 2: 30, 3: 30 }],
+  // 해초 숲 (🐧 등장)
+  [6, 70, { 5: 25 }], [6, 65, { 0: 22, 4: 22 }], [6, 85, { 5: 35 }], [6, 70, { 1: 25, 3: 25 }], [6, 70, { 3: 22, 4: 22, 5: 22 }], [6, 75, { 0: 30, 2: 30 }],
+  // 난파선
+  [6, 70, { 3: 25, 4: 25, 5: 25 }], [6, 90, { 1: 40 }], [6, 75, { 0: 28, 5: 28 }], [6, 60, { 1: 22, 2: 22, 4: 22 }], [6, 55, { 0: 18, 1: 18, 2: 18, 3: 18 }], [6, 75, { 3: 32, 5: 32 }],
+  // 깊은 바다
+  [6, 75, { 2: 30, 4: 30 }], [6, 70, { 0: 25, 1: 25, 5: 25 }], [6, 55, { 2: 18, 3: 18, 4: 18, 5: 18 }], [6, 95, { 4: 45 }], [6, 75, { 0: 30, 1: 30, 2: 30 }], [6, 65, { 0: 22, 2: 22, 4: 22, 5: 22 }],
+].map(([kinds, time, goals], i) => ({ kinds, time, goals, zone: Math.floor(i / 6), name: ZONES[Math.floor(i / 6)] }));
 
 /* ───── 규칙 (화면과 상관없는 부분) ───── */
 let nextId = 1;
@@ -310,8 +326,12 @@ const starsFor = (left, total) => left >= total * .55 ? 3 : left >= total * .25 
 
 /* ───── 저장 ───── */
 const KEY = 'binine-pangpang-v1';
-let save = { unlocked: 1, best: [0, 0, 0], stars: [0, 0, 0], mute: false };
+let save = { unlocked: 1, best: [], stars: [], mute: false };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+// 스테이지가 3개였던 때의 기록도 이어서 쓴다
+for (const key of ['best', 'stars']) save[key] = STAGES.map((_, i) => save[key][i] || 0);
+// 예전 마지막(3스테이지)까지 깬 사람은 4스테이지부터 열어 준다
+if (save.stars[2] > 0) save.unlocked = Math.max(save.unlocked, 4);
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
 /* ───── 소리 ───── */
@@ -501,8 +521,9 @@ function startStage(n) {
   const st = STAGES[n];
   els.forEach(el => el.remove()); els.clear();
   S = { stage: n, g: newBoard(st.kinds), time: st.time || Infinity, score: 0, left: { ...st.goals }, busy: false, popping: false, removed: 0, over: false };
-  document.body.className = 'd' + n;
+  document.body.className = 'd' + st.zone;
   $('title').textContent = `${n + 1}. ${st.name}`;
+  $('goals').classList.toggle('many', Object.keys(st.goals).length > 3);
   $('plus').classList.remove('show'); $('plus').textContent = '';
   hideOverlay(); render(); hud(); drawCursor(); armHint();
 }
@@ -526,8 +547,8 @@ function finish(win) {
   persist();
   const last = n === STAGES.length - 1;
   showPanel(`<h2>${last ? '바닷속 끝까지 왔어요! 🏆' : '성공! 🎉'}</h2><div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
-    <p>점수 ${S.score}${bonus ? ` (남은 시간 보너스 ${bonus})` : ''}</p>${!last && !st.time ? '<p>⏱️ 다음 바다부터는 시간 제한이 있어요!</p>' : ''}`, [
-    ...(last ? [] : [['다음 바다로 ▶', () => startStage(n + 1)]]),
+    <p>점수 ${S.score}${bonus ? ` (남은 시간 보너스 ${bonus})` : ''}</p>${!last && !st.time ? '<p>⏱️ 다음 스테이지부터는 시간 제한이 있어요!</p>' : ''}`, [
+    ...(last ? [] : [['다음 스테이지 ▶', () => startStage(n + 1)]]),
     ['다시 하기', () => startStage(n), last ? '' : 'sub'], ['스테이지 고르기', showMap, 'sub']]);
 }
 
@@ -545,12 +566,22 @@ function hideOverlay() { overlay.classList.remove('on'); document.activeElement?
 
 function showMap() {
   paused = true; clearHint();
-  showPanel(`<h2>🐠 팡팡 맞추기</h2><p>바다 친구 3마리를 맞춰<br>더 깊은 바다로 내려가요!</p>`,
-    STAGES.map((st, i) => {
-      const lock = i >= save.unlocked;
-      const label = lock ? `🔒 ${i + 1}. ${st.name}` : `${i + 1}. ${st.name} ${'⭐'.repeat(save.stars[i])}`;
-      return [label, () => startStage(i), '', lock];
-    }).concat(S && !S.over && S.started !== false ? [['하던 판 계속', resume, 'sub']] : []));
+  const buttons = S && !S.over && S.started !== false ? [['하던 판 계속', resume, 'sub']] : [];
+  const total = save.stars.reduce((a, b) => a + b, 0);
+  showPanel(`<h2>🐠 팡팡 맞추기</h2><p>바다 친구를 맞춰 더 깊은 바다로!<br>⭐ ${total} / ${STAGES.length * 3}</p><div id="map"></div>`, buttons);
+  const map = $('map');
+  STAGES.forEach((st, i) => {
+    if (i % 6 === 0) map.insertAdjacentHTML('beforeend', `<h3>${st.name}</h3>`);
+    const b = document.createElement('button'), lock = i >= save.unlocked;
+    b.className = 'node'; b.disabled = lock;
+    b.innerHTML = `${lock ? '🔒' : i + 1}<small>${'★'.repeat(save.stars[i])}</small>`;
+    b.setAttribute('aria-label', `${i + 1}스테이지${lock ? ' 잠김' : ''}`);
+    b.onclick = () => startStage(i);
+    map.appendChild(b);
+  });
+  const now = map.querySelectorAll('.node')[Math.min(save.unlocked, STAGES.length) - 1];
+  now.focus({ preventScroll: true });
+  now.scrollIntoView({ block: 'center' });
 }
 
 function pause() {
