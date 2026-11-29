@@ -39,6 +39,10 @@
   #card p { font-size: 15px; line-height: 1.55; margin: 6px 0; }
   #card .btn { background: #2f8f4e; font-size: 17px; padding: 10px 14px; margin: 5px 3px 0; }
   #card .btn.sub { background: #8a9a8e; }
+  #levels { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  #card #levels .btn { margin: 0; padding: 7px 5px; font-size: 15px; white-space: normal; word-break: keep-all; }
+  #card #levels .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #levels small { display: block; font-size: 11px; opacity: .85; }
   #card .btn:disabled { opacity: .4; cursor: default; }
 </style>
 </head>
@@ -79,12 +83,50 @@ const post  = (x, y, r = 20) => ({ type: 'post', x1: x, y1: y, x2: x, y2: y, r, 
 const wood  = (x1, y1, x2, y2) => ({ type: 'wood', x1, y1, x2, y2, r: 8, e: 0.85 });
 const sand  = (x1, y1, x2, y2) => ({ type: 'sand', x1, y1, x2, y2, r: 13, e: 0.08 });
 const mirror = list => list.concat(list.map(o => ({ ...o, x1: W - o.x1, y1: H - o.y1, x2: W - o.x2, y2: H - o.y2 })));
+// 좌우로 왔다 갔다 하는 장애물. amp = 움직이는 폭, w = 빠르기
+const mover = (o, amp, w) => ({ ...o, move: { amp, w, x1: o.x1, x2: o.x2 } });
+const mirrorMovers = list => list.concat(list.map(o => {
+  const x1 = W - o.x1, x2 = W - o.x2;
+  return { ...o, x1, x2, y1: H - o.y1, y2: H - o.y2, move: { amp: -o.move.amp, w: o.move.w, x1, x2 } };
+}));
+// 바닥 구역. 네모(x,y,w,h) 또는 동그라미(cx,cy,r). mu = 마찰 배수, flow = 물살
+const mirrorZones = list => list.concat(list.map(z => z.r
+  ? { ...z, cx: W - z.cx, cy: H - z.cy }
+  : { ...z, x: W - z.x - z.w, y: H - z.y - z.h, flow: z.flow ? -z.flow : 0 }));
 
 const LEVELS = [
   { name: '연습 구장', desc: '장애물 없이 실력 겨루기', obs: [], ai: { aim: 9.0, pow: 0.18, look: 0.4 } },
   { name: '통통 기둥', desc: '둥근 기둥에 닿으면 통! 튕겨요', obs: mirror([post(130, 330), post(250, 230, 16)]), ai: { aim: 5.0, pow: 0.10, look: 0.65 } },
   { name: '벽과 모래주머니', desc: '나무 벽은 튕기고, 모래주머니는 막아요', obs: mirror([wood(80, 265, 140, 230), sand(43, 400, 90, 400), post(320, 300, 14)]), ai: { aim: 2.5, pow: 0.06, look: 1 } },
+  { name: '움직이는 장벽', desc: '공이 구르는 동안 왔다 갔다!', ai: { aim: 2.8, pow: 0.06, look: 1 },
+    obs: mirrorMovers([mover(wood(210, 565, 290, 565), 110, 2.2), mover(post(140, 400, 18), 45, 3.0)]) },
+  { name: '꽁꽁 빙판', desc: '얼음 위에선 쭈욱 미끄러져요', theme: 'ice', ai: { aim: 3.0, pow: 0.07, look: 1 },
+    obs: mirror([post(150, 300, 16)]),
+    zones: [{ type: 'ice', x: 30, y: 250, w: 440, h: 300, mu: 0.3 }] },
+  { name: '펑펑 눈밭', desc: '눈더미에선 푹! 느려져요', theme: 'snow', mu: 1.25, ai: { aim: 3.0, pow: 0.07, look: 1 },
+    obs: [],
+    zones: mirrorZones([{ type: 'drift', cx: 120, cy: 340, r: 58, mu: 3 }, { type: 'drift', cx: 335, cy: 222, r: 44, mu: 3 }]) },
+  { name: '흐르는 강', desc: '물살을 타고 떠내려가요', theme: 'river', ai: { aim: 3.0, pow: 0.07, look: 1 },
+    obs: mirror([post(250, 230, 14)]),
+    zones: mirrorZones([{ type: 'water', x: 30, y: 255, w: 440, h: 80, mu: 1, flow: 230 }]) },
 ];
+
+// 시각 t 에서 움직이는 장애물의 위치
+function placeMovers(lv, t) {
+  for (const o of lv.obs) {
+    const m = o.move;
+    if (!m) continue;
+    const off = m.amp * Math.sin(m.w * t);
+    o.x1 = m.x1 + off; o.x2 = m.x2 + off;
+    o.vx = m.amp * m.w * Math.cos(m.w * t);
+  }
+}
+function zoneAt(lv, x, y) {
+  if (lv.zones) for (const z of lv.zones) {
+    if (z.r ? (x - z.cx) ** 2 + (y - z.cy) ** 2 < z.r * z.r : x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return z;
+  }
+  return null;
+}
 
 // 경기장 테두리 (모서리는 살짝 깎아서 공이 끼지 않게)
 const C = 26;
@@ -119,7 +161,7 @@ function hitSegment(b, s, ev) {
   const d = Math.sqrt(d2) || 0.001;
   nx /= d; ny /= d;
   b.x = px + nx * min; b.y = py + ny * min;
-  const vn = b.vx * nx + b.vy * ny;
+  const vn = (b.vx - (s.vx || 0)) * nx + b.vy * ny;
   if (vn < 0) {
     b.vx -= (1 + s.e) * vn * nx; b.vy -= (1 + s.e) * vn * ny;
     if (s.type === 'sand') { b.vx *= 0.55; b.vy *= 0.55; }   // 모래는 옆으로 미끄러지는 힘도 먹는다
@@ -139,11 +181,16 @@ function wallBounce(b, axis, limit, dir, ev) {
 }
 
 // 한 칸 진행. 골이 들어가면 넣은 팀 번호(0/1), 아니면 -1
-function step(bodies, obs, ev) {
+function step(bodies, lv, t, ev) {
+  placeMovers(lv, t);
   for (const b of bodies) {
-    const sp = Math.hypot(b.vx, b.vy);
+    let sp = Math.hypot(b.vx, b.vy);
     if (sp > 0) {
-      const drop = (b.kind === 'ball' ? 190 + 0.75 * sp : 330 + 1.1 * sp) * DT;
+      const z = zoneAt(lv, b.x, b.y);
+      const mu = (lv.mu || 1) * (z ? z.mu : 1);
+      // 물살: 어느 정도 움직이고 있는 것만 떠내려간다
+      if (z && z.flow && sp > 60) { b.vx += (z.flow - b.vx) * 3 * DT; sp = Math.hypot(b.vx, b.vy); }
+      const drop = (b.kind === 'ball' ? 190 + 0.75 * sp : 330 + 1.1 * sp) * mu * DT;
       const k = sp <= drop || sp < 6 ? 0 : (sp - drop) / sp;
       b.vx *= k; b.vy *= k;
       b.x += b.vx * DT; b.y += b.vy * DT;
@@ -170,7 +217,7 @@ function step(bodies, obs, ev) {
   }
   let goal = -1;
   for (const b of bodies) {
-    for (const s of obs) hitSegment(b, s, ev);
+    for (const s of lv.obs) hitSegment(b, s, ev);
     for (const s of FIXED) hitSegment(b, s, ev);
     wallBounce(b, 'x', FL + b.r, 1, ev);
     wallBounce(b, 'x', FR - b.r, -1, ev);
@@ -189,14 +236,15 @@ function step(bodies, obs, ev) {
 }
 
 const moving = bs => bs.some(b => b.vx || b.vy);
+const MAX_MOVE = 8;                             // 한 번 친 뒤 기다리는 가장 긴 시간(초)
 
-function simulate(bodies, obs, idx, vx, vy) {
+function simulate(bodies, lv, t, idx, vx, vy) {
   const bs = cloneBodies(bodies);
   bs[idx].vx = vx; bs[idx].vy = vy;
   const ball = bs[10];
   let touched = false;
-  for (let i = 0; i < 240 * 7; i++) {
-    const g = step(bs, obs, null);
+  for (let i = 0; i < 240 * MAX_MOVE; i++) {
+    const g = step(bs, lv, t + i * DT, null);
     if (!touched && (ball.vx || ball.vy)) touched = true;
     if (g >= 0) return { bs, goal: g, touched };
     if (i % 24 === 0 && !moving(bs)) break;
@@ -263,14 +311,14 @@ function candidates(bodies, team) {
   return list;
 }
 
-function chooseShot(bodies, obs, team, ai) {
+function chooseShot(bodies, lv, t, team, ai) {
   let all = candidates(bodies, team);
   // 낮은 레벨일수록 살펴보는 수가 적다
   all = all.filter(() => Math.random() < ai.look);
   let best = null;
   for (const c of all) {
     const v = c.pw * MAX_V;
-    const r = simulate(bodies, obs, c.idx, Math.cos(c.a) * v, Math.sin(c.a) * v);
+    const r = simulate(bodies, lv, t, c.idx, Math.cos(c.a) * v, Math.sin(c.a) * v);
     const s = evaluate(r, team) + Math.random() * 25;
     if (!best || s > best.s) best = { ...c, s };
   }
@@ -287,13 +335,13 @@ const store = {
 };
 const G = {
   level: 0, bodies: makeBodies(), score: [0, 0], left: [TURNS, TURNS], turn: 0, golden: false,
-  state: 'menu',   // menu | aim | cpuThink | cpuDrag | moving | goal | over
+  t: 0, state: 'menu',   // menu | aim | cpuThink | cpuDrag | moving | goal | over
   timer: 0, moveTime: 0, drag: null, cpu: null, paused: false, flash: '',
 };
-const obstacles = () => LEVELS[G.level].obs;
+const lv = () => LEVELS[G.level];
 
 function startMatch(level) {
-  Object.assign(G, { level, score: [0, 0], left: [TURNS, TURNS], golden: false, paused: false, bodies: makeBodies(), drag: null });
+  Object.assign(G, { level, t: 0, score: [0, 0], left: [TURNS, TURNS], golden: false, paused: false, bodies: makeBodies(), drag: null });
   hideCard();
   startTurn(0);
 }
@@ -364,20 +412,21 @@ function update(dt) {
     const ev = [];
     while (G.acc >= DT) {
       G.acc -= DT; G.moveTime += DT;
-      const g = step(G.bodies, obstacles(), ev);
+      const g = step(G.bodies, lv(), G.t, ev);
+      G.t += DT;
       if (g >= 0) { G.acc = 0; onGoal(g); break; }
-      if (!moving(G.bodies) || G.moveTime > 7) {
+      if (!moving(G.bodies) || G.moveTime > MAX_MOVE) {
         G.bodies.forEach(b => { b.vx = 0; b.vy = 0; });
         G.acc = 0; endTurn(); break;
       }
     }
     ev.sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([type, v]) => sound(type, v));
   } else if (G.state === 'goal') {
-    for (let i = 0; i < Math.round(dt / DT); i++) step(G.bodies, obstacles(), null);
+    for (let i = 0; i < Math.round(dt / DT); i++) { step(G.bodies, lv(), G.t, null); G.t += DT; }
     if ((G.timer -= dt) <= 0) afterGoal();
   } else if (G.state === 'cpuThink') {
     if ((G.timer -= dt) <= 0) {
-      G.cpu = chooseShot(G.bodies, obstacles(), 1, LEVELS[G.level].ai);
+      G.cpu = chooseShot(G.bodies, lv(), G.t, 1, lv().ai);
       G.state = 'cpuDrag'; G.timer = 0;
       setMsg('컴퓨터가 당기는 중…');
     }
@@ -481,8 +530,8 @@ function showMenu() {
   const open = store.get();
   showCard(`<h1>⚽ 튕김 축구</h1>
     <p>파란 말을 <b>뒤로 당겼다 놓아</b> 공을 쳐요.<br>많이 당길수록 세게! 컴퓨터와 번갈아 한 번씩,<br>${TURNS}번씩 치고 골이 많은 쪽이 승리.</p>
-    ${LEVELS.map((l, i) => `<button class="btn" data-level="${i}" ${i < open ? '' : 'disabled'} style="display:block;width:100%;margin:6px 0 0">
-      ${i < open ? '' : '🔒 '}레벨 ${i + 1} · ${l.name}<br><small>${l.desc}</small></button>`).join('')}
+    <div id="levels">${LEVELS.map((l, i) => `<button class="btn" data-level="${i}" ${i < open ? '' : 'disabled'}>
+      ${i < open ? '' : '🔒 '}레벨 ${i + 1}<br>${l.name}<small>${l.desc}</small></button>`).join('')}</div>
     <p style="font-size:12px;opacity:.6;margin-top:12px">P 일시정지 · M 소리 · 팀 빈이네</p>`);
 }
 $('card').addEventListener('click', e => {
@@ -531,13 +580,54 @@ function circle(x, y, r, fill, stroke, sw = 2) {
   if (stroke) { ctx.lineWidth = sw; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 
+const THEMES = {
+  grass: { out: '#1f6b3a', a: '#43a95f', b: '#3c9d57', line: '#ffffffaa' },
+  ice:   { out: '#2b5f7a', a: '#5fb06f', b: '#56a466', line: '#ffffffcc' },
+  snow:  { out: '#5d7690', a: '#dfe9f2', b: '#d3e0ec', line: '#5c7fa6aa' },
+  river: { out: '#1f6b3a', a: '#55ab52', b: '#4c9e4a', line: '#ffffffaa' },
+};
+function drawZones() {
+  const now = performance.now() / 1000;
+  for (const z of lv().zones || []) {
+    if (z.type === 'ice') {
+      ctx.fillStyle = '#bfe9fb'; ctx.fillRect(z.x, z.y, z.w, z.h);
+      for (let i = 0; i < 16; i++) {                       // 반짝이는 얼음 결
+        const x = z.x + 20 + (i * 137) % (z.w - 50), y = z.y + 15 + (i * 89) % (z.h - 40);
+        line(x, y + 18, x + 18, y, 3, '#ffffffcc');
+      }
+    } else if (z.type === 'drift') {
+      circle(z.cx, z.cy + 3, z.r, '#9fb6cf88'); circle(z.cx, z.cy, z.r, '#ffffff', '#a9c0da', 3);
+      for (let i = 0; i < 6; i++) { const a = i * 1.05; circle(z.cx + Math.cos(a) * z.r * 0.55, z.cy + Math.sin(a) * z.r * 0.55, 7, '#e8f0f9'); }
+    } else if (z.type === 'water') {
+      ctx.save(); ctx.beginPath(); ctx.rect(z.x, z.y, z.w, z.h); ctx.clip();
+      ctx.fillStyle = '#3f9fe0'; ctx.fillRect(z.x, z.y, z.w, z.h);
+      const dir = Math.sign(z.flow), shift = (now * 70 * dir) % 80;
+      for (let k = 0; k < 3; k++) for (let x = z.x - 80; x < z.x + z.w + 80; x += 80) {
+        const px = x + shift + k * 27, py = z.y + 16 + k * 25;      // 흐르는 방향 화살표
+        line(px, py - 7, px + 9 * dir, py, 3, '#d6f0ffcc'); line(px + 9 * dir, py, px, py + 7, 3, '#d6f0ffcc');
+      }
+      ctx.restore();
+    }
+  }
+}
+function drawWeather() {
+  if (lv().theme !== 'snow') return;
+  const now = performance.now() / 1000;
+  for (let i = 0; i < 70; i++) {                            // 내리는 눈 (보이기만 함)
+    const y = (i * 97 + now * (35 + i % 5 * 12)) % H, x = (i * 151 + Math.sin(now + i) * 18 + W) % W;
+    circle(x, y, 2 + i % 3, '#ffffffdd', '#8aa6c455', 1);
+  }
+}
+
 function drawField() {
-  ctx.fillStyle = '#1f6b3a'; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 10; i++) { ctx.fillStyle = i % 2 ? '#3c9d57' : '#43a95f'; ctx.fillRect(FL, FT + i * 70, FR - FL, 70); }
-  ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 3;
+  const th = THEMES[lv().theme || 'grass'];
+  ctx.fillStyle = th.out; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 10; i++) { ctx.fillStyle = i % 2 ? th.b : th.a; ctx.fillRect(FL, FT + i * 70, FR - FL, 70); }
+  drawZones();
+  ctx.strokeStyle = th.line; ctx.lineWidth = 3;
   ctx.strokeRect(FL, FT, FR - FL, FB - FT);
-  line(FL, H / 2, FR, H / 2, 3, '#ffffffaa');
-  circle(W / 2, H / 2, 70, null, '#ffffffaa', 3);
+  line(FL, H / 2, FR, H / 2, 3, th.line);
+  circle(W / 2, H / 2, 70, null, th.line, 3);
   ctx.strokeRect(GL - 40, FT, GR - GL + 80, 90); ctx.strokeRect(GL - 40, FB - 90, GR - GL + 80, 90);
   for (const [y, color] of [[FT - GD, '#ff6b6b55'], [FB, '#5bb8ff55']]) {
     ctx.fillStyle = color; ctx.fillRect(GL, y, GR - GL, GD);
@@ -551,7 +641,12 @@ function drawObstacles() {
     if (s.type === 'goalpost') circle(s.x1, s.y1, s.r, '#fff', '#555');
     else line(s.x1, s.y1, s.x2, s.y2, 6, '#ffffffcc');
   }
-  for (const s of obstacles()) {
+  placeMovers(lv(), G.t);
+  for (const s of lv().obs) {
+    if (s.move) {                                          // 움직이는 길
+      const m = s.move, amp = Math.abs(m.amp);
+      ctx.setLineDash([4, 8]); line(Math.min(m.x1, m.x2) - amp, s.y1, Math.max(m.x1, m.x2) + amp, s.y1, 3, '#ffffff99'); ctx.setLineDash([]);
+    }
     if (s.type === 'post') {
       circle(s.x1, s.y1, s.r, '#ffb627', '#7a4b00', 3); circle(s.x1, s.y1, s.r * 0.5, '#ffe08a');
     } else if (s.type === 'wood') {
@@ -605,7 +700,7 @@ function drawAim() {
 }
 
 function draw() {
-  drawField(); drawObstacles(); drawBodies(); drawAim();
+  drawField(); drawObstacles(); drawBodies(); drawWeather(); drawAim();
   if (G.flash) {
     ctx.font = '64px Jua, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 10; ctx.strokeStyle = '#000b'; ctx.strokeText(G.flash, W / 2, H / 2);
