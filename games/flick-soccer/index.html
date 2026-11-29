@@ -43,7 +43,6 @@
   #card #levels .btn { margin: 0; padding: 7px 5px; font-size: 15px; white-space: normal; word-break: keep-all; }
   #card #levels .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   #levels small { display: block; font-size: 11px; opacity: .85; }
-  #card .btn:disabled { opacity: .4; cursor: default; }
 </style>
 </head>
 <body>
@@ -329,10 +328,6 @@ function chooseShot(bodies, lv, t, team, ai) {
 }
 
 // ───────────────────────── 경기 진행 ─────────────────────────
-const store = {
-  get() { try { return Number(localStorage.getItem('flickSoccer.unlocked')) || 1; } catch { return 1; } },
-  set(v) { try { localStorage.setItem('flickSoccer.unlocked', v); } catch {} },
-};
 const G = {
   level: 0, bodies: makeBodies(), score: [0, 0], left: [TURNS, TURNS], turn: 0, golden: false,
   t: 0, state: 'menu',   // menu | aim | cpuThink | cpuDrag | moving | goal | over
@@ -395,7 +390,6 @@ function checkEnd() {
 function finish() {
   G.state = 'over'; G.flash = '';
   const [a, b] = G.score, win = a > b;
-  if (win && G.level + 1 < LEVELS.length) store.set(Math.max(store.get(), G.level + 2));
   const title = win ? '이겼어요! 🏆' : a < b ? '아쉽게 졌어요 😢' : '무승부 🤝';
   const last = win && G.level === LEVELS.length - 1;
   showCard(`<h1>${title}</h1><p style="font-size:30px">${a} : ${b}</p>
@@ -527,11 +521,10 @@ function hideCard() { $('overlay').classList.add('hide'); }
 function showMenu() {
   Object.assign(G, { state: 'menu', paused: false, flash: '', drag: null, cpu: null });
   setMsg('');
-  const open = store.get();
   showCard(`<h1>⚽ 튕김 축구</h1>
     <p>파란 말을 <b>뒤로 당겼다 놓아</b> 공을 쳐요.<br>많이 당길수록 세게! 컴퓨터와 번갈아 한 번씩,<br>${TURNS}번씩 치고 골이 많은 쪽이 승리.</p>
-    <div id="levels">${LEVELS.map((l, i) => `<button class="btn" data-level="${i}" ${i < open ? '' : 'disabled'}>
-      ${i < open ? '' : '🔒 '}레벨 ${i + 1}<br>${l.name}<small>${l.desc}</small></button>`).join('')}</div>
+    <div id="levels">${LEVELS.map((l, i) => `<button class="btn" data-level="${i}">
+      레벨 ${i + 1}<br>${l.name}<small>${l.desc}</small></button>`).join('')}</div>
     <p style="font-size:12px;opacity:.6;margin-top:12px">P 일시정지 · M 소리 · 팀 빈이네</p>`);
 }
 $('card').addEventListener('click', e => {
