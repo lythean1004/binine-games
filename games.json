@@ -205,6 +205,17 @@
       "files": ["index.html"]
     },
     {
+      "slug": "pangpang-sea",
+      "title": "팡팡 맞추기",
+      "emoji": "🐠",
+      "color": "#0891b2",
+      "category": "game",
+      "genre": "퍼즐",
+      "summary": "바다 친구 3마리를 나란히 맞추면 팡! 특별한 친구를 만들며 얕은 바다에서 깊은 바다까지 내려가요.",
+      "source": "../팡팡 맞추기",
+      "files": ["index.html"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
