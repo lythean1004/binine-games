@@ -216,6 +216,17 @@
       "files": ["index.html"]
     },
     {
+      "slug": "flick-soccer",
+      "title": "튕김 축구",
+      "emoji": "⚽",
+      "color": "#15803d",
+      "category": "game",
+      "genre": "스포츠",
+      "summary": "말을 뒤로 당겼다 놓으면 공이 뻥! 컴퓨터와 번갈아 치며 기둥, 나무 벽, 모래주머니를 피해 골을 더 많이 넣어요.",
+      "source": "../튕김 축구",
+      "files": ["index.html"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
