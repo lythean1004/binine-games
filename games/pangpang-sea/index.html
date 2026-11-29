@@ -22,7 +22,7 @@ body.d1 { background: linear-gradient(#2aa0d6, #0b4f96) fixed; }
 body.d2 { background: linear-gradient(#1f8f8a, #063c4a) fixed; }
 body.d3 { background: linear-gradient(#3f5f9e, #161d45) fixed; }
 body.d4 { background: linear-gradient(#1b2f6b, #030820) fixed; }
-#app { width: min(94vw, 480px, calc(100vh - 230px)); min-width: 300px; padding: 10px 0 20px; }
+#app { width: min(94vw, 480px, calc(100vh - 300px)); min-width: 300px; padding: 10px 0 20px; }
 button { font-family: inherit; color: inherit; cursor: pointer; border: 0; }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
 .icon { background: rgba(255,255,255,.2); border-radius: 12px; padding: 6px 11px; font-size: 17px; }
@@ -96,6 +96,18 @@ h1 { font-size: 21px; font-weight: 400; text-align: center; flex: 1; white-space
 #map h3 { grid-column: 1 / -1; font-weight: 400; font-size: 16px; text-align: left; margin-top: 6px; }
 .panel #map button.node { margin: 0; padding: 0; height: 46px; font-size: 17px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 .panel #map button.node small { font-size: 10px; color: #ffd84a; min-height: 11px; }
+.krock { background: linear-gradient(#a9b4c2, #5d6878); border-radius: 38% 30% 34% 28%; }
+.bubble { position: absolute; inset: -.3cqw; border-radius: 50%; border: .7cqw solid #e8fbff; z-index: 2;
+  background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 9%, rgba(170,235,255,.5) 18%, rgba(120,210,255,.38) 100%); box-shadow: 0 0 .8cqw #0a3a66; }
+.bomb { position: absolute; left: -.2cqw; top: -.2cqw; z-index: 2; font-size: 4cqw; background: #111; border: .4cqw solid #ff5a3c; border-radius: 2.4cqw; padding: .2cqw .6cqw; white-space: nowrap; font-family: 'Jua', sans-serif; }
+.bomb.soon { background: #d10f0f; border-color: #fff; animation: beat .4s infinite alternate; }
+#items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+#items button { background: rgba(255,255,255,.2); border-radius: 14px; padding: 7px 4px; font-size: 15px; line-height: 1.35; }
+#items button small { display: block; font-size: 11px; opacity: .85; }
+#items button.on { background: #fff; color: #12306b; }
+#items button:disabled { opacity: .35; cursor: default; }
+#board.aim { box-shadow: 0 0 0 4px #ffd84a; cursor: crosshair; }
+#time.frozen { color: #a8ecff; }
 #goals.many { gap: 6px; font-size: 17px; }
 #goals.many .chip { width: 24px; height: 24px; font-size: 13px; margin-right: 1px; }
 </style>
@@ -115,10 +127,16 @@ h1 { font-size: 21px; font-weight: 400; text-align: center; flex: 1; white-space
   </div>
   <div id="timebar"><i id="timefill"></i></div>
   <div id="board"><div id="cursor"></div><div id="toast"></div></div>
+  <div id="items">
+    <button id="item-claw">🦞 집게 <b></b><small>한 칸 콕 없애기</small></button>
+    <button id="item-shark">🦈 상어 <b></b><small>가로 한 줄 먹기</small></button>
+    <button id="item-freeze">⏳ 시간 멈춤 <b></b><small>15초 동안</small></button>
+  </div>
   <p class="help">옆 친구와 <b>밀어서 자리 바꾸기</b> · 같은 친구 3마리면 팡!<br>
   ⏱️ 2번 스테이지부터 시간 제한 · 맞출 때마다 시간이 늘어나요<br>
+  🫧 거품은 맞춰서 · 🪨 바위는 옆에서 · 💣 0 되기 전에<br>
   4줄 = ⚡전기 · ㄴ/ㅜ 5마리 = 🐡복어 · 5줄 = 🐳고래<br>
-  키보드: 방향키 이동, Space 고르기 → 방향키 · P 일시정지 · M 소리</p>
+  키보드: 방향키 이동, Space 고르기 → 방향키 · 1·2·3 아이템 · P 일시정지 · M 소리</p>
 </div>
 <div id="overlay"><div class="panel" id="panel"></div></div>
 
@@ -128,23 +146,37 @@ const N = 8;
 const FRIENDS = ['🐠', '🐙', '🐚', '🦀', '🐢', '🐧'];
 /* 바다 5곳 × 6스테이지. [친구 종류 수, 시작 시간(0 = 제한 없음), 모아야 할 친구] */
 const ZONES = ['얕은 바다', '산호 마을', '해초 숲', '난파선', '깊은 바다'];
+/* 장애물 개수 (바다별 6스테이지). 거품·바위는 시작할 때 놓이고, 폭탄은 판에 동시에 있는 개수 */
+const NONE = [0, 0, 0, 0, 0, 0];
+const OBSTACLES = {
+  bub:  [NONE, [4, 5, 6, 7, 8, 9], [0, 0, 0, 3, 4, 4], [0, 2, 3, 0, 3, 4], [4, 5, 5, 6, 6, 6]],
+  rock: [NONE, NONE, [4, 5, 6, 6, 6, 7], NONE, [3, 3, 4, 4, 5, 5]],
+  bomb: [NONE, NONE, NONE, [1, 1, 1, 2, 2, 2], [1, 1, 1, 2, 2, 2]],
+};
+const BOMB_COUNT = 6, BOMB_PENALTY = 8;
 const STAGES = [
   // 얕은 바다
   [5, 0, { 0: 25 }], [5, 60, { 1: 30, 2: 30 }], [5, 60, { 3: 35 }], [5, 55, { 0: 25, 4: 25 }], [5, 65, { 2: 40 }], [5, 50, { 0: 25, 1: 25, 3: 25 }],
   // 산호 마을
-  [5, 60, { 4: 35 }], [5, 55, { 1: 30, 3: 30 }], [5, 55, { 0: 28, 2: 28, 4: 28 }], [5, 65, { 3: 45 }], [5, 55, { 0: 35, 4: 35 }], [5, 50, { 1: 30, 2: 30, 3: 30 }],
+  [5, 55, { 4: 35 }], [5, 55, { 1: 30, 3: 30 }], [5, 55, { 0: 28, 2: 28, 4: 28 }], [5, 70, { 3: 45 }], [5, 60, { 0: 35, 4: 35 }], [5, 55, { 1: 30, 2: 30, 3: 30 }],
   // 해초 숲 (🐧 등장)
-  [6, 70, { 5: 25 }], [6, 65, { 0: 22, 4: 22 }], [6, 85, { 5: 35 }], [6, 70, { 1: 25, 3: 25 }], [6, 70, { 3: 22, 4: 22, 5: 22 }], [6, 75, { 0: 30, 2: 30 }],
+  [6, 70, { 5: 25 }], [6, 65, { 0: 22, 4: 22 }], [6, 85, { 5: 35 }], [6, 70, { 1: 25, 3: 25 }], [6, 70, { 3: 22, 4: 22, 5: 22 }], [6, 85, { 0: 30, 2: 30 }],
   // 난파선
-  [6, 70, { 3: 25, 4: 25, 5: 25 }], [6, 90, { 1: 40 }], [6, 75, { 0: 28, 5: 28 }], [6, 60, { 1: 22, 2: 22, 4: 22 }], [6, 55, { 0: 18, 1: 18, 2: 18, 3: 18 }], [6, 75, { 3: 32, 5: 32 }],
+  [6, 95, { 3: 25, 4: 25, 5: 25 }], [6, 120, { 1: 40 }], [6, 100, { 0: 28, 5: 28 }], [6, 100, { 1: 22, 2: 22, 4: 22 }], [6, 90, { 0: 18, 1: 18, 2: 18, 3: 18 }], [6, 125, { 3: 32, 5: 32 }],
   // 깊은 바다
-  [6, 75, { 2: 30, 4: 30 }], [6, 70, { 0: 25, 1: 25, 5: 25 }], [6, 55, { 2: 18, 3: 18, 4: 18, 5: 18 }], [6, 95, { 4: 45 }], [6, 75, { 0: 30, 1: 30, 2: 30 }], [6, 65, { 0: 22, 2: 22, 4: 22, 5: 22 }],
-].map(([kinds, time, goals], i) => ({ kinds, time, goals, zone: Math.floor(i / 6), name: ZONES[Math.floor(i / 6)] }));
+  [6, 105, { 2: 30, 4: 30 }], [6, 95, { 0: 25, 1: 25, 5: 25 }], [6, 75, { 2: 18, 3: 18, 4: 18, 5: 18 }], [6, 145, { 4: 45 }], [6, 125, { 0: 30, 1: 30, 2: 30 }], [6, 105, { 0: 22, 2: 22, 4: 22, 5: 22 }],
+].map(([kinds, time, goals], i) => {
+  const zone = Math.floor(i / 6), n = i % 6;
+  return { kinds, time, goals, zone, name: ZONES[zone], bub: OBSTACLES.bub[zone][n], rock: OBSTACLES.rock[zone][n], bomb: OBSTACLES.bomb[zone][n] };
+});
 
 /* ───── 규칙 (화면과 상관없는 부분) ───── */
 let nextId = 1;
 const rnd = n => Math.floor(Math.random() * n);
 const cell = (k, s = null) => ({ id: nextId++, k, s });
+const ROCK = -2;
+const movable = t => !!t && !t.bub && t.k !== ROCK;
+const neighbors = i => [i % N > 0 ? i - 1 : -1, i % N < N - 1 ? i + 1 : -1, i - N, i + N < N * N ? i + N : -1].filter(j => j >= 0);
 const adjacent = (a, b) => Math.abs((a % N) - (b % N)) + Math.abs(Math.floor(a / N) - Math.floor(b / N)) === 1;
 
 function findRuns(g) {
@@ -233,7 +265,7 @@ function comboClear(g, from, to) {
   else if (a.s === 'w' || b.s === 'w') {
     const other = a.s === 'w' ? b : a;
     const same = g.map((x, i) => x && x.k === other.k ? i : -1).filter(i => i >= 0);
-    if (other.s) for (const i of same) if (!g[i].s) g[i].s = other.s === 'b' ? 'b' : (rnd(2) ? 'h' : 'v');
+    if (other.s) for (const i of same) if (!g[i].s && !g[i].bub) g[i].s = other.s === 'b' ? 'b' : (rnd(2) ? 'h' : 'v');
     seed.push(...same);
     if (other.s) used.delete(a.s === 'w' ? from : to);
     effects.push(same);
@@ -253,13 +285,26 @@ function comboClear(g, from, to) {
 function planMatches(g, preferred) {
   const matches = findMatches(g, preferred);
   if (!matches.length) return null;
-  const { all, effects } = expand(g, matches.flatMap(m => m.cells));
-  return { all, effects, makes: matches.filter(m => m.make).map(m => ({ ...m.make, k: g[m.cells[0]].k })) };
+  const matched = matches.flatMap(m => m.cells);
+  // 맞춘 칸 바로 옆의 바위는 함께 깨진다
+  const rocks = matched.flatMap(neighbors).filter(j => g[j] && g[j].k === ROCK);
+  const { all, effects } = expand(g, [...matched, ...rocks]);
+  const makes = [];
+  for (const m of matches) {
+    if (!m.make) continue;
+    const at = g[m.make.at].bub ? m.cells.find(c => !g[c].bub) : m.make.at;   // 거품 자리에는 만들지 않는다
+    if (at !== undefined) makes.push({ ...m.make, at, k: g[m.cells[0]].k });
+  }
+  return { all, effects, makes };
 }
 
 function removeAndMake(g, plan) {
   const removed = [];
-  for (const i of plan.all) if (g[i]) { removed.push(g[i]); g[i] = null; }
+  for (const i of plan.all) {
+    if (!g[i]) continue;
+    if (g[i].bub) { g[i].bub = false; continue; }   // 거품만 터지고 친구는 남는다
+    removed.push(g[i]); g[i] = null;
+  }
   for (const m of plan.makes || []) g[m.at] = cell(m.s === 'w' ? -1 : m.k, m.s);
   return removed;
 }
@@ -288,7 +333,7 @@ function validMoves(g) {
   const out = [];
   for (let i = 0; i < N * N; i++) {
     for (const j of [i % N < N - 1 ? i + 1 : -1, i + N < N * N ? i + N : -1]) {
-      if (j < 0) continue;
+      if (j < 0 || !movable(g[i]) || !movable(g[j])) continue;
       if (isCombo(g[i], g[j])) { out.push([i, j]); continue; }
       swapCells(g, i, j);
       if (findRuns(g).length) out.push([i, j]);
@@ -322,6 +367,29 @@ function shuffle(g, kinds) {
 
 /* 한 번 맞추면 늘어나는 시간(초): 많이 터뜨릴수록 더 많이, 최대 5초. 처음 시간보다 많이 쌓이지는 않는다 */
 const timeBonus = removed => Math.min(5, 3 + .3 * Math.max(0, removed - 3));
+function newStageBoard(st) {
+  for (;;) {
+    const g = newBoard(st.kinds);
+    const spots = [...g.keys()];
+    const take = () => spots.splice(rnd(spots.length), 1)[0];
+    for (let i = 0; i < st.rock; i++) g[take()] = cell(ROCK);
+    for (let i = 0; i < st.bub; i++) g[take()].bub = true;
+    for (let i = 0; i < st.bomb; i++) { let j; do j = take(); while (g[j].k === ROCK || g[j].bub); g[j].bomb = BOMB_COUNT; }
+    if (validMoves(g).length) return g;
+  }
+}
+
+/* 한 번 바꿀 때마다 폭탄 숫자가 줄고, 4번마다 새 폭탄이 생긴다. 터진 개수를 돌려준다 */
+function tickBombs(g, turn, max) {
+  let boom = 0, alive = 0;
+  for (const t of g) if (t && t.bomb) { if (--t.bomb <= 0) { delete t.bomb; boom++; } else alive++; }
+  if (turn % 4 === 0 && alive < max) {
+    const free = g.filter(t => t && t.k >= 0 && !t.s && !t.bub && !t.bomb);
+    if (free.length) free[rnd(free.length)].bomb = BOMB_COUNT;
+  }
+  return boom;
+}
+
 const starsFor = (left, total) => left >= total * .55 ? 3 : left >= total * .25 ? 2 : 1;
 
 /* ───── 저장 ───── */
@@ -365,9 +433,10 @@ let selected = null, cursor = 27, keyMode = false, hintTimer = null;
 const pos = (el, col, row) => el.style.transform = `translate(${col * 100}%, ${row * 100}%)`;
 
 function faceHTML(t) {
+  if (t.k === ROCK) return '<div class="face"><span class="shape krock"></span><span class="emo">🪨</span></div>';
   const color = t.s === 'w' ? 'kw' : `k${t.k}`;
   const badge = t.s === 'h' ? '⚡↔' : t.s === 'v' ? '⚡↕' : t.s === 'b' ? '🐡' : '';
-  return `<div class="face${t.s ? ' sp s' + t.s : ''}"><span class="shape ${color}"></span><span class="emo">${t.s === 'w' ? '🐳' : FRIENDS[t.k]}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</div>`;
+  return `<div class="face${t.s ? ' sp s' + t.s : ''}"><span class="shape ${color}"></span><span class="emo">${t.s === 'w' ? '🐳' : FRIENDS[t.k]}</span>${badge ? `<span class="badge">${badge}</span>` : ''}${t.bub ? '<span class="bubble"></span>' : ''}${t.bomb ? `<span class="bomb${t.bomb <= 2 ? ' soon' : ''}">💣${t.bomb}</span>` : ''}</div>`;
 }
 
 function render(born = []) {
@@ -386,7 +455,7 @@ function render(born = []) {
       if (b) { pos(el, b.col, b.row); fresh.push([el, i]); } else pos(el, i % N, Math.floor(i / N));
       boardEl.appendChild(el);
     }
-    const look = `${t.k}${t.s}`;
+    const look = `${t.k}|${t.s}|${!!t.bub}|${t.bomb || 0}`;
     if (el.dataset.look !== look) { el.innerHTML = faceHTML(t); el.dataset.look = look; }
     if (!start.has(t.id)) pos(el, i % N, Math.floor(i / N));
   });
@@ -407,6 +476,7 @@ function drawTime() {
   $('timebar').style.visibility = total ? 'visible' : 'hidden';
   if (!total) { $('time').textContent = '∞'; $('time').classList.remove('low'); return; }
   $('time').textContent = Math.ceil(S.time);
+  $('time').classList.toggle('frozen', S.freeze > 0);
   $('time').classList.toggle('low', low && !S.over);
   $('timefill').style.width = S.time / total * 100 + '%';
   $('timefill').classList.toggle('low', low);
@@ -428,6 +498,11 @@ setInterval(() => {
   const now = performance.now(), dt = Math.min(.25, (now - lastTick) / 1000);
   lastTick = now;
   if (!S || S.over || S.popping || paused || overlay.classList.contains('on')) return;
+  if (S.freeze > 0) {
+    S.freeze -= dt;
+    if (S.freeze <= 0) { S.freeze = 0; drawTime(); }
+    return;
+  }
   const before = Math.ceil(S.time);
   S.time = Math.max(0, S.time - dt);
   drawTime();
@@ -467,38 +542,24 @@ function wait(ms) {
 
 async function popStep(plan, combo) {
   if (plan.effects.length) { plan.effects.forEach(flash); sndBoom(); } else sndPop(combo);
-  for (const i of plan.all) if (S.g[i]) els.get(S.g[i].id)?.classList.add('pop');
+  for (const i of plan.all) if (S.g[i] && !S.g[i].bub) els.get(S.g[i].id)?.classList.add('pop');
+  const bubbles = [...plan.all].filter(i => S.g[i]?.bub).length;
+  if (bubbles) tone(1200, .1, 'sine', .05, .09);
   await wait(170);
   const removed = removeAndMake(S.g, plan);
   for (const t of removed) {
     if (t.k >= 0 && S.left[t.k] > 0) S.left[t.k]--;
     S.score += 10 * combo;
   }
-  S.removed += removed.length;
+  S.removed += removed.length + bubbles;
   hud();
   render(fall(S.g, STAGES[S.stage].kinds));
   if (combo >= 2) toast(['', '', '좋아요!', '대단해!', '파도 연쇄! 🌊'][Math.min(combo, 4)]);
   await wait(230);
 }
 
-async function trySwap(a, b) {
-  if (!S || S.busy || S.over || paused || S.time <= 0 || !adjacent(a, b)) return;
-  S.busy = true; clearHint(); select(null);
-  const g = S.g;
-  const combo = isCombo(g[a], g[b]);
-  swapCells(g, a, b); render();
-  tone(300, .07);
-  await wait(190);
-  let plan;
-  if (combo) plan = comboClear(g, a, b);
-  else plan = planMatches(g, [b, a]);
-  if (!plan) {
-    swapCells(g, a, b); render(); sndBad();
-    await wait(200);
-    S.busy = false; armHint(); return;
-  }
-  S.popping = true; S.removed = 0;
-  if (combo) { render(); toast('펑펑! 💥'); await wait(150); }
+/* 터뜨리고, 연쇄를 끝까지 처리한다 */
+async function resolve(plan) {
   let chain = 1;
   while (plan) {
     await popStep(plan, chain);
@@ -506,7 +567,12 @@ async function trySwap(a, b) {
     chain++;
   }
   addTime(timeBonus(S.removed));
-  if (Object.keys(S.left).every(k => S.left[k] <= 0)) return finish(true);
+}
+
+const cleared = () => Object.keys(S.left).every(k => S.left[k] <= 0);
+
+async function settle() {
+  if (cleared()) return finish(true);
   if (!validMoves(S.g).length) {
     toast('섞어요! 🌀');
     await wait(500);
@@ -516,20 +582,101 @@ async function trySwap(a, b) {
   S.popping = false; S.busy = false; armHint();
 }
 
+async function trySwap(a, b) {
+  if (!S || S.busy || S.over || paused || S.time <= 0 || !adjacent(a, b)) return;
+  const g = S.g;
+  select(null);
+  if (!movable(g[a]) || !movable(g[b])) {
+    sndBad(); toast(g[a].bub || g[b].bub ? '거품은 못 움직여요 🫧' : '바위는 못 움직여요 🪨');
+    return;
+  }
+  S.busy = true; clearHint();
+  const combo = isCombo(g[a], g[b]);
+  swapCells(g, a, b); render();
+  tone(300, .07);
+  await wait(190);
+  const plan = combo ? comboClear(g, a, b) : planMatches(g, [b, a]);
+  if (!plan) {
+    swapCells(g, a, b); render(); sndBad();
+    await wait(200);
+    S.busy = false; armHint(); return;
+  }
+  S.popping = true; S.removed = 0;
+  if (combo) { render(); toast('펑펑! 💥'); await wait(150); }
+  await resolve(plan);
+  if (!cleared()) {
+    const boom = tickBombs(g, ++S.turn, STAGES[S.stage].bomb);
+    render();
+    if (boom) {
+      sndBoom(); toast(`💣 펑! -${BOMB_PENALTY * boom}초`);
+      S.time = Math.max(0, S.time - BOMB_PENALTY * boom); drawTime();
+      await wait(350);
+    }
+  }
+  await settle();
+}
+
+/* ───── 아이템: 스테이지마다 하나씩 ───── */
+const ITEMS = ['claw', 'shark', 'freeze'];
+function drawItems() {
+  for (const name of ITEMS) {
+    const btn = $('item-' + name);
+    btn.querySelector('b').textContent = S.items[name];
+    btn.disabled = S.over || !S.items[name] || (name === 'freeze' && !STAGES[S.stage].time);
+    btn.classList.toggle('on', S.aim === name);
+  }
+  boardEl.classList.toggle('aim', !!S.aim);
+}
+
+function pickItem(name) {
+  if (!S || S.over || S.busy || paused || $('item-' + name).disabled) return;
+  if (name === 'freeze') {
+    S.items.freeze--; S.freeze = 15; S.aim = null;
+    tone(900, .3, 'sine'); tone(1350, .4, 'sine', .1); toast('⏳ 15초 멈춤!');
+  } else {
+    S.aim = S.aim === name ? null : name;
+    if (S.aim) toast('어디에 쓸까요?');
+    select(null);
+  }
+  drawItems(); drawTime();
+}
+
+async function useItem(i) {
+  if (!S || !S.aim || S.busy || S.over || paused || S.time <= 0) return;
+  const name = S.aim;
+  S.aim = null; S.items[name]--; drawItems();
+  S.busy = true; S.popping = true; S.removed = 0; clearHint(); select(null);
+  const row = Math.floor(i / N);
+  const seed = name === 'claw' ? [i] : [...Array(N).keys()].map(x => row * N + x);
+  const { all, effects } = expand(S.g, seed);
+  if (name === 'shark') effects.unshift(seed);
+  await resolve({ all, effects });
+  await settle();
+}
+
 function startStage(n) {
   token++; paused = false; selected = null;
   const st = STAGES[n];
   els.forEach(el => el.remove()); els.clear();
-  S = { stage: n, g: newBoard(st.kinds), time: st.time || Infinity, score: 0, left: { ...st.goals }, busy: false, popping: false, removed: 0, over: false };
+  S = { stage: n, g: newStageBoard(st), time: st.time || Infinity, score: 0, left: { ...st.goals }, busy: false, popping: false, removed: 0, over: false,
+    turn: 0, freeze: 0, aim: null, items: { claw: 1, shark: 1, freeze: 1 } };
   document.body.className = 'd' + st.zone;
   $('title').textContent = `${n + 1}. ${st.name}`;
   $('goals').classList.toggle('many', Object.keys(st.goals).length > 3);
   $('plus').classList.remove('show'); $('plus').textContent = '';
-  hideOverlay(); render(); hud(); drawCursor(); armHint();
+  hideOverlay(); render(); hud(); drawItems(); drawCursor(); armHint();
+  if (INTRO[n]) { paused = true; clearHint(); showPanel(INTRO[n], [['좋아요, 시작!', resume]]); }
 }
 
+/* 새 장애물이 처음 나오는 스테이지에서 알려 준다 */
+const INTRO = {
+  6: '<h2>🫧 거품에 갇힌 친구</h2><p>거품 속 친구는 움직일 수 없어요.<br>같은 친구 3마리로 맞추면 거품이 터져요!</p>',
+  12: '<h2>🪨 바위</h2><p>바위는 맞출 수도 움직일 수도 없어요.<br>바로 옆에서 맞추면 깨져요!</p>',
+  18: `<h2>💣 시한폭탄 친구</h2><p>바꿀 때마다 숫자가 줄어요.<br>0이 되기 전에 맞춰 없애세요.<br>터지면 시간 -${BOMB_PENALTY}초!</p>`,
+};
+
 function finish(win) {
-  S.over = true; S.busy = false; clearHint(); select(null); drag = null; drawTime();
+  S.over = true; S.busy = false; S.aim = null; S.freeze = 0; clearHint(); select(null); drag = null; drawTime(); drawItems();
   const n = S.stage, st = STAGES[n];
   if (!win) {
     sndLose();
@@ -624,6 +771,7 @@ boardEl.addEventListener('pointerdown', e => {
   if (i === null) return;
   e.preventDefault();
   keyMode = false; drawCursor(); clearHint();
+  if (S.aim) return useItem(i);
   drag = { i, x: e.clientX, y: e.clientY };
   try { boardEl.setPointerCapture(e.pointerId); } catch (err) {}
 });
@@ -650,11 +798,14 @@ boardEl.addEventListener('pointercancel', () => drag = null);
 /* ───── 키보드 (한글 자판에서도 되도록 e.code) ───── */
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyM') return toggleMute();
+  if (e.code === 'Escape' && S && S.aim && !paused) { S.aim = null; return drawItems(); }
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (paused && S && !S.over) resume(); else pause();
     return;
   }
   if (!S || S.over || paused) return;
+  const item = { Digit1: 'claw', Digit2: 'shark', Digit3: 'freeze', Numpad1: 'claw', Numpad2: 'shark', Numpad3: 'freeze' }[e.code];
+  if (item) return pickItem(item);
   const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
   if (d) {
     e.preventDefault(); keyMode = true; armHint();
@@ -668,10 +819,12 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
     if (S.busy) return;
     keyMode = true; drawCursor();
+    if (S.aim) return useItem(cursor);
     select(selected === cursor ? null : cursor);
   }
 });
 
+for (const name of ITEMS) $('item-' + name).onclick = e => { e.currentTarget.blur(); pickItem(name); };
 $('btnMap').onclick = showMap;
 $('btnPause').onclick = pause;
 $('btnMute').onclick = toggleMute;
