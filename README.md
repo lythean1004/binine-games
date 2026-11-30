@@ -35,6 +35,7 @@
 | 🐠 [팡팡 맞추기](https://lythean1004.github.io/binine-games/games/pangpang-sea/) | 퍼즐 | 바다 친구 3마리를 맞춰 터뜨리며 거품·바위·폭탄을 넘고 아이템을 써서 30개 스테이지를 내려가요 |
 | ⚽ [튕김 축구](https://lythean1004.github.io/binine-games/games/flick-soccer/) | 스포츠 | 말을 당겼다 놓아 공을 치며 컴퓨터와 번갈아 겨루고, 빙판·눈밭·강물이 있는 7개 경기장에서 골을 넣어요 |
 | 🧠 [두뇌 팡팡 : 뇌를 젊게](https://lythean1004.github.io/binine-games/games/brain-pop/) | 두뇌 | 놀이 30가지가 랜덤으로 나오고, 나이 4단계에 맞춰 풀며 모험 지도 4곳을 채워요 |
+| 🚪 [모양 탈출](https://lythean1004.github.io/binine-games/games/shape-escape/) | 퍼즐 | 특이한 모양 조각을 밀고 돌려 주인공을 탈출시키는 50단계, 테마 5개 |
 
 ### 배움 프로그램
 

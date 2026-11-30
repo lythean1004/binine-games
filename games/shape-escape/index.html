@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-left"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>모양 탈출 퍼즐</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Jua',system-ui,sans-serif;background:var(--bg,#fff0f6) var(--art,none) center/cover fixed;color:var(--ink,#4a2b45);min-height:100vh;transition:background .3s;-webkit-user-select:none;user-select:none}
+.wrap{max-width:560px;margin:0 auto;padding:12px}
+section{background:color-mix(in srgb,var(--bg,#fff0f6) 78%,transparent);border-radius:22px;padding:10px;backdrop-filter:blur(3px)}
+#themes button{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1 1 0;min-width:0;max-width:84px;padding:6px 2px;font-size:14px;white-space:nowrap}
+#themes img{width:52px;height:52px;border-radius:10px}
+h1{text-align:center;font-size:30px;margin:6px 0;font-weight:400}
+.sub{text-align:center;opacity:.75;margin-bottom:10px;font-size:15px}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer}
+button:hover{filter:brightness(1.07)}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.levels button{padding:7px 0;line-height:1.1}
+.levels small{display:block;font-size:11px;height:13px;letter-spacing:-1px}
+.group{margin:12px 0 6px;font-size:16px}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.hud b{font-weight:400;font-size:19px}
+canvas{display:block;margin:0 auto;touch-action:none}
+.tip{text-align:center;min-height:42px;font-size:15px;margin-top:6px;opacity:.85}
+.hidden{display:none!important}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
+.box{background:var(--card);border-radius:20px;padding:22px;text-align:center;min-width:250px;max-width:340px}
+.box h2{font-weight:400;font-size:26px;margin-bottom:8px}
+.stars{font-size:34px;margin:4px 0}
+.scene{width:200px;height:200px;object-fit:cover;border-radius:16px;margin-bottom:6px}
+.overlay .box{max-height:100%;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="menu">
+    <h1>🧩 모양 탈출</h1>
+    <p class="sub">모양 조각을 밀고 돌려서, 주인공의 탈출길을 열어 주세요</p>
+    <div class="row" id="themes"></div>
+    <div class="row"><button id="depthBtn"></button><button class="muteBtn"></button></div>
+    <div id="levelList"></div>
+  </section>
+  <section id="game" class="hidden">
+    <div class="hud">
+      <button id="backBtn">☰ 단계</button>
+      <b id="title"></b>
+      <span><button id="pauseBtn">⏸</button> <button class="muteBtn"></button></span>
+    </div>
+    <div class="hud"><span id="count"></span><span id="best"></span></div>
+    <canvas id="cv"></canvas>
+    <div class="row">
+      <button id="undoBtn">↩ 되돌리기</button>
+      <button id="rotBtn">🔄 돌리기</button>
+      <button id="hintBtn">💡 힌트</button>
+      <button id="resetBtn">↺ 다시</button>
+      <button id="depthBtn2"></button>
+    </div>
+    <div class="tip" id="tip"></div>
+  </section>
+</div>
+<div class="overlay hidden" id="overlay"><div class="box" id="box"></div></div>
+
+<script src="images/art.js"></script>
+<script>
+/*CORE-START*/
+// 조각 모양. 대문자는 주인공(항상 0번 조각), 소문자는 다른 조각
+const SHAPES = {
+  H:[[0,0],[1,0],[0,1],[1,1]],
+  U:[[0,0]],
+  V:[[0,0],[1,0]],
+  W:[[0,0],[0,1],[1,1]],
+  X:[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]],
+  a:[[0,0]],
+  b:[[0,0],[1,0]],
+  c:[[0,0],[1,0],[2,0]],
+  d:[[0,0],[0,1],[1,1]],
+  e:[[0,0],[0,1],[0,2],[1,2]],
+  f:[[1,0],[1,1],[1,2],[0,2]],
+  g:[[0,0],[1,0],[2,0],[1,1]],
+  h:[[1,0],[2,0],[0,1],[1,1]],
+  j:[[0,0],[2,0],[0,1],[1,1],[2,1]],
+  k:[[1,0],[0,1],[1,1],[2,1],[1,2]],
+  m:[[0,0],[1,0],[0,1],[1,1]],
+  n:[[0,0],[0,1],[0,2],[1,2],[2,2]],
+  o:[[0,0],[0,1],[1,1],[1,2],[2,2]],
+  p:[[0,0],[1,0],[2,0],[1,1],[1,2]],
+  q:[[0,0],[1,0],[0,1],[1,1],[0,2]],
+  r:[[0,0],[1,0],[1,1],[2,1]],
+};
+const ROT = {};
+for (const id in SHAPES) {
+  let cells = SHAPES[id];
+  const list = [];
+  for (let r = 0; r < 4; r++) {
+    const w = Math.max(...cells.map(c => c[0])) + 1, h = Math.max(...cells.map(c => c[1])) + 1;
+    const sig = cells.map(c => c.join()).sort().join(';');
+    if (list.some(o => o.sig === sig)) break;
+    list.push({ cells, w, h, sig });
+    cells = cells.map(([x, y]) => [h - 1 - y, x]);   // 시계 방향 90도
+  }
+  ROT[id] = list;
+}
+// 단계: [가로, 세로, [출구 쪽, 시작 칸, 칸 수], [벽 칸], [[모양, 방향, x, y, 표시]], 열쇠 칸(-1 없음)]
+// 출구 쪽 0 오른쪽 1 아래 2 왼쪽 3 위 / 표시 0 없음 1 돌리기 2 좌우만 3 위아래만
+// 상태: 조각마다 code(=칸번호*4+방향), 맨 끝 값은 열쇠를 가졌는지(0/1)
+function parseLevel(d) {
+  const [W, H, exit, walls, ps, key = -1] = d;
+  return {
+    W, H, exit, walls, key,
+    types: ps.map(p => ({ s: p[0], flag: p[4], rot: p[4] === 1 && ROT[p[0]].length > 1 })),
+    start: [...ps.map(p => (p[3] * W + p[2]) * 4 + p[1]), 0],
+  };
+}
+const shapeOf = (L, i, code) => ROT[L.types[i].s][code & 3];
+function occupancy(L, st, skip) {
+  const g = new Uint8Array(L.W * L.H);
+  for (const w of L.walls) g[w] = 255;
+  for (let i = 0; i < L.types.length; i++) {
+    if (i === skip) continue;
+    const p = st[i] >> 2, x = p % L.W, y = (p / L.W) | 0;
+    for (const [cx, cy] of shapeOf(L, i, st[i]).cells) g[(y + cy) * L.W + x + cx] = i + 1;
+  }
+  return g;
+}
+function fits(L, g, sh, x, y) {
+  if (x < 0 || y < 0 || x + sh.w > L.W || y + sh.h > L.H) return false;
+  for (const [cx, cy] of sh.cells) if (g[(y + cy) * L.W + x + cx]) return false;
+  return true;
+}
+const DIRS = [[1,0],[0,1],[-1,0],[0,-1]];
+// 화살표 조각은 정해진 쪽으로만
+const dirsOf = (L, i) => L.types[i].flag === 2 ? [DIRS[0], DIRS[2]] : L.types[i].flag === 3 ? [DIRS[1], DIRS[3]] : DIRS;
+// 한 조각을 밀어서 갈 수 있는 모든 자리 (지금 자리 포함)
+function slides(L, st, i) {
+  const g = occupancy(L, st, i), sh = shapeOf(L, i, st[i]), r = st[i] & 3, dirs = dirsOf(L, i);
+  const seen = new Set([st[i]]), q = [st[i]];
+  for (let n = 0; n < q.length; n++) {
+    const p = q[n] >> 2, x = p % L.W, y = (p / L.W) | 0;
+    for (const [dx, dy] of dirs) {
+      if (!fits(L, g, sh, x + dx, y + dy)) continue;
+      const c = ((y + dy) * L.W + x + dx) * 4 + r;
+      if (!seen.has(c)) { seen.add(c); q.push(c); }
+    }
+  }
+  return seen;
+}
+// 돌린 뒤의 code. 못 돌리면 -1. 모서리 하나를 그대로 두고 시계 방향으로 돈다.
+function rotated(L, st, i) {
+  if (!L.types[i].rot) return -1;
+  const g = occupancy(L, st, i), list = ROT[L.types[i].s];
+  const p = st[i] >> 2, x = p % L.W, y = (p / L.W) | 0;
+  const a = list[st[i] & 3], r = ((st[i] & 3) + 1) % list.length, b = list[r];
+  const dw = a.w - b.w, dh = a.h - b.h;
+  for (const [dx, dy] of [[0,0],[dw,0],[dw,dh],[0,dh]])
+    if (fits(L, g, b, x + dx, y + dy)) return ((y + dy) * L.W + x + dx) * 4 + r;
+  return -1;
+}
+const covers = (L, i, code, cell) => {
+  const p = code >> 2;
+  return shapeOf(L, i, code).cells.some(([cx, cy]) => p + cy * L.W + cx === cell);
+};
+// 조각을 옮긴 새 상태. 주인공이 열쇠 칸에 놓이면 열쇠를 갖는다
+function apply(L, st, i, code) {
+  const next = st.slice();
+  next[i] = code;
+  if (i === 0 && L.key >= 0 && covers(L, 0, code, L.key)) next[L.types.length] = 1;
+  return next;
+}
+function moves(L, st, opt = {}) {
+  const out = [];
+  for (let i = 0; i < L.types.length; i++) {
+    for (const c of slides(L, st, i)) if (c !== st[i]) out.push([i, c]);
+    if (!opt.noRot && !(opt.noHeroRot && i === 0)) { const c = rotated(L, st, i); if (c >= 0) out.push([i, c]); }
+  }
+  return out;
+}
+// 탈출: 주인공이 출구 벽에 닿고, 출구 너비 안에 있고, 그대로 밖으로 나갈 수 있을 때 (열쇠가 있는 단계는 열쇠도)
+function isGoal(L, st) {
+  if (L.key >= 0 && !st[L.types.length]) return false;
+  const [side, from, len] = L.exit;
+  const p = st[0] >> 2, x = p % L.W, y = (p / L.W) | 0, sh = shapeOf(L, 0, st[0]);
+  if (side === 0 ? x + sh.w !== L.W : side === 1 ? y + sh.h !== L.H : side === 2 ? x !== 0 : y !== 0) return false;
+  const across = side % 2 === 0 ? y : x, size = side % 2 === 0 ? sh.h : sh.w;
+  if (across < from || across + size > from + len) return false;
+  const g = occupancy(L, st, 0), [dx, dy] = DIRS[side];
+  for (const [cx, cy] of sh.cells)
+    for (let a = x + cx + dx, b = y + cy + dy; a >= 0 && b >= 0 && a < L.W && b < L.H; a += dx, b += dy)
+      if (g[b * L.W + a]) return false;
+  return true;
+}
+// 같은 모양끼리는 서로 바뀌어도 같은 상태로 본다
+function keyFn(L) {
+  const groups = {};
+  L.types.forEach((t, i) => (groups[t.s + t.flag] ||= []).push(i));
+  const gs = Object.values(groups), n = L.types.length;
+  return st => {
+    let k = String.fromCharCode(st[n] + 1);
+    for (const g of gs) {
+      if (g.length === 1) k += String.fromCharCode(st[g[0]] + 1);
+      else k += String.fromCharCode(...g.map(i => st[i] + 1).sort((a, b) => a - b));
+    }
+    return k;
+  };
+}
+// 가장 적게 움직여 푸는 길: [[조각, code]...] / 못 찾으면 null
+function solve(L, from, cap = 900000, opt = {}) {
+  if (isGoal(L, from)) return [];
+  const key = keyFn(L), seen = new Set([key(from)]);
+  const nodes = [{ st: from, prev: null, mv: null }];
+  for (let n = 0; n < nodes.length && nodes.length < cap; n++) {
+    for (const mv of moves(L, nodes[n].st, opt)) {
+      const st = apply(L, nodes[n].st, mv[0], mv[1]);
+      const k = key(st);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const node = { st, prev: nodes[n], mv };
+      if (isGoal(L, st)) {
+        const path = [];
+        for (let c = node; c.prev; c = c.prev) path.unshift(c.mv);
+        return path;
+      }
+      nodes.push(node);
+    }
+  }
+  return null;
+}
+/*CORE-END*/
+
+const LEVELS = /*LEVELS-START*/[
+  {"min":2,"d":[5,4,[0,2,1],[],[["U",0,4,3,0],["a",0,0,1,0],["d",0,0,2,0],["d",1,1,1,0],["a",0,2,2,0],["c",0,0,0,0],["c",1,4,0,0],["b",0,2,3,0]],-1]},
+  {"min":3,"d":[4,4,[0,0,2],[],[["H",0,0,0,0],["b",0,2,1,0],["d",2,2,2,0]],-1]},
+  {"min":3,"d":[5,4,[0,0,1],[],[["U",0,3,3,0],["b",1,1,2,0],["b",0,3,0,0],["d",2,3,2,0],["c",1,0,1,0],["b",1,2,2,0],["b",0,1,1,0]],-1]},
+  {"min":4,"d":[4,4,[0,1,2],[],[["H",0,0,0,0],["b",0,1,2,0],["b",0,1,3,0],["b",0,2,1,0]],-1]},
+  {"min":4,"d":[5,4,[0,0,1],[],[["U",0,4,1,0],["h",0,2,0,0],["d",2,0,0,0],["a",0,0,1,0],["b",0,1,2,0],["c",0,2,3,0]],-1]},
+  {"min":5,"d":[4,4,[0,0,2],[],[["H",0,1,1,0],["a",0,3,2,0],["b",0,2,3,0],["b",1,3,0,0],["b",0,0,3,0]],-1]},
+  {"min":5,"d":[5,4,[0,1,1],[],[["U",0,2,3,0],["d",1,3,0,0],["h",1,0,1,0],["a",0,0,3,0],["b",1,4,1,0],["b",1,3,2,0],["a",0,2,1,0],["a",0,1,1,0]],-1]},
+  {"min":6,"d":[4,4,[0,1,2],[],[["H",0,0,0,0],["b",0,1,3,0],["d",3,1,1,0]],-1]},
+  {"min":7,"d":[4,4,[0,0,1],[],[["U",0,0,3,0],["c",0,1,0,0],["b",0,2,3,0],["a",0,2,1,0],["d",2,0,1,0],["a",0,1,3,0]],-1]},
+  {"min":8,"d":[5,4,[0,2,2],[],[["H",0,0,2,0],["d",0,0,0,0],["a",0,2,2,0],["d",2,1,0,0],["a",0,4,2,0],["d",1,3,0,0]],-1]},
+  {"min":5,"d":[5,4,[0,1,1],[],[["V",0,0,0,0],["d",3,1,2,0],["d",3,3,2,0],["b",1,0,2,0],["b",1,4,0,1],["g",0,0,1,1]],-1]},
+  {"min":5,"d":[5,4,[2,0,1],[],[["V",0,0,3,0],["m",0,3,2,0],["b",1,0,1,0],["b",1,2,0,1],["b",1,3,0,0],["b",0,1,2,1]],-1]},
+  {"min":6,"d":[5,4,[1,2,2],[],[["H",0,0,2,0],["c",1,4,0,0],["c",0,2,3,1],["b",1,3,1,1],["d",0,0,0,0]],-1]},
+  {"min":6,"d":[5,4,[1,0,2],[],[["V",0,3,3,0],["f",1,0,2,1],["h",1,0,0,0],["b",0,2,1,1],["b",0,2,0,0]],-1]},
+  {"min":7,"d":[5,4,[1,3,2],[],[["H",0,3,1,0],["b",1,2,0,1],["g",2,0,2,0],["g",3,0,0,1],["b",0,3,3,1]],-1]},
+  {"min":7,"d":[5,5,[1,0,2],[],[["V",0,3,4,0],["h",0,1,1,1],["c",1,4,0,1],["h",0,0,0,0],["b",1,0,2,0],["c",0,1,3,0],["b",0,0,4,1]],-1]},
+  {"min":8,"d":[5,5,[1,2,2],[],[["V",0,3,4,0],["d",0,2,2,0],["g",2,0,3,0],["b",0,2,1,1],["b",0,1,0,0],["a",0,3,0,0],["b",1,1,1,1],["c",1,4,0,0],["c",1,0,1,0]],-1]},
+  {"min":8,"d":[5,5,[0,3,2],[],[["H",0,3,0,0],["f",3,0,0,1],["f",1,0,3,0],["a",0,4,2,0],["e",0,3,2,1],["b",1,1,1,0]],-1]},
+  {"min":9,"d":[5,4,[3,3,2],[],[["V",0,1,1,0],["d",1,2,2,1],["c",0,0,0,1],["a",0,4,3,0],["m",0,0,2,0],["c",1,4,0,1]],-1]},
+  {"min":10,"d":[5,4,[2,2,2],[],[["H",0,2,2,0],["d",2,3,1,0],["b",0,2,0,1],["b",0,0,2,1],["b",0,0,3,1],["c",0,0,1,1]],-1]},
+  {"min":8,"d":[5,5,[2,3,2],[0],[["H",0,3,3,0],["m",0,3,0,0],["d",1,1,2,0],["c",0,0,1,1],["c",0,0,4,0]],-1]},
+  {"min":9,"d":[5,5,[0,2,2],[0,1,20],[["H",0,2,0,0],["b",1,2,2,1],["b",1,1,3,0],["d",2,0,1,0],["q",2,3,1,1]],-1]},
+  {"min":9,"d":[6,5,[1,1,2],[24,0,1,6,29,23],[["W",0,3,1,0],["j",0,2,3,1],["b",1,4,0,0],["a",0,2,2,0],["b",1,5,0,0],["b",1,0,2,0],["b",1,1,2,0]],-1]},
+  {"min":10,"d":[6,5,[3,3,2],[24,25,18],[["W",0,3,1,0],["c",1,5,1,1],["q",3,0,1,0],["b",0,1,3,0],["g",0,1,0,2],["b",1,4,0,0],["a",0,3,4,0]],-1]},
+  {"min":11,"d":[5,5,[1,1,2],[4,3,9,20,15,24,23,19],[["H",0,1,0,0],["b",1,3,1,0],["c",0,1,3,1],["a",0,0,1,0]],-1]},
+  {"min":11,"d":[5,5,[0,1,2],[24,20,21],[["W",0,0,0,0],["h",0,2,0,0],["d",0,0,2,0],["a",0,3,2,2],["a",0,2,0,0],["a",0,1,0,0],["b",0,2,4,0]],-1]},
+  {"min":12,"d":[5,5,[3,0,2],[20],[["W",0,1,2,0],["f",3,1,0,0],["r",0,2,2,1],["c",0,0,1,0],["b",1,4,1,0],["a",0,2,4,0]],-1]},
+  {"min":12,"d":[6,5,[2,3,2],[0,6,5,4,11],[["H",0,2,3,0],["f",0,0,2,0],["d",0,3,0,1],["b",0,1,1,0],["a",0,5,3,0],["c",1,4,2,1],["b",0,1,0,2]],-1]},
+  {"min":14,"d":[6,5,[2,3,2],[29,28],[["W",0,1,0,0],["d",3,2,2,3],["b",1,1,2,1],["c",0,0,4,0],["g",1,4,0,1],["b",1,0,0,3],["a",0,3,4,2],["c",0,2,0,1]],-1]},
+  {"min":16,"d":[5,5,[1,3,2],[4],[["H",0,0,0,0],["m",0,3,3,3],["b",0,3,2,0],["b",1,1,3,0],["c",1,2,2,1],["a",0,0,4,0],["d",0,2,0,2]],-1]},
+  {"min":12,"d":[5,5,[3,2,2],[7,6],[["V",0,3,1,0],["c",0,2,2,1],["b",0,2,3,2],["b",1,4,3,0],["g",2,0,3,1],["a",0,0,2,0],["a",0,0,3,3],["c",0,0,0,1]],11]},
+  {"min":15,"d":[5,5,[0,1,1],[],[["V",0,0,3,0],["o",0,2,2,1],["b",0,1,4,1],["k",0,2,0,0],["c",1,0,0,1],["a",0,4,0,3]],2]},
+  {"min":16,"d":[5,5,[0,3,2],[4,3,9],[["X",0,0,3,0],["h",0,1,1,1],["d",1,3,2,1],["a",0,4,4,0],["a",0,4,3,0]],14]},
+  {"min":17,"d":[5,5,[1,2,2],[],[["W",0,2,1,0],["d",0,0,0,1],["o",0,1,2,0],["d",3,3,2,1],["c",0,1,0,1]],15]},
+  {"min":18,"d":[5,5,[0,1,2],[],[["H",0,0,0,0],["j",3,0,2,1],["q",2,3,0,0],["a",0,4,4,0],["c",1,2,1,0]],2]},
+  {"min":18,"d":[6,5,[1,1,2],[5,11,24],[["H",0,3,0,0],["m",0,3,2,0],["c",0,1,4,0],["c",0,0,2,0],["d",3,4,3,0],["b",1,0,0,0]],28]},
+  {"min":18,"d":[5,5,[0,0,1],[],[["V",0,0,4,0],["m",0,1,0,0],["g",3,3,1,1],["p",1,0,2,0],["a",0,4,4,2],["a",0,1,2,0]],8]},
+  {"min":19,"d":[5,5,[2,2,1],[0,1],[["V",0,3,0,0],["c",1,2,0,0],["d",2,2,3,1],["c",1,1,1,0],["b",0,1,4,0],["c",1,4,1,0]],9]},
+  {"min":22,"d":[5,5,[3,0,3],[],[["X",0,1,3,0],["r",1,0,1,0],["b",0,3,1,0],["b",0,2,2,0],["b",0,2,0,0],["a",0,4,2,0]],4]},
+  {"min":24,"d":[5,5,[2,0,2],[4,9,24,20],[["W",0,3,1,0],["q",3,0,1,0],["b",1,3,3,1],["b",0,1,4,1],["a",0,2,3,2],["a",0,1,3,0]],1]},
+  {"min":18,"d":[6,5,[2,4,1],[0,6,12,11],[["V",0,4,0,1],["j",2,0,3,1],["c",1,5,2,1],["n",2,1,0,0],["a",0,1,2,0],["c",1,4,1,0]],-1]},
+  {"min":19,"d":[6,6,[0,5,1],[22],[["V",1,5,2,1],["d",1,4,1,0],["c",0,1,1,1],["h",0,1,4,0],["d",1,0,4,0],["a",0,0,3,0],["m",0,2,2,0],["b",0,0,2,2],["a",0,5,0,0],["b",1,5,4,3],["a",0,3,0,0],["a",0,4,0,0],["a",0,4,4,2],["a",0,4,5,3]],-1]},
+  {"min":22,"d":[5,5,[3,2,2],[20,21,15,0,5,10],[["X",0,1,2,1],["a",0,4,2,0],["b",1,4,3,0],["d",2,2,0,1],["b",1,4,0,0]],-1]},
+  {"min":24,"d":[6,5,[3,1,1],[0,19,22],[["V",0,3,1,1],["d",3,1,3,1],["f",0,0,0,1],["n",3,3,0,1],["a",0,5,3,0],["c",1,2,0,1],["c",0,3,4,0],["a",0,0,1,0]],-1]},
+  {"min":26,"d":[5,5,[2,1,2],[24],[["X",1,3,1,1],["c",0,0,2,0],["d",1,2,0,0],["a",0,4,0,0],["g",2,1,3,0]],17]},
+  {"min":27,"d":[6,6,[3,4,1],[30,31,24,5],[["V",0,3,0,1],["m",0,4,1,0],["q",1,1,1,0],["b",1,3,3,0],["g",1,1,3,0],["c",1,4,3,0],["m",0,0,2,0]],10]},
+  {"min":30,"d":[5,5,[3,3,2],[],[["X",0,0,2,1],["a",0,1,1,2],["c",1,3,2,0],["g",0,2,0,1],["c",1,4,2,1],["a",0,1,4,3]],-1]},
+  {"min":33,"d":[7,6,[3,6,1],[17,12],[["V",1,4,1,1],["c",1,5,2,0],["o",1,0,1,0],["h",1,3,3,1],["c",0,4,0,0],["a",0,1,5,0],["d",3,5,4,0],["b",1,6,1,0],["o",1,0,3,1],["a",0,6,3,0],["a",0,0,1,2],["b",0,0,0,2],["b",1,3,0,0]],10]},
+  {"min":36,"d":[5,5,[1,3,2],[],[["X",1,0,0,1],["h",1,3,0,1],["f",1,0,3,1],["c",1,2,0,1],["d",0,3,2,1]],-1]},
+  {"min":40,"d":[6,5,[3,5,1],[27,3],[["V",1,0,3,1],["r",1,4,0,1],["n",1,0,0,0],["c",1,5,2,1],["a",0,2,2,3],["d",2,3,3,1],["c",1,1,1,3]],28]}
+]/*LEVELS-END*/;
+
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('shapeEscape.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('shapeEscape.' + k, JSON.stringify(v)); } catch {} },
+};
+
+// ---------- 테마 ----------
+const THEMES = {
+  jelly: { name:'🍮 젤리', css:['#fff0f6','#4a2b45','#ffffff','#f3c4da','#e8559a'],
+    board:'#ffd9ea', slot:'#ffe9f3', frame:'#f08cbb', wall:'#b98aa6', radius:.32, hero:'#ff5c8a',
+    pal:{a:'#ffd23f',b:'#7ed957',c:'#4cc9f0',d:'#b388ff',e:'#ff9f45',f:'#2ec4b6',g:'#6c8cff',h:'#f78fd0',j:'#9ad14b',k:'#ff7a7a'},
+    names:'말랑 젤리' },
+  ruins: { name:'🏺 유적', css:['#2f261b','#f6e7c1','#4a3b27','#6f5a39','#c8912f'],
+    board:'#594831', slot:'#4a3b28', frame:'#9b7d4c', wall:'#2e251a', radius:.08, hero:'#f2c14e',
+    pal:{a:'#b9a47a',b:'#a8906a',c:'#c2ab7d',d:'#9c8a6c',e:'#b39368',f:'#a39a80',g:'#bfa070',h:'#948466',j:'#c9b48c',k:'#ad8b5e'},
+    names:'황금 보물판' },
+  animal: { name:'🐾 동물', css:['#e9f7dc','#33492a','#ffffff','#b8dba0','#4f9d3a'],
+    board:'#bfe3a3', slot:'#d2edbc', frame:'#8a6a45', wall:'#7c8a5a', radius:.36, hero:'#ffb04a',
+    pal:{a:'#ffe066',b:'#f7a1b5',c:'#c99a6b',d:'#aab4c2',e:'#f4f1ea',f:'#8fc7e8',g:'#d98d5f',h:'#9fd48a',j:'#b99ce0',k:'#f2d0a4'},
+    names:'고양이' },
+  space: { name:'🚀 우주', css:['#0d1030','#e6ecff','#1d2252','#39418a','#5b6cff'],
+    board:'#161b45', slot:'#1f2557', frame:'#5966c9', wall:'#05071c', radius:.16, hero:'#ffe45c',
+    pal:{a:'#ff6b9d',b:'#41e0c4',c:'#5aa9ff',d:'#a77bff',e:'#ff8f4f',f:'#4fd1ff',g:'#7d8bff',h:'#59d98a',j:'#c4cbe6',k:'#ff5f6d'},
+    names:'꼬마 로봇' },
+  dot: { name:'👾 도트', css:['#1b1c2e','#f4f4f4','#2b2d47','#4d5080','#e0544f'],
+    board:'#33355a', slot:'#3d4069', frame:'#f4f4f4', wall:'#14152a', radius:0, hero:'#ffcd38',
+    pal:{a:'#ef476f',b:'#06d6a0',c:'#118ab2',d:'#9b5de5',e:'#f8961e',f:'#43aa8b',g:'#577590',h:'#90be6d',j:'#4cc9f0',k:'#f3722c'},
+    names:'도트 용사' },
+};
+let themeId = store.get('theme', 'jelly'); if (!THEMES[themeId]) themeId = 'jelly';
+let depth3d = store.get('depth', true);
+let muted = store.get('muted', false);
+let records = store.get('records2', {});
+
+// ---------- 그림 (images/ 폴더, tools/make_images.py 로 만듦) ----------
+const ART = window.ART || {};
+const imgCache = {};
+const ART_NAME = { H:'hero', U:'hero1', V:'hero2', W:'hero3', X:'hero6' };
+const artName = s => ART_NAME[s] || s;
+const artFile = (theme, name) => `images/${theme}/${name}.webp`;
+const hasArt = (theme, name) => !!(ART[theme] && ART[theme][name]);
+// 불러오기가 끝난 그림만 돌려준다. 없으면 null
+function artImg(theme, name) {
+  if (!hasArt(theme, name)) return null;
+  const src = artFile(theme, name);
+  let im = imgCache[src];
+  if (!im) { im = imgCache[src] = new Image(); im.src = src; }
+  return im.complete && im.naturalWidth ? im : null;
+}
+const loadTheme = theme => Object.keys(ART[theme] || {}).filter(n => n !== 'bg' && n !== 'scene').forEach(n => artImg(theme, n));
+
+// ---------- 소리 ----------
+let ac = null;
+function tone(f, dur = .08, delay = 0, type = 'sine', vol = .12) {
+  if (muted) return;
+  try {
+    ac ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+  } catch {}
+}
+const sfx = {
+  move: () => tone(themeId === 'dot' ? 330 : 420, .07, 0, themeId === 'dot' ? 'square' : 'sine', .08),
+  rot: () => { tone(520, .07); tone(700, .09, .05); },
+  no: () => tone(140, .12, 0, 'square', .06),
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .22, i * .11, 'triangle', .16)),
+  key: () => [880, 1175, 1568].forEach((f, i) => tone(f, .1, i * .07, 'triangle', .14)),
+};
+
+// ---------- 게임 상태 ----------
+let L = null, idx = 0, state = [], view = [], history = [], count = 0, lastMoved = -1;
+let selected = -1, drag = null, hint = null, paused = false, won = false, winT = 0, stuckUntil = 0;
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let cell = 60, cw = 0, ch = 0;
+const pad = 24;
+
+const xy = code => { const p = code >> 2; return [p % L.W, (p / L.W) | 0]; };
+const hasKey = () => L.key >= 0 && !!state[L.types.length];
+const SIDE = ['오른쪽', '아래', '왼쪽', '위'];
+
+function startLevel(n) {
+  idx = n; L = parseLevel(LEVELS[n].d);
+  state = L.start.slice(); view = L.types.map((_, i) => xy(state[i]));
+  history = []; count = 0; lastMoved = -1; selected = -1; drag = null; hint = null;
+  paused = false; won = false; winT = 0; stuckUntil = 0;
+  $('#menu').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#overlay').classList.add('hidden');
+  $('#title').textContent = `${n + 1}단계`;
+  $('#rotBtn').classList.toggle('hidden', !L.types.some(t => t.rot));
+  const tips = [`빛나는 테두리의 주인공을 ${SIDE[L.exit[0]]} 출구로 보내 주세요`];
+  if (L.key >= 0) tips.push('🔑 주인공을 열쇠 위에 놓아야 문이 열려요');
+  if (L.types[0].rot) tips.push('🚪 주인공도 돌릴 수 있어요. 문 너비에 맞춰 보세요');
+  else if (L.types.some(t => t.rot)) tips.push('🔄 표시 조각은 톡 누르면 돌아가요');
+  if (L.types.some(t => t.flag >= 2)) tips.push('↔ ↕ 조각은 화살표 방향으로만 움직여요');
+  $('#tip').innerHTML = tips.join('<br>');
+  resize(); hud(); window.scrollTo(0, 0);
+}
+function hud() {
+  $('#count').textContent = `움직임 ${count}번 · 최소 ${LEVELS[idx].min}번`;
+  const r = records[idx];
+  $('#best').textContent = r ? `내 기록 ${r}번 ${'⭐'.repeat(starsFor(r, LEVELS[idx].min))}` : '';
+  $('#undoBtn').disabled = !history.length || won;
+  $('#rotBtn').disabled = selected < 0 || !L.types[selected].rot || won;
+}
+const starsFor = (n, min) => n <= min ? 3 : n <= Math.ceil(min * 1.5) ? 2 : 1;
+const stuck = () => { stuckUntil = performance.now() + 900; };
+
+// 같은 조각을 이어서 미는 것은 1번으로 센다
+function commit(i, from, code, isRot) {
+  if (code === from) return;
+  const n = L.types.length, before = state[n];
+  state[i] = from;
+  const next = apply(L, state, i, code);
+  // 바로 앞 움직임에서 열쇠를 얻었으면 따로 센다
+  const last = history[history.length - 1];
+  // (제자리로 돌아오면서 열쇠를 얻은 경우도 따로 센다)
+  const merge = !isRot && lastMoved === i && !!last && last.k === before && !(last.from === code && next[n] !== last.k);
+  if (merge) {
+    const h = history[history.length - 1];
+    if (h.from === code && h.k === next[n]) { history.pop(); count--; lastMoved = -1; }   // 제자리로 돌아오면 안 센 것으로
+  } else { history.push({ i, from, k: before }); count++; lastMoved = isRot ? -1 : i; }
+  state = next; hint = null;
+  if (next[n] && !before) { sfx.key(); $('#tip').textContent = '🔓 열쇠를 얻었어요! 이제 문이 열려요'; }
+  hud();
+  if (isGoal(L, state)) win();
+}
+function win() {
+  won = true; winT = performance.now(); selected = -1; drag = null; sfx.win();
+  const min = LEVELS[idx].min, s = starsFor(count, min);
+  if (!records[idx] || count < records[idx]) { records[idx] = count; store.set('records2', records); }
+  hud();
+  const at = idx;
+  setTimeout(() => {
+    if (idx !== at || !won || $('#game').classList.contains('hidden')) return;
+    showBox(`${hasArt(themeId, 'scene') ? `<img class="scene" src="${artFile(themeId, 'scene')}" alt="">` : ''}
+      <h2>탈출 성공! 🎉</h2><div class="stars">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</div>
+      <p>${count}번 움직였어요 (최소 ${min}번)</p><div class="row">
+      <button data-act="retry">다시</button>
+      ${idx < LEVELS.length - 1 ? '<button class="on" data-act="next">다음 단계 ▶</button>' : '<button class="on" data-act="menu">50단계 끝! 🏆</button>'}
+      </div>`);
+  }, 1100);
+}
+function showBox(html) { $('#box').innerHTML = html; $('#overlay').classList.remove('hidden'); }
+function togglePause() {
+  if (won) return;
+  paused = !paused; drag = null;
+  if (paused) showBox('<h2>잠깐 쉬어요 ⏸</h2><div class="row"><button class="on" data-act="resume">계속하기</button><button data-act="menu">단계 고르기</button></div>');
+  else $('#overlay').classList.add('hidden');
+}
+function undo() {
+  if (won || paused || !history.length) return;
+  const h = history.pop(); state[h.i] = h.from; state[L.types.length] = h.k;
+  count--; lastMoved = -1; hint = null; selected = h.i;
+  sfx.move(); hud();
+}
+function doRotate(i) {
+  if (won || paused || i < 0) return;
+  const c = rotated(L, state, i);
+  if (c < 0) { sfx.no(); if (L.types[i].rot) { $('#tip').textContent = '주변에 자리가 없어서 못 돌려요'; if (i === 0) stuck(); } return; }
+  const from = state[i];
+  view[i] = xy(c); sfx.rot(); commit(i, from, c, true);
+}
+function showHint() {
+  if (won || paused) return;
+  $('#tip').textContent = '생각 중…';
+  const at = idx;
+  setTimeout(() => {
+    if (idx !== at || won) return;
+    const path = solve(L, state);
+    if (!path) { $('#tip').textContent = '여기서는 풀기 어려워요. 되돌리기를 눌러 보세요'; stuck(); return; }
+    const [i, code] = path[0];
+    hint = { i, code, rot: (code & 3) !== (state[i] & 3) };
+    $('#tip').textContent = `반짝이는 조각을 ${hint.rot ? '돌려' : '점선 자리로 옮겨'} 보세요 (앞으로 ${path.length}번)`;
+  }, 30);
+}
+
+// ---------- 입력 ----------
+function pieceAt(px, py) {
+  const x = Math.floor((px - pad) / cell), y = Math.floor((py - pad) / cell);
+  if (x < 0 || y < 0 || x >= L.W || y >= L.H) return -1;
+  const v = occupancy(L, state, -1)[y * L.W + x];
+  return v && v !== 255 ? v - 1 : -1;
+}
+const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener('pointerdown', e => {
+  if (won || paused || drag) return;
+  const [px, py] = local(e), i = pieceAt(px, py);
+  selected = i; hud();
+  if (i < 0) return;
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  drag = { i, px, py, from: state[i], spots: [...slides(L, state, i)], movedFar: false, id: e.pointerId };
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const [px, py] = local(e);
+  if (Math.hypot(px - drag.px, py - drag.py) > 8) drag.movedFar = true;
+  if (!drag.movedFar) return;
+  const [sx, sy] = xy(drag.from);
+  const tx = sx + (px - drag.px) / cell, ty = sy + (py - drag.py) / cell;
+  let best = state[drag.i], bd = Infinity;
+  for (const c of drag.spots) {
+    const [x, y] = xy(c), d = (x - tx) ** 2 + (y - ty) ** 2;
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (best !== state[drag.i]) { state[drag.i] = best; sfx.move(); }
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { i, from, movedFar, spots } = drag, to = state[i];
+  drag = null; state[i] = from;
+  if (to !== from) commit(i, from, to, false);
+  else if (!movedFar && e.type === 'pointerup' && L.types[i].rot) doRotate(i);
+  else if (i === 0 && movedFar && spots.length === 1) { sfx.no(); stuck(); }
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM') return toggleMute();
+  if ($('#game').classList.contains('hidden') || e.ctrlKey || e.metaKey) return;
+  if (e.code === 'KeyP' || e.code === 'Escape') return togglePause();
+  if (paused || drag) return;
+  if (won) { if (e.code === 'Enter' && idx < LEVELS.length - 1) startLevel(idx + 1); return; }
+  const dirs = { ArrowRight:0, ArrowDown:1, ArrowLeft:2, ArrowUp:3 };
+  if (e.code in dirs) {
+    e.preventDefault();
+    if (selected < 0) selected = 0;
+    const [x, y] = xy(state[selected]), d = DIRS[dirs[e.code]], [dx, dy] = d;
+    if (dirsOf(L, selected).includes(d) && fits(L, occupancy(L, state, selected), shapeOf(L, selected, state[selected]), x + dx, y + dy)) {
+      sfx.move(); commit(selected, state[selected], ((y + dy) * L.W + x + dx) * 4 + (state[selected] & 3), false);
+    } else { sfx.no(); if (selected === 0) stuck(); }
+    hud();
+  } else if (e.code === 'Tab') {
+    e.preventDefault();
+    const n = L.types.length;
+    selected = (selected + (e.shiftKey ? n - 1 : 1)) % n; hud();
+  } else if (e.code === 'KeyR' || e.code === 'Space') { e.preventDefault(); doRotate(selected); }
+  else if (e.code === 'KeyZ') undo();
+  else if (e.code === 'KeyH') showHint();
+});
+
+// ---------- 그리기 ----------
+function resize() {
+  if (!L) return;
+  const maxW = Math.min(document.documentElement.clientWidth - 46, 516);
+  const maxH = Math.max(innerHeight - 265, 280);
+  cell = Math.floor(Math.min((maxW - pad * 2) / L.W, (maxH - pad * 2) / (L.H + .2), 96));
+  cw = L.W * cell + pad * 2;
+  ch = L.H * cell + pad * 2 + Math.round(cell * .2);
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = cw * dpr; cv.height = ch * dpr;
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+
+// 색은 '#rrggbb'
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k);
+  return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`;
+}
+const loopCache = new Map();
+function outline(cells) {
+  const key = cells.join(';');
+  if (loopCache.has(key)) return loopCache.get(key);
+  const has = new Set(cells.map(c => c.join())), next = new Map();
+  for (const [x, y] of cells) {
+    if (!has.has(`${x},${y - 1}`)) next.set(`${x},${y}`, [x + 1, y]);
+    if (!has.has(`${x + 1},${y}`)) next.set(`${x + 1},${y}`, [x + 1, y + 1]);
+    if (!has.has(`${x},${y + 1}`)) next.set(`${x + 1},${y + 1}`, [x, y + 1]);
+    if (!has.has(`${x - 1},${y}`)) next.set(`${x},${y + 1}`, [x, y]);
+  }
+  const first = next.keys().next().value, pts = [];
+  let p = first.split(',').map(Number);
+  do { pts.push(p); p = next.get(p.join()); } while (p.join() !== first);
+  const n = pts.length, corners = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i + n - 1) % n], b = pts[i], c = pts[(i + 1) % n];
+    const d1 = [b[0] - a[0], b[1] - a[1]], d2 = [c[0] - b[0], c[1] - b[1]];
+    if (d1[0] !== d2[0] || d1[1] !== d2[1]) corners.push({ x: b[0], y: b[1], nx: -d1[1] - d2[1], ny: d1[0] + d2[0] });
+  }
+  loopCache.set(key, corners);
+  return corners;
+}
+function shapePath(g, cells, ox, oy, s, inset, radius) {
+  const pts = outline(cells).map(c => [ox + c.x * s + c.nx * inset, oy + c.y * s + c.ny * inset]);
+  const n = pts.length;
+  g.beginPath();
+  g.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], q = pts[(i + 1) % n];
+    g.arcTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, radius);
+  }
+  g.closePath();
+}
+function badge(g, flag, sh, ox, oy, s) {
+  const c = sh.cells[sh.cells.length - 1];
+  const x = ox + (c[0] + .74) * s, y = oy + (c[1] + .74) * s, r = s * .18;
+  g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.strokeStyle = g.fillStyle = '#33263a'; g.lineWidth = Math.max(2, s * .04); g.lineCap = 'round';
+  const head = (ax, ay, ang) => {
+    g.beginPath();
+    g.moveTo(ax + Math.cos(ang) * r * .38, ay + Math.sin(ang) * r * .38);
+    g.lineTo(ax + Math.cos(ang + 2.3) * r * .34, ay + Math.sin(ang + 2.3) * r * .34);
+    g.lineTo(ax + Math.cos(ang - 2.3) * r * .34, ay + Math.sin(ang - 2.3) * r * .34);
+    g.fill();
+  };
+  if (flag === 1) {
+    g.beginPath(); g.arc(x, y, r * .55, -.2, 4.6); g.stroke();
+    head(x + Math.cos(4.6) * r * .55, y + Math.sin(4.6) * r * .55, 0);
+  } else {
+    const [dx, dy] = flag === 2 ? [1, 0] : [0, 1];
+    g.beginPath(); g.moveTo(x - dx * r * .4, y - dy * r * .4); g.lineTo(x + dx * r * .4, y + dy * r * .4); g.stroke();
+    head(x + dx * r * .45, y + dy * r * .45, Math.atan2(dy, dx));
+    head(x - dx * r * .45, y - dy * r * .45, Math.atan2(-dy, -dx));
+  }
+}
+// 모서리에서 이어진 벽은 '판이 파인 곳'으로 그린다
+function holesOf() {
+  const walls = new Set(L.walls), out = new Set();
+  const q = [0, L.W - 1, (L.H - 1) * L.W, L.H * L.W - 1].filter(c => walls.has(c));
+  while (q.length) {
+    const c = q.pop();
+    if (out.has(c)) continue;
+    out.add(c);
+    const x = c % L.W, y = (c / L.W) | 0;
+    for (const [dx, dy] of DIRS) {
+      const a = x + dx, b = y + dy;
+      if (a >= 0 && b >= 0 && a < L.W && b < L.H && walls.has(b * L.W + a)) q.push(b * L.W + a);
+    }
+  }
+  return out;
+}
+function drawDoor(g, th, s, d, t) {
+  const [side, from, len] = L.exit, bw = L.W * s, bh = L.H * s;
+  const locked = L.key >= 0 && !hasKey();
+  const color = locked ? '#8d8d99' : th.hero, a = pad + from * s, size = len * s;
+  // u = 문을 따라가는 거리, v = 판 밖으로 나가는 거리
+  const pt = (u, v) => side === 0 ? [pad + bw + v, a + u] : side === 1 ? [a + u, pad + bh + d + v]
+    : side === 2 ? [pad - v, a + u] : [a + u, pad - v];
+  const quad = (u0, v0, u1, v1) => { const [x0, y0] = pt(u0, v0), [x1, y1] = pt(u1, v1); return [Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)]; };
+  g.fillStyle = color; g.fillRect(...quad(2, 1, size - 2, 10));
+  g.globalAlpha = .55 + .4 * Math.sin(t / 300);
+  for (let k = 0; k < len; k++) {
+    const m = (k + .5) * s;
+    g.beginPath(); g.moveTo(...pt(m - s * .16, 12)); g.lineTo(...pt(m, 23)); g.lineTo(...pt(m + s * .16, 12)); g.fill();
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = color; g.lineWidth = Math.max(3, s * .055); g.setLineDash([s * .17, s * .11]);
+  const inner = side === 1 ? -d : 0;
+  g.beginPath(); g.roundRect(...quad(5, -s + 5 + inner, size - 5, -5 + inner), s * .18); g.stroke(); g.setLineDash([]);
+  const [lx, ly] = pt(size / 2, -s / 2 + inner);
+  g.fillStyle = color; g.font = `${s * .26}px Jua, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(locked ? '🔒' : '출구', lx, ly);
+}
+
+function draw(t) {
+  requestAnimationFrame(draw);
+  if (!L || $('#game').classList.contains('hidden')) return;
+  const th = THEMES[themeId], n = L.types.length;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = xy(state[i]);
+    view[i] = [view[i][0] + (x - view[i][0]) * .35, view[i][1] + (y - view[i][1]) * .35];
+  }
+  const g = ctx;
+  g.clearRect(0, 0, cw, ch);
+  const s = cell, d = depth3d ? Math.round(s * .17) : Math.round(s * .03);
+  const bw = L.W * s, bh = L.H * s;
+  // 판
+  g.fillStyle = th.frame; g.beginPath(); g.roundRect(pad - 10, pad - 10, bw + 20, bh + 20 + d, 18); g.fill();
+  g.fillStyle = th.board; g.fillRect(pad, pad, bw, bh + d);
+  g.fillStyle = th.slot;
+  for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) { g.beginPath(); g.roundRect(pad + x * s + 3, pad + y * s + 3 + d / 2, s - 6, s - 6, s * .12); g.fill(); }
+  drawDoor(g, th, s, d, t);
+  // 벽과 파인 곳
+  const holes = holesOf();
+  for (const w of L.walls) {
+    const x = pad + (w % L.W) * s, y = pad + ((w / L.W) | 0) * s;
+    if (holes.has(w)) { g.fillStyle = th.frame; g.fillRect(x, y, s, s + d); continue; }
+    g.fillStyle = shade(th.wall, -.4); g.fillRect(x + 1, y + 1 + d * .6, s - 2, s - 2);
+    g.fillStyle = th.wall; g.fillRect(x + 1, y + 1, s - 2, s - 2);
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(x + s * .25, y + s * .25); g.lineTo(x + s * .75, y + s * .75); g.moveTo(x + s * .75, y + s * .25); g.lineTo(x + s * .25, y + s * .75); g.stroke();
+  }
+  // 조각: 옆면을 모두 먼저, 그다음 윗면
+  const leaving = won ? Math.min(1, Math.max(0, (t - winT - 350) / 600)) : 0;
+  const items = L.types.map((type, i) => {
+    const r = state[i] & 3, sh = shapeOf(L, i, state[i]), name = artName(type.s);
+    let ox = pad + view[i][0] * s, oy = pad + view[i][1] * s;
+    if (i === 0) { const [dx, dy] = DIRS[L.exit[0]]; ox += dx * leaving * s * 2; oy += dy * leaving * s * 2; }
+    const lift = drag && drag.i === i ? s * .06 : 0;
+    const wob = themeId === 'jelly' ? Math.min(3, Math.hypot(view[i][0] - xy(state[i])[0], view[i][1] - xy(state[i])[1]) * s * .15) * Math.sin(t / 35) : 0;
+    // 그 방향 전용 그림이 있으면 그대로, 없으면 처음 그림을 돌려 쓴다. 주인공은 상황에 따라 표정이 바뀐다
+    let key = r && hasArt(themeId, `${name}_r${r}`) ? `${name}_r${r}` : name;
+    const turn = key === name ? r : 0;
+    if (i === 0 && r === 0) {
+      const mood = won ? 'win' : drag && drag.i === 0 ? 'drag' : t < stuckUntil ? 'stuck' : null;
+      if (mood && artImg(themeId, `${name}_${mood}`)) key = `${name}_${mood}`;
+    }
+    const img = artImg(themeId, key);
+    const color = hasArt(themeId, name) ? ART[themeId][name] : i === 0 ? th.hero : th.pal[type.s] || '#9a9ab0';
+    return { i, sh, ox: ox + wob, oy: oy - lift, color, img, turn };
+  });
+  const inset = s * .025, rad = s * .13;
+  for (const it of items) {
+    g.globalAlpha = it.i === 0 ? 1 - leaving : 1;
+    g.fillStyle = shade(it.color, -.42);
+    for (let k = d; k > 0; k -= 2) { shapePath(g, it.sh.cells, it.ox, it.oy + k, s, inset, rad); g.fill(); }
+  }
+  for (const it of items) {
+    g.globalAlpha = it.i === 0 ? 1 - leaving : 1;
+    shapePath(g, it.sh.cells, it.ox, it.oy, s, inset, rad);
+    g.fillStyle = it.color; g.fill();
+    if (it.img) {
+      const odd = it.turn % 2, w = (odd ? it.sh.h : it.sh.w) * s, h = (odd ? it.sh.w : it.sh.h) * s;
+      g.save(); g.clip();
+      g.translate(it.ox + it.sh.w * s / 2, it.oy + it.sh.h * s / 2); g.rotate(it.turn * Math.PI / 2);
+      g.drawImage(it.img, -w / 2, -h / 2, w, h);
+      g.restore();
+      shapePath(g, it.sh.cells, it.ox, it.oy, s, inset, rad);
+    }
+    g.lineWidth = it.i === 0 ? 4 : 1.5; g.strokeStyle = it.i === 0 ? '#fff3a0' : 'rgba(255,255,255,.55)'; g.stroke();
+    if (selected === it.i && !won) { shapePath(g, it.sh.cells, it.ox, it.oy, s, inset + 3, rad); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(); }
+  }
+  g.globalAlpha = 1;
+  for (const it of items) {
+    const type = L.types[it.i];
+    if ((type.rot || type.flag >= 2) && !won) badge(g, type.flag, it.sh, it.ox, it.oy, s);
+  }
+  // 열쇠 (아직 못 얻었으면 조각 위에도 비쳐 보인다)
+  if (L.key >= 0 && !hasKey()) {
+    const x = pad + (L.key % L.W + .5) * s, y = pad + (((L.key / L.W) | 0) + .5) * s + Math.sin(t / 350) * 2;
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x, y, s * .23, 0, 7); g.fill();
+    g.font = `${s * .3}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText('🔑', x, y + 1);
+  }
+  // 힌트
+  if (hint) {
+    const it = items[hint.i];
+    shapePath(g, it.sh.cells, it.ox, it.oy, s, inset, rad);
+    g.lineWidth = 6; g.strokeStyle = `rgba(255,255,90,${.5 + .5 * Math.sin(t / 140)})`; g.stroke();
+    const [hx, hy] = xy(hint.code), to = ROT[L.types[hint.i].s][hint.code & 3];
+    shapePath(g, to.cells, pad + hx * s, pad + hy * s, s, s * .12, rad);
+    g.lineWidth = 4; g.strokeStyle = '#fff'; g.setLineDash([9, 7]); g.lineDashOffset = -t / 40; g.stroke();
+    g.lineWidth = 2; g.strokeStyle = '#222'; g.lineDashOffset = -t / 40 + 8; g.stroke(); g.setLineDash([]);
+  }
+}
+
+// ---------- 메뉴 ----------
+const GROUPS = [[0, 10, '🌱 밀기 익히기'], [10, 20, '🔄 돌리기 · 문 방향'], [20, 30, '🔥 모양 판 · ↔ 화살표'], [30, 40, '🔑 열쇠'], [40, 50, '👑 주인공 돌려 탈출']];
+function applyTheme() {
+  const [bg, ink, card, line, accent] = THEMES[themeId].css;
+  const s = document.documentElement.style;
+  s.setProperty('--bg', bg); s.setProperty('--ink', ink); s.setProperty('--card', card); s.setProperty('--line', line); s.setProperty('--accent', accent);
+  s.setProperty('--art', ART[themeId]?.bg ? `url("images/${themeId}/bg.webp")` : 'none');
+  loadTheme(themeId);
+}
+function renderMenu() {
+  $('#themes').innerHTML = Object.entries(THEMES).map(([id, t]) => `<button data-theme="${id}" class="${id === themeId ? 'on' : ''}">${hasArt(id, 'hero') ? `<img src="${artFile(id, 'hero')}" alt="">` : ''}${t.name}</button>`).join('');
+  $('#depthBtn').textContent = depth3d ? '🧊 입체 켬' : '⬜ 입체 끔';
+  $('#depthBtn2').textContent = depth3d ? '🧊 입체' : '⬜ 평면';
+  document.querySelectorAll('.muteBtn').forEach(b => b.textContent = muted ? '🔇' : '🔊');
+  $('#levelList').innerHTML = GROUPS.map(([a, b, name]) => {
+    if (a >= LEVELS.length) return '';
+    let html = `<div class="group">${name}</div><div class="levels">`;
+    for (let n = a; n < Math.min(b, LEVELS.length); n++) {
+      const r = records[n];
+      html += `<button data-level="${n}">${n + 1}<small>${r ? '⭐'.repeat(starsFor(r, LEVELS[n].min)) : ''}</small></button>`;
+    }
+    return html + '</div>';
+  }).join('');
+}
+function toMenu() {
+  drag = null; paused = false;
+  $('#overlay').classList.add('hidden'); $('#game').classList.add('hidden'); $('#menu').classList.remove('hidden');
+  renderMenu();
+}
+function toggleMute() { muted = !muted; store.set('muted', muted); renderMenu(); }
+function toggleDepth() { depth3d = !depth3d; store.set('depth', depth3d); renderMenu(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  b.blur();
+  if (b.dataset.theme) { themeId = b.dataset.theme; store.set('theme', themeId); applyTheme(); renderMenu(); }
+  else if (b.dataset.level) startLevel(+b.dataset.level);
+  else if (b.classList.contains('muteBtn')) toggleMute();
+  else if (b.id === 'depthBtn' || b.id === 'depthBtn2') toggleDepth();
+  else if (b.id === 'backBtn' || b.dataset.act === 'menu') toMenu();
+  else if (b.id === 'pauseBtn' || b.dataset.act === 'resume') togglePause();
+  else if (b.id === 'undoBtn') undo();
+  else if (b.id === 'rotBtn') doRotate(selected);
+  else if (b.id === 'hintBtn') showHint();
+  else if (b.id === 'resetBtn' || b.dataset.act === 'retry') startLevel(idx);
+  else if (b.dataset.act === 'next') startLevel(idx + 1);
+});
+
+applyTheme(); renderMenu(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>

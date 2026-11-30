@@ -239,6 +239,17 @@
       "replace": { "padding:16px 18px calc(18px": "padding:16px 18px calc(52px" }
     },
     {
+      "slug": "shape-escape",
+      "title": "모양 탈출",
+      "emoji": "🚪",
+      "color": "#e11d48",
+      "category": "game",
+      "genre": "퍼즐",
+      "summary": "특이한 모양 조각을 밀고 돌려서 주인공의 탈출길을 열어요. 열쇠와 좁은 문까지 50단계, 테마 5개 중에 골라요.",
+      "source": "../모양 탈출",
+      "files": ["index.html", "images"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
