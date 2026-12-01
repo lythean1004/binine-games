@@ -250,6 +250,17 @@
       "files": ["index.html", "images"]
     },
     {
+      "slug": "city-detective",
+      "title": "도시 탐정",
+      "emoji": "🔍",
+      "color": "#4f6d8f",
+      "category": "game",
+      "genre": "추리",
+      "summary": "안개 낀 옛 도시, 지금의 대도시, 조선 마을 중 하나를 골라 거리를 걸어 다녀요. 발자국·지문·피·메모 단서를 모으고 용의자를 심문해서 범인을 찾아요.",
+      "source": "../도시 탐정",
+      "files": ["index.html"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
