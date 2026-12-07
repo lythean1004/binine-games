@@ -38,6 +38,7 @@
 | 🚪 [모양 탈출](https://lythean1004.github.io/binine-games/games/shape-escape/) | 퍼즐 | 특이한 모양 조각을 밀고 돌려 주인공을 탈출시키는 50단계, 테마 5개 |
 | 🔍 [도시 탐정](https://lythean1004.github.io/binine-games/games/city-detective/) | 추리 | 옛 도시·대도시·조선 마을을 걸으며 발자국·지문·피·메모 단서를 모으고 심문해서 범인을 찾아요 |
 | 🔴 [네 알 잇기](https://lythean1004.github.io/binine-games/games/four-link/) | 보드 | 알을 떨어뜨려 4개를 먼저 잇는 대결, 컴퓨터 3단계·가족 대결·테마 4개·무르기와 힌트 |
+| 🎯 [빙고 게임](https://lythean1004.github.io/binine-games/games/bingo-game/) | 보드 | 숫자·낱말·배움·사회 주제 17개로 컴퓨터·가족 폰·사회자(자동 부르기·음성) 빙고 |
 
 ### 배움 프로그램
 

@@ -272,6 +272,17 @@
       "files": ["index.html", "images/classic", "images/night", "images/candy", "images/animal"]
     },
     {
+      "slug": "bingo-game",
+      "title": "빙고 게임",
+      "emoji": "🎯",
+      "color": "#ff6b8b",
+      "category": "game",
+      "genre": "보드",
+      "summary": "숫자·낱말·배움·사회 주제로 빙고판을 채우고 번갈아 불러 줄을 먼저 이어요. 컴퓨터 대결, 가족이 폰 돌리기, 종이 빙고를 불러 주는 사회자 모드가 있어요.",
+      "source": "../빙고 게임",
+      "files": ["index.html"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
