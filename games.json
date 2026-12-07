@@ -261,6 +261,17 @@
       "files": ["index.html"]
     },
     {
+      "slug": "four-link",
+      "title": "네 알 잇기",
+      "emoji": "🔴",
+      "color": "#1f5fd6",
+      "category": "game",
+      "genre": "보드",
+      "summary": "알을 번갈아 떨어뜨려 가로·세로·대각선으로 4개를 먼저 이어요. 컴퓨터나 가족과 겨루고, 판 꾸미기 4가지와 무르기·힌트도 있어요.",
+      "source": "../네 알 잇기",
+      "files": ["index.html", "images/classic", "images/night", "images/candy", "images/animal"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",

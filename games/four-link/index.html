@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-left"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>네 알 잇기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#1f5fd6; --board-edge:#143f94; --hole:rgba(10,20,50,.55);
+    --a:#e53935; --b:#fdd835; --ink:#222; --panel:rgba(255,255,255,.9); --accent:#1f5fd6;
+    --cell:min(12vw, 70px, calc((100dvh - 250px) / 7));
+    --gap:calc(var(--cell) * .14);
+  }
+  body[data-theme="night"]{ --board:#26246b; --board-edge:#16154a; --hole:rgba(0,0,20,.6); --a:#ffcc33; --b:#7fe7ff; --accent:#6c5ce7; }
+  body[data-theme="candy"]{ --board:#b59be6; --board-edge:#8c6fc7; --hole:rgba(70,30,110,.35); --a:#ff5a8a; --b:#3dd6a3; --accent:#ff5a8a; }
+  body[data-theme="animal"]{ --board:#c98b4f; --board-edge:#9a6431; --hole:rgba(60,30,5,.45); --a:#ff9a3c; --b:#5aa9e6; --accent:#4f9a3c; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    font-family:'Jua', system-ui, sans-serif; color:var(--ink);
+    background:#dfe8f5 center/cover no-repeat fixed;
+    background-image:var(--bgimg, none);
+    display:flex; flex-direction:column; align-items:center; overflow:hidden;
+    user-select:none;
+  }
+  button{font-family:inherit; cursor:pointer; border:none;}
+  .screen{display:none; width:100%; height:100%; flex-direction:column; align-items:center; overflow-y:auto; padding:12px 16px 20px;}
+  .screen.on{display:flex;}
+
+  /* 시작 화면 */
+  .card{background:var(--panel); border-radius:22px; padding:18px 18px 20px; width:min(560px,100%); box-shadow:0 8px 30px rgba(0,0,0,.18); margin:auto 0;}
+  h1{margin:0 0 4px; text-align:center; font-size:clamp(34px,9vw,48px); color:var(--accent); letter-spacing:2px;}
+  .sub{text-align:center; margin:0 0 14px; color:#555;}
+  h2{font-size:19px; margin:16px 0 8px;}
+  .row{display:flex; gap:8px; flex-wrap:wrap;}
+  .opt{flex:1 1 0; min-width:96px; padding:12px 8px; border-radius:14px; background:#eef1f6; font-size:17px; border:3px solid transparent; color:#333;}
+  .opt small{display:block; font-size:12px; color:#777; margin-top:2px;}
+  .opt.sel{border-color:var(--accent); background:#fff;}
+  .themes{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  .theme{padding:8px 4px; border-radius:14px; background:#eef1f6; border:3px solid transparent; font-size:14px; color:#333;}
+  .theme.sel{border-color:var(--accent); background:#fff;}
+  .theme .pair{display:flex; justify-content:center; gap:4px; margin-bottom:4px;}
+  .theme .pair i{width:30px; height:30px; border-radius:50%; background-size:cover; display:block; box-shadow:0 2px 4px rgba(0,0,0,.25);}
+  .big{display:block; width:100%; margin-top:18px; padding:14px; font-size:22px; border-radius:16px; background:var(--accent); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.2);}
+  .big:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.2);}
+  .rec{margin-top:12px; font-size:13px; color:#666; text-align:center; line-height:1.6;}
+  .keys{font-size:12px; color:#888; text-align:center; margin-top:6px;}
+
+  /* 게임 화면 */
+  .top{width:min(560px,100%); display:flex; align-items:center; gap:6px;}
+  .ibtn{width:42px; height:42px; border-radius:12px; background:var(--panel); font-size:20px; box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  .score{flex:1; display:flex; justify-content:center; align-items:center; gap:10px; background:var(--panel); border-radius:14px; padding:6px 10px; font-size:17px; box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  @media (max-width:480px){
+    .themes{grid-template-columns:repeat(2,1fr);}
+    .score{font-size:15px; gap:4px; padding:6px 4px;}
+    .who{padding:2px 4px !important;}
+  }
+  .who{white-space:nowrap;}
+  .who{display:flex; align-items:center; gap:5px; padding:2px 8px; border-radius:10px; border:3px solid transparent; transition:.2s;}
+  .who.turn{border-color:var(--accent); background:#fff;}
+  .who i{width:24px; height:24px; border-radius:50%; background-size:cover; display:block;}
+  .msg{margin:10px 0 4px; min-height:30px; font-size:20px; background:var(--panel); padding:3px 16px; border-radius:20px; box-shadow:0 2px 6px rgba(0,0,0,.12);}
+  .stage{position:relative; margin-top:6px;}
+  .dropper{display:grid; grid-template-columns:repeat(7,var(--cell)); gap:var(--gap); padding:0 var(--gap); height:calc(var(--cell) + 6px);}
+  .dropper div{width:var(--cell); height:var(--cell); border-radius:50%; background-size:cover; opacity:0; transition:opacity .15s;}
+  .dropper div.show{opacity:.85; animation:bob 1s ease-in-out infinite;}
+  @keyframes bob{50%{transform:translateY(-4px);}}
+  .board{position:relative; display:grid; grid-template-columns:repeat(7,var(--cell)); grid-template-rows:repeat(6,var(--cell)); gap:var(--gap); padding:var(--gap);
+    background:var(--board); border-radius:calc(var(--cell)*.3); box-shadow:inset 0 -6px 0 var(--board-edge), 0 10px 24px rgba(0,0,0,.3); touch-action:manipulation;}
+  .cell{position:relative; width:var(--cell); height:var(--cell); border-radius:50%; background:var(--hole); box-shadow:inset 0 4px 6px rgba(0,0,0,.35);}
+  .col-hit{position:absolute; top:calc(-1 * var(--cell) - 6px); bottom:0; z-index:3;}
+  .col-hit.hover{background:rgba(255,255,255,.12); border-radius:12px;}
+  .p{position:absolute; inset:2%; border-radius:50%; background-size:cover; background-position:center; z-index:2;
+     box-shadow:0 3px 5px rgba(0,0,0,.35);}
+  .p.a{background-color:var(--a);} .p.b{background-color:var(--b);}
+  body[data-theme="night"] .p.a{box-shadow:0 0 0 2px #ffd35a, 0 0 10px rgba(255,210,80,.6);}
+  body[data-theme="night"] .p.b{box-shadow:0 0 0 2px #8fe9ff, 0 0 10px rgba(130,230,255,.6);}
+  .p.fall{animation:fall var(--t) cubic-bezier(.55,0,1,.45) both, bounce .18s ease-out var(--t);}
+  @keyframes fall{from{transform:translateY(calc(-1 * var(--fall) * (var(--cell) + var(--gap))));} to{transform:translateY(0);}}
+  @keyframes bounce{40%{transform:translateY(-8%);} 100%{transform:translateY(0);}}
+  .board.done .p:not(.win){filter:saturate(.4) brightness(.75);}
+  .p.win{animation:glow .7s ease-in-out infinite alternate; z-index:4;}
+  @keyframes glow{from{box-shadow:0 0 0 3px #fff, 0 0 12px 4px #fff;} to{box-shadow:0 0 0 5px #fff, 0 0 26px 10px gold; transform:scale(1.08);}}
+
+  /* 겹쳐 뜨는 창 */
+  .tools{display:flex; gap:10px; margin-top:12px;}
+  .tbtn{padding:9px 18px; border-radius:14px; background:var(--panel); font-size:17px; box-shadow:0 2px 6px rgba(0,0,0,.15); color:#333;}
+  .tbtn:disabled{opacity:.45; cursor:default;}
+  .dropper div.hint{opacity:1 !important; background:none !important; display:flex; align-items:center; justify-content:center;
+    font-size:calc(var(--cell)*.7); animation:hintbob .6s ease-in-out infinite;}
+  .dropper div.hint::after{content:'⬇️';}
+  @keyframes hintbob{50%{transform:translateY(8px);}}
+  .col-hit.hinted{background:rgba(255,255,140,.28); border-radius:12px;}
+  .over{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:20; padding:16px;}
+  .over.on{display:flex;}
+  .over .card{text-align:center; width:min(380px,100%);}
+  .over h3{font-size:34px; margin:4px 0 6px;}
+  .over p{margin:0 0 6px; color:#555;}
+  .over .big{margin-top:10px;}
+  .over .big.gray{background:#8a94a6;}
+</style>
+</head>
+<body data-theme="classic">
+
+<!-- 시작 화면 -->
+<section class="screen on" id="startScreen">
+  <div class="card">
+    <h1>네 알 잇기</h1>
+    <p class="sub">알을 떨어뜨려 가로·세로·대각선으로 4개를 먼저 이어요!</p>
+
+    <h2>누구와 할까요?</h2>
+    <div class="row" id="modeRow">
+      <button class="opt" data-mode="cpu">🤖 컴퓨터와<small>혼자 도전</small></button>
+      <button class="opt" data-mode="family">👨‍👩‍👦 가족과<small>한 화면에서 번갈아</small></button>
+    </div>
+
+    <div id="diffBox">
+      <h2>컴퓨터 실력</h2>
+      <div class="row" id="diffRow">
+        <button class="opt" data-diff="easy">🐣 쉬움<small>가끔 실수해요</small></button>
+        <button class="opt" data-diff="normal">🙂 보통<small>몇 수 앞을 봐요</small></button>
+        <button class="opt" data-diff="hard">🔥 어려움<small>아주 멀리 봐요</small></button>
+      </div>
+    </div>
+
+    <h2>판 꾸미기</h2>
+    <div class="themes" id="themeRow"></div>
+
+    <button class="big" id="startBtn">시작하기 ▶</button>
+    <div class="rec" id="recBox"></div>
+    <div class="keys">조작: 칸 누르기 · ← → 와 Space · 숫자 1~7 · U 무르기 · H 힌트 · P 멈춤 · M 소리</div>
+  </div>
+</section>
+
+<!-- 게임 화면 -->
+<section class="screen" id="gameScreen">
+  <div class="top">
+    <button class="ibtn" id="homeBtn" title="처음으로">🏠</button>
+    <div class="score">
+      <div class="who" id="whoA"><i class="pa"></i><span id="nameA">나</span> <b id="scA">0</b></div>
+      <span>:</span>
+      <div class="who" id="whoB"><b id="scB">0</b> <span id="nameB">컴퓨터</span><i class="pb"></i></div>
+    </div>
+    <button class="ibtn" id="muteBtn" title="소리 (M)">🔊</button>
+    <button class="ibtn" id="pauseBtn" title="멈춤 (P)">⏸</button>
+  </div>
+  <div class="msg" id="msg">.</div>
+  <div class="stage">
+    <div class="dropper" id="dropper"></div>
+    <div class="board" id="board"></div>
+  </div>
+  <div class="tools">
+    <button class="tbtn" id="undoBtn" title="한 수 무르기 (U)">↩️ 무르기</button>
+    <button class="tbtn" id="hintBtn" title="힌트 (H)">💡 힌트</button>
+  </div>
+</section>
+
+<div class="over" id="resultOver">
+  <div class="card">
+    <h3 id="resTitle">이겼어요!</h3>
+    <p id="resSub"></p>
+    <button class="big" id="againBtn">한 판 더 ▶</button>
+    <button class="big gray" id="toStartBtn">처음 화면으로</button>
+  </div>
+</div>
+
+<div class="over" id="pauseOver">
+  <div class="card">
+    <h3>⏸ 잠깐 멈춤</h3>
+    <button class="big" id="resumeBtn">계속하기</button>
+    <button class="big gray" id="pauseHomeBtn">처음 화면으로</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const COLS = 7, ROWS = 6;
+const THEMES = {
+  classic: {name:'기본', icon:'🔴'},
+  night:   {name:'밤하늘', icon:'🌙'},
+  candy:   {name:'사탕 가게', icon:'🍬'},
+  animal:  {name:'동물 친구', icon:'🐾'},
+};
+const DIFF_NAME = {easy:'쉬움', normal:'보통', hard:'어려움'};
+const $ = id => document.getElementById(id);
+
+// ---------- 저장 ----------
+const KEY = 'four-link-v1';
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+const store = Object.assign({mode:'cpu', diff:'normal', theme:'classic', muted:false, rec:{}}, load());
+
+// ---------- 소리 ----------
+let actx = null;
+function ac(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx && actx.state==='suspended') actx.resume(); return actx; }
+function tone(freq, dur, type='sine', vol=.15, when=0, slideTo=0){
+  if(store.muted) return; const a = ac(); if(!a) return;
+  const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+.02);
+}
+const sfx = {
+  drop(){ tone(520, .12, 'triangle', .16, 0, 260); },
+  land(){ tone(180, .08, 'sine', .2); },
+  win(){ [523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.16,i*.12)); },
+  lose(){ [392,330,262].forEach((f,i)=>tone(f,.3,'sine',.15,i*.18)); },
+  draw(){ tone(440,.2,'sine',.14); tone(440,.2,'sine',.14,.25); },
+  click(){ tone(700,.05,'square',.06); },
+};
+
+// ---------- 시작 화면 ----------
+function img(theme, which){ return `url('images/${theme}/${which}.webp')`; }
+function buildThemes(){
+  const row = $('themeRow'); row.innerHTML = '';
+  for(const [id,t] of Object.entries(THEMES)){
+    const b = document.createElement('button');
+    b.className = 'theme'; b.dataset.theme = id;
+    b.innerHTML = `<div class="pair"><i style="background-image:${img(id,'a')}"></i><i style="background-image:${img(id,'b')}"></i></div>${t.icon} ${t.name}`;
+    row.appendChild(b);
+  }
+}
+function refreshStart(){
+  document.querySelectorAll('#modeRow .opt').forEach(b=>b.classList.toggle('sel', b.dataset.mode===store.mode));
+  document.querySelectorAll('#diffRow .opt').forEach(b=>b.classList.toggle('sel', b.dataset.diff===store.diff));
+  document.querySelectorAll('#themeRow .theme').forEach(b=>b.classList.toggle('sel', b.dataset.theme===store.theme));
+  $('diffBox').style.display = store.mode==='cpu' ? '' : 'none';
+  applyTheme();
+  const r = store.rec, parts = [];
+  for(const d of ['easy','normal','hard']){ const x = r[d]; if(x) parts.push(`${DIFF_NAME[d]} ${x.w}승 ${x.l}패 ${x.d}무`); }
+  $('recBox').textContent = parts.length ? '🏆 컴퓨터 대결 기록 — ' + parts.join(' · ') : '';
+}
+function applyTheme(){
+  document.body.dataset.theme = store.theme;
+  document.body.style.setProperty('--bgimg', img(store.theme,'bg'));
+  document.querySelectorAll('.pa').forEach(e=>e.style.backgroundImage = img(store.theme,'a'));
+  document.querySelectorAll('.pb').forEach(e=>e.style.backgroundImage = img(store.theme,'b'));
+}
+$('modeRow').onclick = e => { const b = e.target.closest('.opt'); if(!b) return; store.mode = b.dataset.mode; sfx.click(); save(); refreshStart(); };
+$('diffRow').onclick = e => { const b = e.target.closest('.opt'); if(!b) return; store.diff = b.dataset.diff; sfx.click(); save(); refreshStart(); };
+$('themeRow').onclick = e => { const b = e.target.closest('.theme'); if(!b) return; store.theme = b.dataset.theme; sfx.click(); save(); refreshStart(); };
+$('startBtn').onclick = () => { ac(); startMatch(); };
+
+// ---------- 게임 상태 ----------
+// grid[c][r] : 0 빈칸, 1 = A(나/1P), 2 = B(컴퓨터/2P). r=0 이 맨 아래.
+let grid, heights, turn, firstPlayer = 1, busy = false, over = false, paused = false, sel = 3, moves = 0;
+let score = {1:0, 2:0}, pieceEls, history = [], hintCol = -1;
+
+function startMatch(){
+  score = {1:0, 2:0}; firstPlayer = 2; // newGame 에서 뒤집혀 첫 판은 A 먼저
+  const cpu = store.mode==='cpu';
+  $('nameA').textContent = cpu ? '나' : '1P';
+  $('nameB').textContent = cpu ? '컴퓨터' : '2P';
+  showScreen('gameScreen'); newGame();
+}
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+
+function buildBoard(){
+  const bd = $('board'), dr = $('dropper');
+  bd.innerHTML = ''; dr.innerHTML = ''; bd.classList.remove('done');
+  pieceEls = [];
+  for(let rr=ROWS-1; rr>=0; rr--) for(let c=0; c<COLS; c++){
+    const d = document.createElement('div'); d.className = 'cell'; d.id = `c${c}r${rr}`; bd.appendChild(d);
+  }
+  for(let c=0;c<COLS;c++){ const d = document.createElement('div'); d.id = 'dp'+c; dr.appendChild(d); }
+  // 칸마다 누를 수 있는 세로 띠
+  for(let c=0;c<COLS;c++){
+    const h = document.createElement('div'); h.className = 'col-hit'; h.dataset.c = c;
+    bd.appendChild(h);
+  }
+  layoutHits();
+}
+function layoutHits(){
+  const bd = $('board');
+  const cs = getComputedStyle(bd);
+  const cell = $('c0r0').getBoundingClientRect().width;
+  const gap = parseFloat(cs.columnGap) || 0;
+  bd.querySelectorAll('.col-hit').forEach(h=>{
+    const c = +h.dataset.c;
+    h.style.left = (gap/2 + c*(cell+gap)) + 'px';
+    h.style.width = (cell+gap) + 'px';
+  });
+}
+window.addEventListener('resize', ()=>{ if($('gameScreen').classList.contains('on')) layoutHits(); });
+
+function newGame(){
+  grid = Array.from({length:COLS}, ()=>Array(ROWS).fill(0));
+  heights = Array(COLS).fill(0);
+  firstPlayer = 3 - firstPlayer; turn = firstPlayer; moves = 0;
+  over = false; busy = false; sel = 3; history = []; hintCol = -1;
+  buildBoard(); updateHud(); $('resultOver').classList.remove('on');
+  if(isCpuTurn()) cpuMove();
+}
+function isCpuTurn(){ return store.mode==='cpu' && turn===2 && !over; }
+function updateHud(){
+  $('scA').textContent = score[1]; $('scB').textContent = score[2];
+  $('whoA').classList.toggle('turn', turn===1 && !over);
+  $('whoB').classList.toggle('turn', turn===2 && !over);
+  const cpu = store.mode==='cpu';
+  if(!over){
+    if(cpu) $('msg').textContent = turn===1 ? '내 차례예요! 칸을 골라요' : '컴퓨터가 생각 중… 🤔';
+    else $('msg').textContent = (turn===1 ? '1P' : '2P') + ' 차례예요!';
+  }
+  $('undoBtn').disabled = !canUndo();
+  $('hintBtn').disabled = !human();
+  document.querySelectorAll('.col-hit').forEach(x=>x.classList.toggle('hinted', +x.dataset.c===hintCol && !over && !busy));
+  for(let c=0;c<COLS;c++){
+    const d = $('dp'+c);
+    const show = !over && !busy && !isCpuTurn() && c===sel && heights[c]<ROWS;
+    d.classList.toggle('show', show && hintCol<0);
+    d.classList.toggle('hint', hintCol===c && !over && !busy);
+    d.style.backgroundImage = img(store.theme, turn===1?'a':'b');
+    d.style.backgroundColor = turn===1 ? 'var(--a)' : 'var(--b)';
+  }
+}
+
+function play(c){
+  if(over || busy || paused || heights[c]>=ROWS) return false;
+  const r = heights[c]++, who = turn;
+  grid[c][r] = who; moves++; history.push({c, who}); hintCol = -1;
+  busy = true;
+  const p = document.createElement('div');
+  p.className = 'p fall ' + (who===1?'a':'b');
+  p.style.backgroundImage = img(store.theme, who===1?'a':'b');
+  const fall = ROWS - r + 0.3;
+  p.style.setProperty('--fall', fall);
+  const t = Math.round(140 + 45*Math.sqrt(fall)*3);
+  p.style.setProperty('--t', t + 'ms');
+  $(`c${c}r${r}`).appendChild(p);
+  sfx.drop(); updateHud();
+  setTimeout(()=>{
+    sfx.land(); busy = false;
+    const line = winLine(grid, c, r);
+    if(line){ finish(who, line); return; }
+    if(moves === COLS*ROWS){ finish(0); return; }
+    turn = 3 - turn; updateHud();
+    if(isCpuTurn()) cpuMove();
+  }, t + 60);
+  return true;
+}
+
+function winLine(g, c, r){
+  const who = g[c][r];
+  for(const [dc,dr] of [[1,0],[0,1],[1,1],[1,-1]]){
+    const cells = [[c,r]];
+    for(const s of [1,-1]){
+      let x=c+dc*s, y=r+dr*s;
+      while(x>=0&&x<COLS&&y>=0&&y<ROWS&&g[x][y]===who){ cells.push([x,y]); x+=dc*s; y+=dr*s; }
+    }
+    if(cells.length>=4) return cells;
+  }
+  return null;
+}
+
+function finish(winner, line){
+  over = true; updateHud();
+  const cpu = store.mode==='cpu';
+  if(winner) score[winner]++;
+  updateHud();
+  if(line){
+    $('board').classList.add('done');
+    line.forEach(([x,y])=>{ const p = $(`c${x}r${y}`).querySelector('.p'); if(p) p.classList.add('win'); });
+  }
+  let title, sub = '';
+  if(cpu){
+    const rec = store.rec[store.diff] || (store.rec[store.diff] = {w:0,l:0,d:0});
+    if(winner===1){ rec.w++; title='🎉 이겼어요!'; sfx.win(); }
+    else if(winner===2){ rec.l++; title='😢 컴퓨터가 이겼어요'; sfx.lose(); }
+    else { rec.d++; title='🤝 비겼어요'; sfx.draw(); }
+    save();
+    sub = `${DIFF_NAME[store.diff]} 기록: ${rec.w}승 ${rec.l}패 ${rec.d}무`;
+  } else {
+    if(winner){ title = `🎉 ${winner===1?'1P':'2P'} 승리!`; sfx.win(); }
+    else { title='🤝 비겼어요'; sfx.draw(); }
+    sub = `지금 점수 1P ${score[1]} : ${score[2]} 2P`;
+  }
+  $('msg').textContent = title;
+  $('resTitle').textContent = title; $('resSub').textContent = sub + ' · 다음 판은 ' + (firstPlayer===1 ? (cpu?'컴퓨터':'2P') : (cpu?'내가':'1P')) + ' 먼저';
+  setTimeout(()=>{ if(over) $('resultOver').classList.add('on'); }, line ? 1400 : 700);
+}
+
+// ---------- 컴퓨터 ----------
+const ORDER = [3,2,4,1,5,0,6];
+function evalWindow(a,b,c,d, me){
+  let m=0,o=0;
+  for(const v of [a,b,c,d]){ if(v===me) m++; else if(v) o++; }
+  if(m && o) return 0;
+  if(m===3) return 8; if(m===2) return 3;
+  if(o===3) return -9; if(o===2) return -3;
+  return 0;
+}
+function evaluate(g, me){
+  let s = 0;
+  for(let r=0;r<ROWS;r++){ if(g[3][r]===me) s+=4; else if(g[3][r]) s-=4;
+    if(g[2][r]===me||g[4][r]===me) s+=1; }
+  for(let c=0;c<COLS;c++) for(let r=0;r<ROWS;r++){
+    if(c+3<COLS) s += evalWindow(g[c][r],g[c+1][r],g[c+2][r],g[c+3][r],me);
+    if(r+3<ROWS) s += evalWindow(g[c][r],g[c][r+1],g[c][r+2],g[c][r+3],me);
+    if(c+3<COLS && r+3<ROWS) s += evalWindow(g[c][r],g[c+1][r+1],g[c+2][r+2],g[c+3][r+3],me);
+    if(c+3<COLS && r-3>=0) s += evalWindow(g[c][r],g[c+1][r-1],g[c+2][r-2],g[c+3][r-3],me);
+  }
+  return s;
+}
+let deadline = 0, aborted = false, nodes = 0;
+function negamax(g, h, who, depth, alpha, beta, ply, total){
+  if((++nodes & 1023)===0 && performance.now() > deadline){ aborted = true; return 0; }
+  if(total === COLS*ROWS) return 0;
+  // 바로 이기는 수
+  for(const c of ORDER){ if(h[c]<ROWS){ g[c][h[c]] = who; const w = winLine(g,c,h[c]); g[c][h[c]] = 0; if(w) return 100000 - ply; } }
+  const cand = safeMoves(g, h, who);
+  if(cand.length===0) return -(100000 - ply - 1); // 어디에 둬도 다음에 짐
+  if(depth===0) return evaluate(g, who);
+  let best = -Infinity;
+  for(const c of cand){
+    g[c][h[c]] = who; h[c]++;
+    const v = -negamax(g, h, 3-who, depth-1, -beta, -alpha, ply+1, total+1);
+    h[c]--; g[c][h[c]] = 0;
+    if(aborted) return 0;
+    if(v > best) best = v;
+    if(v > alpha) alpha = v;
+    if(alpha >= beta) break;
+  }
+  return best;
+}
+// 상대가 바로 이길 칸이 있으면 그 칸만, 내가 둔 바로 위가 상대 승리 칸이 되는 수는 뺌
+function winsAt(g, h, c, r, who){
+  if(r>=ROWS) return false;
+  g[c][r] = who; const w = winLine(g, c, r); g[c][r] = 0; return !!w;
+}
+function safeMoves(g, h, who){
+  const opp = 3-who, forced = [];
+  for(const c of ORDER) if(h[c]<ROWS && winsAt(g,h,c,h[c],opp)) forced.push(c);
+  if(forced.length>1) return [];
+  const list = forced.length ? forced : ORDER.filter(c=>h[c]<ROWS);
+  const safe = list.filter(c=>!(h[c]+1<ROWS && winsAt(g,h,c,h[c]+1,opp)));
+  return safe;
+}
+function rootScores(g, h, who, depth){
+  const out = [], filled = h.reduce((a,b)=>a+b,0);
+  for(const c of ORDER){
+    if(h[c]>=ROWS) continue;
+    g[c][h[c]] = who;
+    const w = winLine(g, c, h[c]);
+    h[c]++;
+    const v = w ? 100000 : -negamax(g, h, 3-who, depth-1, -Infinity, Infinity, 1, filled+1);
+    h[c]--; g[c][h[c]] = 0;
+    if(aborted) return null;
+    out.push({c, v});
+  }
+  return out;
+}
+function pickBest(list){
+  const top = Math.max(...list.map(x=>x.v));
+  const goods = list.filter(x=>x.v===top);
+  return goods[Math.floor(Math.random()*goods.length)].c;
+}
+function chooseMove(diff, g = grid, h = heights, who = 2){
+  const gg = g.map(col=>col.slice()), hh = h.slice();
+  aborted = false; nodes = 0;
+  const legal = ORDER.filter(c=>hh[c]<ROWS);
+  if(diff==='easy'){
+    // 절반은 아무 데나(가운데 쪽 조금 더), 나머지는 2수 앞만 봄
+    if(Math.random() < .5){
+      const w = legal.map(c=>4-Math.abs(3-c));
+      let t = Math.random()*w.reduce((a,b)=>a+b,0);
+      for(let i=0;i<legal.length;i++){ t-=w[i]; if(t<=0) return legal[i]; }
+      return legal[0];
+    }
+    deadline = Infinity; return pickBest(rootScores(gg, hh, who, 2));
+  }
+  if(diff==='normal'){ deadline = Infinity; return pickBest(rootScores(gg, hh, who, 4)); }
+  // 어려움·힌트: 시간 안에서 점점 깊이 봄
+  deadline = performance.now() + (diff==='hint' ? 450 : 700);
+  let best = null;
+  for(let d=4; d<=20; d++){
+    const s = rootScores(gg, hh, who, d);
+    if(!s) break;
+    best = s;
+    if(Math.max(...s.map(x=>x.v)) > 90000) break;
+  }
+  aborted = false;
+  return pickBest(best || rootScores(gg, hh, who, 4));
+}
+function cpuMove(){
+  busy = true; updateHud();
+  setTimeout(()=>{
+    if(paused){ busy=false; return; }
+    const c = chooseMove(store.diff);
+    sel = c; busy = false; play(c);
+  }, store.diff==='hard' ? 120 : 450);
+}
+
+// ---------- 무르기·힌트 ----------
+function canUndo(){
+  if(!human()) return false;
+  return store.mode==='cpu' ? history.some(x=>x.who===1) : history.length>0;
+}
+function undo(){
+  if(!canUndo()) return;
+  while(history.length){
+    const {c, who} = history.pop();
+    const r = --heights[c]; grid[c][r] = 0; moves--;
+    const p = $(`c${c}r${r}`).querySelector('.p'); if(p) p.remove();
+    turn = who; sel = c;
+    if(store.mode!=='cpu' || who===1) break;
+  }
+  hintCol = -1; tone(330,.12,'sine',.12,0,500); updateHud();
+}
+function hint(){
+  if(!human()) return;
+  $('msg').textContent = '힌트를 찾는 중… 💡';
+  busy = true; updateHud();
+  setTimeout(()=>{
+    busy = false;
+    hintCol = chooseMove('hint', grid, heights, turn); sel = hintCol;
+    tone(880,.1,'triangle',.12); tone(1175,.15,'triangle',.12,.1);
+    updateHud();
+    $('msg').textContent = `💡 ${hintCol+1}번째 칸이 좋아 보여요!`;
+  }, 30);
+}
+$('undoBtn').onclick = undo;
+$('hintBtn').onclick = hint;
+
+// ---------- 입력 ----------
+function human(){ return !over && !busy && !paused && !isCpuTurn(); }
+$('board').addEventListener('pointermove', e=>{ const h=e.target.closest('.col-hit'); if(h && e.pointerType==='mouse'){ sel=+h.dataset.c; markHover(); updateHud(); } });
+$('board').addEventListener('pointerleave', ()=>{ document.querySelectorAll('.col-hit').forEach(x=>x.classList.remove('hover')); });
+$('board').addEventListener('click', e=>{ const h=e.target.closest('.col-hit'); if(!h || !human()) return; sel=+h.dataset.c; ac(); play(sel); });
+function markHover(){ document.querySelectorAll('.col-hit').forEach(x=>x.classList.toggle('hover', +x.dataset.c===sel && human())); }
+
+document.addEventListener('keydown', e=>{
+  const k = e.code;
+  if(k==='KeyM'){ toggleMute(); return; }
+  if(!$('gameScreen').classList.contains('on')) { if(k==='Enter'||k==='Space'){ e.preventDefault(); startMatch(); } return; }
+  if(k==='KeyP'||k==='Escape'){ if(!over) togglePause(); return; }
+  if($('resultOver').classList.contains('on')){ if(k==='Enter'||k==='Space'){ e.preventDefault(); newGame(); } return; }
+  if(!human()) return;
+  if(k==='KeyU'){ undo(); return; }
+  if(k==='KeyH'){ hint(); return; }
+  if(k==='ArrowLeft'){ sel=(sel+COLS-1)%COLS; updateHud(); e.preventDefault(); }
+  else if(k==='ArrowRight'){ sel=(sel+1)%COLS; updateHud(); e.preventDefault(); }
+  else if(k==='Space'||k==='Enter'||k==='ArrowDown'){ e.preventDefault(); play(sel); }
+  else { const m = k.match(/^(?:Digit|Numpad)([1-7])$/); if(m){ sel=+m[1]-1; play(sel); } }
+});
+
+function toggleMute(){ store.muted=!store.muted; save(); $('muteBtn').textContent = store.muted?'🔇':'🔊'; }
+function togglePause(){
+  paused = !paused; $('pauseOver').classList.toggle('on', paused);
+  if(!paused && isCpuTurn() && !busy) cpuMove();
+}
+$('muteBtn').onclick = toggleMute;
+$('pauseBtn').onclick = ()=>{ if(!over) togglePause(); };
+$('resumeBtn').onclick = togglePause;
+$('pauseHomeBtn').onclick = ()=>{ paused=false; $('pauseOver').classList.remove('on'); goHome(); };
+$('homeBtn').onclick = goHome;
+$('againBtn').onclick = newGame;
+$('toStartBtn').onclick = goHome;
+function goHome(){ over = true; $('resultOver').classList.remove('on'); showScreen('startScreen'); refreshStart(); }
+
+// 검사용
+window.__four = { chooseMove, winLine, ROWS, COLS };
+
+buildThemes(); refreshStart(); $('muteBtn').textContent = store.muted?'🔇':'🔊';
+})();
+</script>
+</body>
+</html>

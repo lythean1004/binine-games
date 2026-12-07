@@ -37,6 +37,7 @@
 | 🧠 [두뇌 팡팡 : 뇌를 젊게](https://lythean1004.github.io/binine-games/games/brain-pop/) | 두뇌 | 놀이 30가지가 랜덤으로 나오고, 나이 4단계에 맞춰 풀며 모험 지도 4곳을 채워요 |
 | 🚪 [모양 탈출](https://lythean1004.github.io/binine-games/games/shape-escape/) | 퍼즐 | 특이한 모양 조각을 밀고 돌려 주인공을 탈출시키는 50단계, 테마 5개 |
 | 🔍 [도시 탐정](https://lythean1004.github.io/binine-games/games/city-detective/) | 추리 | 옛 도시·대도시·조선 마을을 걸으며 발자국·지문·피·메모 단서를 모으고 심문해서 범인을 찾아요 |
+| 🔴 [네 알 잇기](https://lythean1004.github.io/binine-games/games/four-link/) | 보드 | 알을 떨어뜨려 4개를 먼저 잇는 대결, 컴퓨터 3단계·가족 대결·테마 4개·무르기와 힌트 |
 
 ### 배움 프로그램
 
