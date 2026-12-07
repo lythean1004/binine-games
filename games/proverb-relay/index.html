@@ -61,6 +61,8 @@
   .scroll .lv{position:absolute; top:6px; left:10px; font-size:13px; color:#9a8a76;}
   .scroll .tp{position:absolute; top:6px; right:10px; font-size:13px; color:#9a8a76;}
   .front{font-family:'Song Myung',serif; font-size:clamp(28px,7.5vw,44px); line-height:1.3; word-break:keep-all;}
+  .front.mean{font-family:'Jua',sans-serif; font-size:clamp(20px,5.2vw,27px); line-height:1.45; color:#5a4632;}
+  .front.mean:before{content:'💡 뜻'; display:block; font-size:14px; color:#9a8a76;}
   .slot{margin-top:12px; min-height:58px; font-family:'Song Myung',serif; font-size:clamp(24px,6.4vw,36px); color:var(--red); border-bottom:3px dashed #c9b48c; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; padding-bottom:6px; word-break:keep-all;}
   .slot .ph{color:#c9b48c;}
   .slot .pc{background:#fff1dc; border-radius:10px; padding:2px 10px; cursor:pointer; box-shadow:0 2px 0 rgba(0,0,0,.1);}
@@ -75,6 +77,8 @@
 
   .area{width:min(640px,100%); display:flex; flex-direction:column; align-items:center; margin-top:12px; flex:none;}
   .choices{display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%;}
+  .choices.rev{grid-template-columns:1fr;}
+  .choices.rev .ch{min-height:0; font-size:clamp(18px,4.6vw,23px);}
   .ch{position:relative; background:#fff; border-radius:16px; padding:14px 10px 14px 34px; font-family:'Song Myung',serif; font-size:clamp(19px,4.8vw,25px); line-height:1.3; word-break:keep-all; box-shadow:0 4px 0 rgba(0,0,0,.12); text-align:left; min-height:64px;}
   .ch .k{position:absolute; left:10px; top:50%; transform:translateY(-50%); font-family:'Jua'; font-size:14px; color:#fff; background:#b9a27a; width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center;}
   .ch:disabled{cursor:default;}
@@ -160,7 +164,8 @@
       <button class="opt" data-ans="pieces">🧩 낱말 조각<small>순서대로 눌러 완성</small></button>
       <button class="opt" data-ans="type">⌨️ 직접 쓰기<small>띄어쓰기는 괜찮아요</small></button>
       <button class="opt" data-ans="speak">🗣️ 말로 하기<small>진행자가 ⭕/❌</small></button>
-      <button class="opt" data-ans="mix">🎲 섞어서<small>보기·조각·쓰기 번갈아</small></button>
+      <button class="opt" data-ans="reverse">🔄 거꾸로 문제<small>뜻 보고 속담 고르기</small></button>
+      <button class="opt" data-ans="mix">🎲 섞어서<small>보기·조각·쓰기·거꾸로</small></button>
     </div>
 
     <h2>속담 수준</h2>
@@ -171,7 +176,7 @@
 
     <button class="big" id="startBtn">시작하기 ▶</button>
     <button class="big note" id="noteBtn">📒 복습 노트</button>
-    <div class="small-note">조작: 1~4 보기 고르기 · Enter 확인/다음 · H 그림 힌트 · ⚡ 빨리 맞히기는 1~4 키가 각자 버튼 · M 소리 · 🗣️ 속담 읽어 주기</div>
+    <div class="small-note">조작: 1~4 보기 고르기 · 🔄 거꾸로: 뜻 보고 속담 고르기 · Enter 확인/다음 · H 그림 힌트 · ⚡ 빨리 맞히기는 1~4 키가 각자 버튼 · M 소리 · 🗣️ 속담 읽어 주기</div>
   </div>
 </section>
 
@@ -221,10 +226,12 @@ const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd
 const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const HINT = window.PROVERB_HINT || {};
 const P = window.PROVERBS.map(([a,b,m,lv])=>({a,b,m,lv,key:a+'|'+b, pic:HINT[b]||''}));
+const SIMILAR = {}; (window.PROVERB_SIMILAR||[]).forEach(g=>g.forEach(k=>{ SIMILAR[k] = (SIMILAR[k]||[]).concat(g.filter(x=>x!==k)); }));
+const full = p => p.a + ' ' + p.b;
 const FACES = ['🦊','🐼','🐯','🐰','🐸','🐨'];
 const BZ_COLORS = ['#e8590c','#1c7ed6','#2f9e44','#ae3ec9'];
 const WHO_NAME = {solo:'👤 혼자 도전', race:'⚡ 빨리 맞히기', turn:'🔁 차례대로'};
-const ANS_NAME = {choice:'🔘 보기', pieces:'🧩 조각', type:'⌨️ 쓰기', speak:'🗣️ 말하기'};
+const ANS_NAME = {choice:'🔘 보기', pieces:'🧩 조각', type:'⌨️ 쓰기', speak:'🗣️ 말하기', reverse:'🔄 거꾸로'};
 const LV = {1:{name:'🌱 쉬움', lvs:[1]}, 2:{name:'🌿 보통', lvs:[1,2]}, 3:{name:'🌳 어려움', lvs:[2,3]}};
 const LV_TAG = {1:'🌱 쉬운 속담', 2:'🌿 보통 속담', 3:'🌳 어려운 속담'};
 
@@ -315,7 +322,7 @@ function startGame(fromNote=false){
     players:Array.from({length:n},(_,i)=>({name: who==='solo' ? '나' : (store.names[i]||`${i+1}번`), face:FACES[i], score:0})) };
   show('playScreen'); updIcons(); nextQuestion();
 }
-function resolveType(){ if(store.ans!=='mix') return store.ans; return ['choice','pieces','type'][S.qi % 3]; }
+function resolveType(){ if(store.ans!=='mix') return store.ans; return ['choice','pieces','type','reverse'][S.qi % 4]; }
 const norm = s => s.replace(/[\s.,!?~'"·…]/g,'');
 
 function nextQuestion(){
@@ -323,20 +330,31 @@ function nextQuestion(){
   const p = S.list[S.qi], type = resolveType();
   S.cur = { p, type, answerer: S.who==='race' ? -1 : (S.who==='turn' ? S.qi % S.players.length : 0), locked:new Set(), placed:[], hint:false, wrongChoices:new Set(), revealed:false };
   if(type==='choice') S.cur.choices = makeChoices(p);
+  if(type==='reverse') S.cur.choices = makeRevChoices(p);
+  S.cur.answerText = type==='reverse' ? full(p) : p.b;
   if(type==='pieces') S.cur.pieces = makePieces(p);
   $('scroll').classList.remove('ok','no'); const st = $('scroll').querySelector('.stamp'); if(st) st.remove();
-  $('front').textContent = p.a;
+  $('front').textContent = type==='reverse' ? p.m : p.a;
+  $('front').classList.toggle('mean', type==='reverse');
   $('picHint').className = 'pichint'; $('picHint').innerHTML = '';
   $('lvTag').textContent = LV_TAG[p.lv]; $('tpTag').textContent = ANS_NAME[type];
   $('info').textContent = `${S.fromNote?'📒 복습 노트':WHO_NAME[S.who]} · ${S.qi+1} / ${S.list.length}`;
   $('progBar').style.width = (S.qi / S.list.length * 100) + '%';
-  say(p.a);
+  say(type==='reverse' ? '이런 뜻의 속담은? ' + p.m : p.a);
   setPhase(S.who==='race' ? 'buzz' : 'answer');
 }
 function makeChoices(p){
   const pool = P.filter(x=>x.key!==p.key && norm(x.b)!==norm(p.b));
   const near = shuffle(pool).sort((x,y)=>Math.abs(x.b.length-p.b.length)-Math.abs(y.b.length-p.b.length)).slice(0,12);
   return shuffle([p.b, ...shuffle(near).slice(0,3).map(x=>x.b)]);
+}
+function makeRevChoices(p){
+  const sim = SIMILAR[p.key] || [];
+  const pool = P.filter(x=>x.key!==p.key && !sim.includes(x.key));
+  const same = shuffle(pool.filter(x=>x.lv===p.lv)), other = shuffle(pool.filter(x=>x.lv!==p.lv));
+  const picks = [];
+  for(const x of same.concat(other)){ if(picks.length>=3) break; if(!picks.some(y=>(SIMILAR[y.key]||[]).includes(x.key))) picks.push(x); }
+  return shuffle([full(p), ...picks.map(full)]);
 }
 function makePieces(p){
   const words = p.b.split(' ');
@@ -355,7 +373,7 @@ function renderScores(){
 function renderSlot(){
   const c = S.cur;
   if(c.type==='pieces' && c.placed.length) $('slot').innerHTML = c.placed.map((id,k)=>`<span class="pc" data-k="${k}">${esc(c.pieces.find(x=>x.id===id).w)}</span>`).join('');
-  else if(c.revealed) $('slot').innerHTML = esc(c.p.b);
+  else if(c.revealed) $('slot').innerHTML = esc(c.answerText);
   else $('slot').innerHTML = `<span class="ph">？ ？ ？</span>`;
   $('slot').querySelectorAll('.pc').forEach(el=>el.onclick=()=>{ if(S.phase!=='answer') return; c.placed.splice(+el.dataset.k,1); sfx.click(); renderSlot(); renderArea(); });
 }
@@ -365,7 +383,7 @@ function setPhase(ph){
   S.phase = ph; renderScores(); renderSlot(); renderArea(); renderBuzzers();
   const c = S.cur;
   if(ph==='buzz') $('banner').innerHTML = c.locked.size ? `❌ 아쉬워요! 다른 사람 도전 ⚡` : `알 것 같으면 먼저 눌러요! ⚡`;
-  else if(ph==='answer') $('banner').innerHTML = S.who==='solo' ? (c.type==='speak'?'소리 내어 뒷부분을 말해 봐요 🗣️':'뒷부분을 이어 보세요 ✍️') : `${pname(c.answerer)} 대답해요!`;
+  else if(ph==='answer') $('banner').innerHTML = S.who==='solo' ? (c.type==='speak'?'소리 내어 뒷부분을 말해 봐요 🗣️':c.type==='reverse'?'이 뜻에 맞는 속담을 골라요 🔄':'뒷부분을 이어 보세요 ✍️') : `${pname(c.answerer)} 대답해요!`;
   if(ph==='answer' && c.type==='type'){ const inp = $('typeIn'); if(inp) setTimeout(()=>inp.focus(), 30); }
 }
 function renderBuzzers(){
@@ -384,8 +402,8 @@ function renderArea(){
   const c = S.cur, a = $('area'), active = S.phase==='answer';
   if(S.phase==='result') return;
   let html = '';
-  if(c.type==='choice'){
-    html = `<div class="choices">${c.choices.map((t,i)=>`<button class="ch ${active?'':'wait'} ${c.wrongChoices.has(t)?'wrong':''}" data-i="${i}" ${!active||c.wrongChoices.has(t)?'disabled':''}><span class="k">${i+1}</span>${esc(t)}</button>`).join('')}</div>`;
+  if(c.type==='choice' || c.type==='reverse'){
+    html = `<div class="choices ${c.type==='reverse'?'rev':''}">${c.choices.map((t,i)=>`<button class="ch ${active?'':'wait'} ${c.wrongChoices.has(t)?'wrong':''}" data-i="${i}" ${!active||c.wrongChoices.has(t)?'disabled':''}><span class="k">${i+1}</span>${esc(t)}</button>`).join('')}</div>`;
   } else if(c.type==='pieces'){
     const fresh = !c.pzShown || (S.who==='race' && c.pzShown!==c.answerer+1); c.pzShown = c.answerer+1;
     html = `<div class="pieces ${fresh?'fresh':''}">${c.pieces.map(x=>`<button class="pz ${c.placed.includes(x.id)?'used':''}" data-id="${x.id}" ${active?'':'disabled'}>${esc(x.w)}</button>`).join('')}</div>
@@ -406,7 +424,7 @@ function renderArea(){
   if(S.who!=='race' && active && c.type!=='speak') extra.push(`<button class="tbtn" id="passBtn">🤔 모르겠어요</button>`);
   if(extra.length) html += `<div class="tools">${extra.join('')}</div>`;
   a.innerHTML = html;
-  a.querySelectorAll('.ch').forEach(b=>b.onclick=()=>answer(c.choices[+b.dataset.i]===c.p.b, c.choices[+b.dataset.i]));
+  a.querySelectorAll('.ch').forEach(b=>b.onclick=()=>answer(c.choices[+b.dataset.i]===c.answerText, c.choices[+b.dataset.i]));
   a.querySelectorAll('.pz').forEach(b=>b.onclick=()=>{ if(!active || c.placed.includes(b.dataset.id)) return; c.placed.push(b.dataset.id); sfx.piece(); renderSlot(); renderArea();
     if(c.placed.length===c.p.b.split(' ').length) setTimeout(checkPieces, 250); });
   if($('pzClear')) $('pzClear').onclick = () => { c.placed = []; sfx.click(); renderSlot(); renderArea(); };
@@ -528,7 +546,7 @@ document.addEventListener('keydown', e=>{
   const d = /^(Digit|Numpad)([1-6])$/.exec(e.code), num = d ? +d[2] : 0;
   if(S.phase==='buzz' && num){ buzz(num-1); return; }
   if(e.code==='KeyH' && $('picBtn')){ $('picBtn').click(); return; }
-  if(S.phase==='answer' && num && S.cur.type==='choice'){ const b = $('area').querySelector(`.ch[data-i="${num-1}"]`); if(b && !b.disabled) b.click(); return; }
+  if(S.phase==='answer' && num && (S.cur.type==='choice' || S.cur.type==='reverse')){ const b = $('area').querySelector(`.ch[data-i="${num-1}"]`); if(b && !b.disabled) b.click(); return; }
   if(e.code==='Enter' || e.code==='NumpadEnter' || e.code==='Space'){
     e.preventDefault();
     if(S.phase==='result') return $('nextBtn').click();
@@ -538,7 +556,7 @@ document.addEventListener('keydown', e=>{
 });
 
 buildStart(); updIcons();
-window.__prov = { get S(){ return S; }, store, P, startGame, answer, buzz, norm, makeChoices, makePieces };
+window.__prov = { get S(){ return S; }, store, P, startGame, answer, buzz, norm, makeChoices, makePieces, makeRevChoices };
 })();
 </script>
 </body>
