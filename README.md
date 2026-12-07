@@ -40,6 +40,7 @@
 | 🔴 [네 알 잇기](https://lythean1004.github.io/binine-games/games/four-link/) | 보드 | 알을 떨어뜨려 4개를 먼저 잇는 대결, 컴퓨터 3단계·가족 대결·테마 4개·무르기와 힌트 |
 | 🎯 [빙고 게임](https://lythean1004.github.io/binine-games/games/bingo-game/) | 보드 | 숫자·낱말·배움·사회 주제 17개로 컴퓨터·가족 폰·사회자(자동 부르기·음성) 빙고 |
 | ⚖️ [밸런스 게임](https://lythean1004.github.io/binine-games/games/balance-game/) | 가족 | 둘 중 하나 고르고 이유 이야기하기, 몰래 고르기·마음 맞히기·손들기·혼자 4가지 방식, 12주제 192문제 |
+| 💬 [스몰토크 게임](https://lythean1004.github.io/binine-games/games/smalltalk-game/) | 가족 | 질문 카드를 뽑아 돌아가며 이야기하기, 카드·돌림판·꼬리 질문·주사위 말판 4가지 방식, 8주제 200문제, 대답 타이머 |
 
 ### 배움 프로그램
 
