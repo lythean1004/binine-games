@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-left"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>밸런스 게임</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  :root{ --a:#ff5d73; --b:#3d8bff; --ink:#2b2b3a; --panel:rgba(255,255,255,.94); --accent:#7a5cff; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{font-family:'Jua', system-ui, sans-serif; color:var(--ink); overflow:hidden; user-select:none;
+    background:linear-gradient(90deg, #ffd9df 0 50%, #d6e6ff 50% 100%); background-attachment:fixed;}
+  button{font-family:inherit; cursor:pointer; border:none; color:inherit;}
+  input{font-family:inherit;}
+  .screen{display:none; width:100%; height:100%; flex-direction:column; align-items:center; overflow-y:auto; padding:12px 16px 24px;}
+  .screen.on{display:flex;}
+  .card{background:var(--panel); border-radius:22px; padding:18px; width:min(600px,100%); box-shadow:0 8px 30px rgba(0,0,0,.14); margin:auto 0;}
+  h1{margin:0; text-align:center; font-size:clamp(34px,9vw,50px);}
+  h1 .l{color:var(--a);} h1 .r{color:var(--b);}
+  .scale{text-align:center; font-size:46px; margin-bottom:-6px; animation:tilt 2.4s ease-in-out infinite;}
+  @keyframes tilt{25%{transform:rotate(-8deg);} 75%{transform:rotate(8deg);}}
+  .sub{text-align:center; margin:6px 0 10px; color:#666;}
+  h2{font-size:18px; margin:14px 0 7px;}
+  .row{display:flex; gap:7px; flex-wrap:wrap;}
+  .opt{flex:1 1 120px; padding:10px 6px; border-radius:14px; background:#f1f1f6; font-size:16px; border:3px solid transparent;}
+  .opt small{display:block; font-size:12px; color:#777; margin-top:2px;}
+  .opt.sel{border-color:var(--accent); background:#fff;}
+  .chip{padding:7px 11px; border-radius:20px; background:#f1f1f6; font-size:15px; border:2px solid transparent;}
+  .chip.sel{border-color:var(--accent); background:#fff;}
+  .names{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:8px;}
+  .names label{display:flex; align-items:center; gap:4px; background:#f6f6fa; border-radius:10px; padding:3px 6px;}
+  .names input{width:100%; padding:6px 4px; border:none; background:transparent; font-size:16px; min-width:0;}
+  .big{display:block; width:100%; margin-top:14px; padding:14px; font-size:22px; border-radius:16px; background:var(--accent); color:#fff; box-shadow:0 4px 0 rgba(0,0,0,.18);}
+  .big:active{transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.18);}
+  .big.gray{background:#8a94a6;}
+  .small-note{font-size:13px; color:#888; text-align:center; margin-top:8px; line-height:1.5;}
+
+  .top{width:min(720px,100%); display:flex; align-items:center; gap:6px; flex:none;}
+  .ibtn{width:42px; height:42px; border-radius:12px; background:var(--panel); font-size:20px; box-shadow:0 2px 6px rgba(0,0,0,.12); flex:none;}
+  .ibtn.off{opacity:.45;}
+  .topinfo{flex:1; text-align:center; background:var(--panel); border-radius:14px; padding:8px 6px; font-size:16px; box-shadow:0 2px 6px rgba(0,0,0,.12); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .who{margin-top:12px; font-size:22px; background:var(--panel); padding:6px 18px; border-radius:20px; box-shadow:0 2px 8px rgba(0,0,0,.1); text-align:center;}
+  .who small{display:block; font-size:14px; color:#777;}
+
+  /* 질문 카드 */
+  .duel{width:min(720px,100%); display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; gap:8px; margin-top:14px;}
+  .side{position:relative; border-radius:24px; padding:18px 10px; min-height:clamp(170px,38vh,300px); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:#fff;
+    box-shadow:0 8px 0 rgba(0,0,0,.15), 0 10px 26px rgba(0,0,0,.15); transition:transform .15s, filter .2s, opacity .2s; word-break:keep-all;}
+  .side.A{background:linear-gradient(160deg,#ff7f90,#ff4d66);} .side.B{background:linear-gradient(160deg,#5ea2ff,#2f74ff);}
+  .side .em{font-size:clamp(52px,14vw,90px); line-height:1.1; filter:drop-shadow(0 3px 2px rgba(0,0,0,.2));}
+  .side .tx{font-size:clamp(19px,5vw,28px); margin-top:8px; line-height:1.25;}
+  .side .key{position:absolute; top:8px; left:12px; font-size:13px; opacity:.8;}
+  .side.pick{cursor:pointer;} .side.pick:hover{transform:translateY(-3px);}
+  .side.pick:active{transform:translateY(3px); box-shadow:0 3px 0 rgba(0,0,0,.15);}
+  .side.chosen{transform:scale(1.04); outline:5px solid #fff;}
+  .side.dim{filter:grayscale(.6); opacity:.55;}
+  .vs{align-self:center; font-size:26px; background:#fff; border-radius:50%; width:50px; height:50px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,.15); color:var(--accent);}
+  .faces{margin-top:10px; display:flex; flex-wrap:wrap; justify-content:center; gap:4px; min-height:34px;}
+  .faces span{background:rgba(255,255,255,.92); color:var(--ink); border-radius:14px; padding:3px 8px; font-size:15px; animation:popin .3s both;}
+  @keyframes popin{from{transform:scale(.3); opacity:0;}}
+  .pct{font-size:30px; margin-top:6px;}
+  .ratio{width:min(720px,100%); height:16px; border-radius:8px; overflow:hidden; display:flex; margin-top:12px; background:#eee; flex:none;}
+  .ratio i{display:block; height:100%; transition:width .6s;}
+  .ratio .ra{background:var(--a);} .ratio .rb{background:var(--b);}
+  .tools{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; justify-content:center;}
+  .tbtn{padding:10px 18px; border-radius:14px; background:var(--panel); font-size:17px; box-shadow:0 2px 6px rgba(0,0,0,.12);}
+  .tbtn.main{background:var(--accent); color:#fff;}
+  .msg{margin-top:10px; font-size:18px; text-align:center; min-height:24px; background:rgba(255,255,255,.75); padding:4px 14px; border-radius:16px;}
+  .last{font-size:15px; margin-top:8px; background:#fff6c9; padding:4px 12px; border-radius:12px;}
+  .counter{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px;}
+  .counter button{width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.95); color:var(--ink); font-size:24px; box-shadow:0 2px 6px rgba(0,0,0,.2);}
+  .counter b{font-size:34px; min-width:44px;}
+  .timer{font-size:20px;}
+
+  .pass{margin:auto 0; text-align:center;}
+  .pass .face{font-size:90px;}
+  .pass h3{font-size:30px; margin:6px 0;}
+  .pass p{color:#555; margin:4px 0 10px; line-height:1.5;}
+
+  .result{width:min(600px,100%);}
+  .result h3{font-size:30px; text-align:center; margin:6px 0;}
+  .rlist{display:flex; flex-direction:column; gap:6px; margin-top:10px;}
+  .rlist .it{display:flex; align-items:center; gap:8px; background:#f6f6fa; border-radius:12px; padding:7px 10px; font-size:15px;}
+  .rlist .it .q{flex:1; color:#555;}
+  .rlist .it .c{font-size:16px; white-space:nowrap;}
+  .tagA{color:var(--a);} .tagB{color:var(--b);}
+  .board{display:flex; flex-direction:column; gap:6px; margin-top:10px;}
+  .board .p{display:flex; align-items:center; gap:8px; font-size:20px; background:#f6f6fa; border-radius:12px; padding:8px 12px;}
+  .board .p b{margin-left:auto;}
+  .confetti{position:fixed; top:-20px; font-size:24px; z-index:30; pointer-events:none; animation:fallc linear forwards;}
+  @keyframes fallc{to{transform:translateY(110vh) rotate(540deg);}}
+  @media (max-width:520px){
+    .duel{grid-template-columns:1fr; gap:6px;}
+    .vs{width:40px; height:40px; font-size:20px; justify-self:center; margin:-14px 0; z-index:2;}
+    .side{min-height:clamp(120px,24vh,200px); padding:12px 8px;}
+    .side .em{font-size:52px;}
+    .names{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<section class="screen on" id="startScreen">
+  <div class="card">
+    <div class="scale">⚖️</div>
+    <h1><span class="l">밸런스</span> <span class="r">게임</span></h1>
+    <p class="sub">둘 중 하나만 고를 수 있다면? 고르고, 이유를 이야기해요!</p>
+
+    <h2>어떻게 놀까요?</h2>
+    <div class="row" id="modeRow">
+      <button class="opt" data-mode="secret">🙈 몰래 고르기<small>폰 돌려 고르고 한꺼번에 공개</small></button>
+      <button class="opt" data-mode="guess">🔮 마음 맞히기<small>주인공의 선택을 맞혀요</small></button>
+      <button class="opt" data-mode="hands">🗳️ 손들기 진행<small>화면은 질문, 가족은 손들기</small></button>
+      <button class="opt" data-mode="solo">👤 혼자 해 보기<small>나의 선택표 만들기</small></button>
+    </div>
+
+    <div id="playersBox">
+      <h2>몇 명이 하나요?</h2>
+      <div class="row" id="countRow"></div>
+      <div class="names" id="names"></div>
+    </div>
+
+    <h2>질문 주제 <small style="font-size:13px; color:#888">(여러 개 골라도 돼요)</small></h2>
+    <div class="row" id="topicRow"></div>
+
+    <h2>몇 문제 할까요?</h2>
+    <div class="row" id="numRow"></div>
+
+    <button class="big" id="startBtn">시작하기 ▶</button>
+    <div class="small-note">조작: 카드 누르기 · ← → 로 고르기 · Space 다음 · M 소리 · 🗣️ 질문 읽어 주기</div>
+  </div>
+</section>
+
+<section class="screen" id="passScreen">
+  <div class="card pass">
+    <div class="face" id="passFace">🦊</div>
+    <h3 id="passTitle">1번 차례</h3>
+    <p id="passText">다른 사람은 보지 마세요 🙈</p>
+    <button class="big" id="passBtn">준비됐어요 👀</button>
+    <button class="big gray" id="passHome" style="font-size:16px; padding:10px">처음 화면으로</button>
+  </div>
+</section>
+
+<section class="screen" id="qScreen">
+  <div class="top">
+    <button class="ibtn" id="homeBtn" title="처음으로">🏠</button>
+    <div class="topinfo" id="qInfo">1 / 10</div>
+    <button class="ibtn" id="speakBtn" title="읽어 주기">🗣️</button>
+    <button class="ibtn" id="muteBtn" title="소리 (M)">🔊</button>
+  </div>
+  <div class="who" id="qWho">🦊 1번이 골라요</div>
+  <div class="duel">
+    <div class="side A" id="sideA"><span class="key">← A</span><div class="em" id="emA"></div><div class="tx" id="txA"></div><div class="pct" id="pctA"></div><div class="counter" id="cntA"></div><div class="faces" id="facesA"></div></div>
+    <div class="vs">VS</div>
+    <div class="side B" id="sideB"><span class="key">B →</span><div class="em" id="emB"></div><div class="tx" id="txB"></div><div class="pct" id="pctB"></div><div class="counter" id="cntB"></div><div class="faces" id="facesB"></div></div>
+  </div>
+  <div class="ratio" id="ratio" style="visibility:hidden"><i class="ra" id="ra"></i><i class="rb" id="rb"></i></div>
+  <div class="msg" id="msg"></div>
+  <div class="tools" id="tools"></div>
+</section>
+
+<section class="screen" id="endScreen">
+  <div class="card result" id="endCard"></div>
+</section>
+
+<script src="questions.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TOPICS = window.BALANCE_TOPICS;
+const FACES = ['🦊','🐼','🐯','🐰','🐸','🐨'];
+const MODE_NAME = {secret:'🙈 몰래 고르기', guess:'🔮 마음 맞히기', hands:'🗳️ 손들기', solo:'👤 혼자 해 보기'};
+
+// ---------- 저장 ----------
+const KEY = 'balance-v1';
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+const store = Object.assign({mode:'secret', count:3, names:['1번','2번','3번','4번','5번','6번'], topics:TOPICS.map(t=>t.id), num:10, muted:false, speak:true, solo:{}}, load());
+store.topics = store.topics.filter(id=>TOPICS.some(t=>t.id===id)); if(!store.topics.length) store.topics = TOPICS.map(t=>t.id);
+
+// ---------- 소리·음성 ----------
+let actx = null;
+function ac(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(actx && actx.state==='suspended') actx.resume(); return actx; }
+function tone(f, d, type='sine', v=.13, w=0, slide=0){
+  if(store.muted) return; const a = ac(); if(!a) return;
+  const t = a.currentTime + w, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if(slide) o.frequency.exponentialRampToValueAtTime(slide, t+d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t+d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+d+.02);
+}
+const sfx = {
+  click(){ tone(700,.05,'square',.05); },
+  pickA(){ tone(523,.12,'triangle',.14); tone(784,.14,'triangle',.12,.07); },
+  pickB(){ tone(587,.12,'triangle',.14); tone(880,.14,'triangle',.12,.07); },
+  reveal(){ [392,523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.12,i*.08)); },
+  good(){ [659,880,1175].forEach((f,i)=>tone(f,.18,'triangle',.13,i*.09)); },
+  miss(){ tone(330,.2,'sine',.12,0,220); },
+  tick(){ tone(1000,.03,'square',.04); },
+  ding(){ tone(1318,.4,'sine',.15); },
+};
+let koVoice = null;
+function pickVoice(){ try{ const vs = speechSynthesis.getVoices(); koVoice = vs.find(v=>/^ko/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v=>/^ko/i.test(v.lang)) || null; }catch(e){} }
+try{ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }catch(e){}
+function speak(text){
+  if(!store.speak || !text) return;
+  try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang='ko-KR'; if(koVoice) u.voice = koVoice; u.rate=.95; speechSynthesis.speak(u); }catch(e){}
+}
+function sayQ(q){ speak(`${q.a[1]}, 아니면 ${q.b[1]}?`); }
+
+// ---------- 시작 화면 ----------
+function refreshStart(){
+  document.querySelectorAll('#modeRow .opt').forEach(b=>b.classList.toggle('sel', b.dataset.mode===store.mode));
+  const needPlayers = store.mode==='secret' || store.mode==='guess';
+  $('playersBox').style.display = needPlayers ? '' : 'none';
+  $('countRow').innerHTML = [2,3,4,5,6].map(n=>`<button class="chip${store.count===n?' sel':''}" data-n="${n}">${n}명</button>`).join('');
+  $('names').innerHTML = Array.from({length:store.count},(_,i)=>`<label>${FACES[i]}<input data-i="${i}" maxlength="6" value="${esc(store.names[i])}" aria-label="${i+1}번째 사람 이름"></label>`).join('');
+  const all = store.topics.length===TOPICS.length;
+  $('topicRow').innerHTML = `<button class="chip${all?' sel':''}" data-t="all">🎲 모두</button>` +
+    TOPICS.map(t=>`<button class="chip${!all && store.topics.includes(t.id)?' sel':''}" data-t="${t.id}">${t.icon} ${t.name}</button>`).join('');
+  $('numRow').innerHTML = [5,10,15,20].map(n=>`<button class="chip${store.num===n?' sel':''}" data-num="${n}">${n}문제</button>`).join('');
+}
+$('modeRow').onclick = e=>{ const b=e.target.closest('.opt'); if(!b) return; store.mode=b.dataset.mode; sfx.click(); save(); refreshStart(); };
+$('countRow').onclick = e=>{ const b=e.target.closest('.chip'); if(!b) return; store.count=+b.dataset.n; sfx.click(); save(); refreshStart(); };
+$('numRow').onclick = e=>{ const b=e.target.closest('.chip'); if(!b) return; store.num=+b.dataset.num; sfx.click(); save(); refreshStart(); };
+$('topicRow').onclick = e=>{
+  const b=e.target.closest('.chip'); if(!b) return; const t=b.dataset.t; sfx.click();
+  const all = store.topics.length===TOPICS.length;
+  if(t==='all') store.topics = TOPICS.map(x=>x.id);
+  else if(all) store.topics = [t];
+  else if(store.topics.includes(t)){ store.topics = store.topics.filter(x=>x!==t); if(!store.topics.length) store.topics = TOPICS.map(x=>x.id); }
+  else store.topics.push(t);
+  save(); refreshStart();
+};
+$('names').addEventListener('input', e=>{ const i=+e.target.dataset.i; store.names[i] = e.target.value.trim() || `${i+1}번`; save(); });
+$('startBtn').onclick = ()=>{ ac(); startGame(); };
+
+// ---------- 게임 ----------
+let G = null, talkT = null;
+function showScreen(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on', s.id===id)); }
+function makeQuestions(n){
+  const pool = [];
+  for(const t of TOPICS) if(store.topics.includes(t.id)) t.qs.forEach((q,i)=>pool.push({id:`${t.id}-${i}`, topic:t, a:[q[0],q[1]], b:[q[2],q[3]]}));
+  return shuffle(pool).slice(0, Math.min(n, pool.length));
+}
+function startGame(){
+  stopTalk();
+  const players = (store.mode==='secret'||store.mode==='guess') ? Array.from({length:store.count},(_,i)=>({name:store.names[i]||`${i+1}번`, face:FACES[i], score:0})) : [];
+  G = {mode:store.mode, qs:makeQuestions(store.num), qi:0, players, picks:[], cur:{}, step:0, hands:{A:0,B:0}, results:[]};
+  beginQuestion();
+}
+function Q(){ return G.qs[G.qi]; }
+function star(){ return G.mode==='guess' ? G.players[G.qi % G.players.length] : null; }
+
+function renderQ({who, sub='', pickable=false, showCounter=false}){
+  const q = Q();
+  $('qInfo').textContent = `${MODE_NAME[G.mode]} · ${G.qi+1} / ${G.qs.length} · ${q.topic.icon} ${q.topic.name}`;
+  $('qWho').innerHTML = who + (sub ? `<small>${sub}</small>` : '');
+  for(const s of ['A','B']){
+    const it = s==='A' ? q.a : q.b, el = $('side'+s);
+    $('em'+s).textContent = it[0]; $('tx'+s).textContent = it[1];
+    $('pct'+s).textContent = ''; $('faces'+s).innerHTML = '';
+    el.className = `side ${s}${pickable?' pick':''}`;
+    $('cnt'+s).innerHTML = showCounter ? `<button data-c="${s}" data-d="-1" aria-label="${s} 빼기">－</button><b id="n${s}">${G.hands[s]}</b><button data-c="${s}" data-d="1" aria-label="${s} 더하기">＋</button>` : '';
+  }
+  $('ratio').style.visibility = 'hidden';
+  $('msg').textContent = ''; $('tools').innerHTML = '';
+  speakBtns();
+  showScreen('qScreen');
+}
+function beginQuestion(){
+  stopTalk();
+  if(G.qi >= G.qs.length){ endGame(); return; }
+  G.picks = []; G.step = 0; G.hands = {A:0,B:0};
+  if(G.mode==='solo'){
+    const last = store.solo[Q().id];
+    renderQ({who:'👤 나라면?', sub:'둘 중 하나를 골라요', pickable:true});
+    if(last) $('msg').innerHTML = '';
+    sayQ(Q()); return;
+  }
+  if(G.mode==='hands'){
+    renderQ({who:'🗳️ 손을 들어요!', sub:'A가 좋은 사람 손! B가 좋은 사람 손! 숫자를 세어 눌러요', showCounter:true});
+    $('tools').innerHTML = `<button class="tbtn main" id="tReveal">📊 결과 보기</button>`;
+    $('tReveal').onclick = revealHands;
+    sayQ(Q()); return;
+  }
+  showPass();
+}
+// 몰래 고르기·마음 맞히기: 사람마다 차례
+function order(){
+  if(G.mode==='secret') return G.players.map((p,i)=>i);
+  const s = G.qi % G.players.length;
+  return [s, ...G.players.map((p,i)=>i).filter(i=>i!==s)];
+}
+function showPass(){
+  const idx = order()[G.step], p = G.players[idx];
+  $('passFace').textContent = p.face;
+  $('passTitle').textContent = `${p.name} 차례`;
+  let t = `${G.qi+1}번째 질문 · 다른 사람은 보지 마세요 🙈`;
+  if(G.mode==='guess') t = G.step===0 ? `이번 주인공은 ${p.face} ${esc(p.name)}! 몰래 골라요 🙈` : `주인공 ${star().face} ${esc(star().name)}은(는) 무엇을 골랐을까? 맞혀 봐요 🔮`;
+  $('passText').innerHTML = t;
+  $('passBtn').onclick = ()=>{ sfx.click(); showPick(); };
+  showScreen('passScreen');
+}
+function showPick(){
+  const idx = order()[G.step], p = G.players[idx];
+  if(G.mode==='guess' && G.step>0) renderQ({who:`${p.face} ${esc(p.name)}의 예상`, sub:`${star().face} ${esc(star().name)}은(는) 어느 쪽을 골랐을까?`, pickable:true});
+  else renderQ({who:`${p.face} ${esc(p.name)}이(가) 골라요`, sub: G.mode==='guess' ? '이번 질문의 주인공이에요' : '다른 사람은 보지 마세요', pickable:true});
+  if(G.step===0) sayQ(Q());
+}
+function choose(side){
+  if(!$('sideA').classList.contains('pick')) return;
+  ac(); side==='A' ? sfx.pickA() : sfx.pickB();
+  $('side'+side).classList.add('chosen'); $('side'+(side==='A'?'B':'A')).classList.add('dim');
+  document.querySelectorAll('.side').forEach(s=>s.classList.remove('pick'));
+  if(G.mode==='solo'){ soloPicked(side); return; }
+  const idx = order()[G.step];
+  G.picks[idx] = side; G.step++;
+  setTimeout(()=>{
+    if(G.step < G.players.length) showPass();
+    else G.mode==='secret' ? revealSecret() : revealGuess();
+  }, 450);
+}
+$('sideA').addEventListener('click', e=>{ if(e.target.closest('button')) return; choose('A'); });
+$('sideB').addEventListener('click', e=>{ if(e.target.closest('button')) return; choose('B'); });
+$('qScreen').addEventListener('click', e=>{
+  const b = e.target.closest('[data-c]'); if(!b) return;
+  const s = b.dataset.c; G.hands[s] = Math.max(0, G.hands[s] + +b.dataset.d); $('n'+s).textContent = G.hands[s]; sfx.tick();
+});
+
+function showRatio(a, b){
+  const tot = a + b; const pa = tot ? Math.round(a/tot*100) : 50;
+  $('ratio').style.visibility = 'visible'; $('ra').style.width = pa+'%'; $('rb').style.width = (100-pa)+'%';
+  $('pctA').textContent = tot ? pa+'%' : ''; $('pctB').textContent = tot ? (100-pa)+'%' : '';
+}
+function facesHTML(list){ return list.map((p,k)=>`<span style="animation-delay:${k*.12}s">${p.face} ${esc(p.name)}</span>`).join(''); }
+function nextTools(extra=''){
+  const last = G.qi+1 >= G.qs.length;
+  $('tools').innerHTML = extra + `<button class="tbtn main" id="tNext">${last ? '🏁 결과 보기' : '다음 질문 ▶'}</button>`;
+  $('tNext').onclick = ()=>{ sfx.click(); G.qi++; beginQuestion(); };
+  const tk = $('tTalk'); if(tk) tk.onclick = startTalk;
+}
+function revealSecret(){
+  renderQ({who:'🎉 공개!', sub:'왜 그걸 골랐는지 한 명씩 이야기해요'});
+  const A = G.players.filter((p,i)=>G.picks[i]==='A'), B = G.players.filter((p,i)=>G.picks[i]==='B');
+  $('facesA').innerHTML = facesHTML(A); $('facesB').innerHTML = facesHTML(B);
+  showRatio(A.length, B.length); sfx.reveal();
+  $('msg').textContent = !A.length || !B.length ? '와! 모두 같은 걸 골랐어요 🤝' : A.length===B.length ? '딱 반반! 팽팽해요 ⚖️' : `${A.length>B.length?'A':'B'}가 조금 더 많아요`;
+  G.results.push({q:Q(), picks:G.picks.slice()});
+  nextTools(`<button class="tbtn" id="tTalk">⏱ 이유 이야기 30초</button>`);
+}
+function revealGuess(){
+  const s = G.qi % G.players.length, st = G.players[s], ans = G.picks[s];
+  renderQ({who:`${st.face} ${esc(st.name)}의 선택은…`, sub:''});
+  $('side'+ans).classList.add('chosen'); $('side'+(ans==='A'?'B':'A')).classList.add('dim');
+  const guessers = G.players.filter((p,i)=>i!==s);
+  const right = guessers.filter(p=>G.picks[G.players.indexOf(p)]===ans);
+  right.forEach(p=>p.score++);
+  const allRight = right.length===guessers.length;
+  if(allRight) st.score++;
+  $('faces'+ans).innerHTML = `<span>⭐ ${st.face} ${esc(st.name)}</span>` + facesHTML(right);
+  const wrongSide = ans==='A'?'B':'A';
+  $('faces'+wrongSide).innerHTML = facesHTML(guessers.filter(p=>!right.includes(p)));
+  allRight ? sfx.good() : right.length ? sfx.reveal() : sfx.miss();
+  $('msg').textContent = allRight ? `💞 모두 맞혔어요! 마음이 통했어요 (주인공도 +1)` : right.length ? `맞힌 사람 +1점: ${right.map(p=>p.name).join(', ')}` : '아무도 못 맞혔어요! 반전의 주인공 😮';
+  G.results.push({q:Q(), picks:G.picks.slice(), star:s});
+  nextTools(`<button class="tbtn" id="tTalk">⏱ 이유 이야기 30초</button>`);
+}
+function revealHands(){
+  sfx.reveal(); showRatio(G.hands.A, G.hands.B);
+  document.querySelectorAll('.counter').forEach(c=>c.style.visibility='hidden');
+  const {A, B} = G.hands;
+  $('msg').textContent = A+B===0 ? '아무도 손을 안 들었어요? 다시 세어도 돼요' : A===B ? '딱 반반! ⚖️' : `${A>B?'A':'B'} 쪽이 ${Math.abs(A-B)}명 더 많아요!`;
+  G.results.push({q:Q(), hands:{A, B}});
+  nextTools(`<button class="tbtn" id="tTalk">⏱ 이유 이야기 30초</button>`);
+}
+function soloPicked(side){
+  const q = Q(), last = store.solo[q.id];
+  store.solo[q.id] = side; save();
+  G.results.push({q, pick:side, last});
+  $('msg').innerHTML = last ? (last===side ? `지난번에도 <b>${side}</b>를 골랐어요! 한결같아요 👍` : `지난번엔 <b>${last}</b>였는데 이번엔 <b>${side}</b>! 마음이 바뀌었어요 🔄`) : '처음 고른 질문이에요 ✨';
+  nextTools();
+}
+
+// 이유 이야기 타이머
+function stopTalk(){ clearInterval(talkT); talkT = null; }
+function startTalk(){
+  stopTalk(); let left = 30; const b = $('tTalk'); if(!b) return;
+  b.innerHTML = `<span class="timer">⏱ ${left}초</span>`; sfx.click();
+  talkT = setInterval(()=>{ left--; if(!$('tTalk')){ stopTalk(); return; }
+    if(left<=0){ stopTalk(); b.textContent = '⏰ 시간 끝!'; sfx.ding(); return; }
+    b.innerHTML = `<span class="timer">⏱ ${left}초</span>`; if(left<=5) sfx.tick(); }, 1000);
+}
+
+// ---------- 끝 ----------
+function endGame(){
+  stopTalk();
+  let html = '';
+  const qline = r => `${r.q.topic.icon} ${esc(r.q.a[1])} <span style="color:#aaa">vs</span> ${esc(r.q.b[1])}`;
+  if(G.mode==='secret'){
+    // 둘씩 짝지어 같은 선택 수
+    const P = G.players, pairs = [];
+    for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){
+      const same = G.results.filter(r=>r.picks[i]===r.picks[j]).length; pairs.push({i,j,same});
+    }
+    pairs.sort((x,y)=>y.same-x.same);
+    const best = pairs[0], n = G.results.length;
+    html = `<h3>🙈 우리 가족 취향 결과</h3>
+      <p class="small-note" style="font-size:16px">제일 잘 맞는 짝은 <b>${P[best.i].face} ${esc(P[best.i].name)}</b> & <b>${P[best.j].face} ${esc(P[best.j].name)}</b> (${best.same}/${n}개 같아요) 💞</p>
+      <div class="board">${pairs.slice(0,6).map(p=>`<div class="p">${P[p.i].face}${P[p.j].face} ${esc(P[p.i].name)} & ${esc(P[p.j].name)} <b>${Math.round(p.same/n*100)}%</b></div>`).join('')}</div>
+      <div class="rlist">${G.results.map(r=>`<div class="it"><span class="q">${qline(r)}</span><span class="c"><span class="tagA">A ${r.picks.filter(x=>x==='A').length}</span> : <span class="tagB">B ${r.picks.filter(x=>x==='B').length}</span></span></div>`).join('')}</div>`;
+    confetti();
+  } else if(G.mode==='guess'){
+    const P = G.players.slice().sort((a,b)=>b.score-a.score), top = P[0].score;
+    html = `<h3>🔮 마음 맞히기 결과</h3>
+      <p class="small-note" style="font-size:16px">${P.filter(p=>p.score===top).map(p=>`${p.face} ${esc(p.name)}`).join(', ')}이(가) 가족 마음을 제일 잘 알아요! 🏆</p>
+      <div class="board">${P.map((p,k)=>`<div class="p">${['🥇','🥈','🥉'][k]||'🎈'} ${p.face} ${esc(p.name)} <b>${p.score}점</b></div>`).join('')}</div>`;
+    confetti();
+  } else if(G.mode==='hands'){
+    html = `<h3>🗳️ 손들기 결과</h3>
+      <div class="rlist">${G.results.map(r=>`<div class="it"><span class="q">${qline(r)}</span><span class="c"><span class="tagA">A ${r.hands.A}</span> : <span class="tagB">B ${r.hands.B}</span></span></div>`).join('')}</div>`;
+  } else {
+    const changed = G.results.filter(r=>r.last && r.last!==r.pick).length, kept = G.results.filter(r=>r.last && r.last===r.pick).length;
+    html = `<h3>👤 나의 선택표</h3>
+      <p class="small-note" style="font-size:15px">${kept+changed ? `지난번과 같은 선택 ${kept}개 · 바뀐 선택 ${changed}개` : '처음 만든 선택표예요! 다음에 또 하면 바뀐 걸 알려 줄게요'}<br>가족에게 보여 주고 "나는 왜 이걸 골랐을까?" 이야기해 봐요</p>
+      <div class="rlist">${G.results.map(r=>{ const it = r.pick==='A'?r.q.a:r.q.b; return `<div class="it"><span class="q">${qline(r)}</span><span class="c ${r.pick==='A'?'tagA':'tagB'}">${it[0]} ${esc(it[1])}${r.last && r.last!==r.pick?' 🔄':''}</span></div>`; }).join('')}</div>`;
+  }
+  html += `<button class="big" id="againBtn">한 판 더 ▶</button><button class="big gray" id="endHome">처음 화면으로</button>`;
+  $('endCard').innerHTML = html;
+  $('againBtn').onclick = ()=>{ sfx.click(); startGame(); };
+  $('endHome').onclick = goHome;
+  sfx.reveal(); showScreen('endScreen');
+}
+function confetti(){
+  const em = ['🎉','⭐','🎊','✨','💖'];
+  for(let i=0;i<26;i++){ const s=document.createElement('div'); s.className='confetti'; s.textContent=em[rnd(em.length)];
+    s.style.left=rnd(100)+'vw'; s.style.animationDuration=(1.6+Math.random()*1.6)+'s'; s.style.animationDelay=Math.random()*.6+'s';
+    document.body.appendChild(s); setTimeout(()=>s.remove(), 4000); }
+}
+
+// ---------- 버튼·키 ----------
+function speakBtns(){ $('speakBtn').classList.toggle('off', !store.speak); $('muteBtn').textContent = store.muted?'🔇':'🔊'; }
+$('speakBtn').onclick = ()=>{ store.speak=!store.speak; save(); speakBtns(); if(store.speak && G && G.qi<G.qs.length) sayQ(Q()); else try{ speechSynthesis.cancel(); }catch(e){} };
+$('muteBtn').onclick = ()=>{ store.muted=!store.muted; save(); speakBtns(); };
+function goHome(){ stopTalk(); try{ speechSynthesis.cancel(); }catch(e){} showScreen('startScreen'); refreshStart(); }
+$('homeBtn').onclick = goHome; $('passHome').onclick = goHome;
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName==='INPUT') return;
+  const k = e.code, on = id=>$(id).classList.contains('on');
+  if(k==='KeyM'){ $('muteBtn').click(); return; }
+  if(on('startScreen')){ if(k==='Enter'){ e.preventDefault(); ac(); startGame(); } return; }
+  if(on('passScreen')){ if(k==='Space'||k==='Enter'){ e.preventDefault(); $('passBtn').click(); } return; }
+  if(on('endScreen')){ if(k==='Enter'){ e.preventDefault(); $('againBtn').click(); } return; }
+  if(on('qScreen')){
+    if(k==='Escape'){ goHome(); return; }
+    if(k==='ArrowLeft'||k==='Digit1'||k==='KeyA'){ choose('A'); return; }
+    if(k==='ArrowRight'||k==='Digit2'||k==='KeyB'){ choose('B'); return; }
+    if(k==='Space'||k==='Enter'){ e.preventDefault(); const r = $('tReveal'), n = $('tNext'); if(r && r.isConnected) r.click(); else if(n) n.click(); }
+  }
+});
+window.__balance = { TOPICS };
+refreshStart();
+})();
+</script>
+</body>
+</html>

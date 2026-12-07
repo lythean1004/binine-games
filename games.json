@@ -283,6 +283,17 @@
       "files": ["index.html"]
     },
     {
+      "slug": "balance-game",
+      "title": "밸런스 게임",
+      "emoji": "⚖️",
+      "color": "#7c5cff",
+      "category": "game",
+      "genre": "가족",
+      "summary": "둘 중 하나를 골라야 하는 질문에 가족이 각자 고르고 이유를 이야기해요. 몰래 고르기·마음 맞히기·손들기·혼자 해 보기, 12주제 192문제.",
+      "source": "../밸런스 게임",
+      "files": ["index.html", "questions.js"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",
