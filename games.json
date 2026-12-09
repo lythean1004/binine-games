@@ -338,6 +338,21 @@
       "files": [{ "from": "세종대왕의_빨간펜.html", "to": "index.html" }]
     },
     {
+      "slug": "nara-basket",
+      "title": "나라의 장바구니",
+      "emoji": "🧺",
+      "color": "#2563eb",
+      "category": "learn",
+      "genre": "배움",
+      "summary": "꼬마 조달관이 되어 AI 비서 나래와 함께 마을 1년 예산으로 주민들의 부탁을 해결해요. 2026 조달청 AI 게임 공모전 출품작.",
+      "source": "../../spark project/gongmojeon/조달청 게임개발/dist",
+      "files": ["index.html"],
+      "replace": {
+        "박도현(아빠) · 박규빈(아들)": "빈이네 (아빠 · 아들)",
+        "박도현 · 박규빈 · Claude": "빈이네 · Claude"
+      }
+    },
+    {
       "slug": "newcar-news",
       "title": "신차 출시 소식",
       "emoji": "🚗",
