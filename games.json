@@ -316,6 +316,17 @@
       "files": ["index.html", "proverbs.js"]
     },
     {
+      "slug": "shoot3d-duel",
+      "title": "3D 슈팅 대결",
+      "emoji": "🎯",
+      "color": "#0f766e",
+      "category": "game",
+      "genre": "슈팅",
+      "summary": "블록 놀이터·옥상 도시·숲·우주 기지에서 컴퓨터와 1:1로 겨뤄요. 머리를 맞히면 체력이 절반! 마네킹 저격 연습도 있어요.",
+      "source": "../3D 슈팅 대결",
+      "files": ["index.html"]
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",

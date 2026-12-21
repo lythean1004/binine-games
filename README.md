@@ -42,6 +42,7 @@
 | ⚖️ [밸런스 게임](https://lythean1004.github.io/binine-games/games/balance-game/) | 가족 | 둘 중 하나 고르고 이유 이야기하기, 몰래 고르기·마음 맞히기·손들기·혼자 4가지 방식, 12주제 192문제 |
 | 💬 [스몰토크 게임](https://lythean1004.github.io/binine-games/games/smalltalk-game/) | 가족 | 질문 카드를 뽑아 돌아가며 이야기하기, 카드·돌림판·꼬리 질문·주사위 말판 4가지 방식, 8주제 200문제, 대답 타이머 |
 | 📜 [속담 이어 말하기](https://lythean1004.github.io/binine-games/games/proverb-relay/) | 낱말 | 속담 앞부분을 보고 뒷부분 잇기, 보기·조각·쓰기·말하기·거꾸로 × 혼자·빨리·차례, 속담 120개·그림 힌트·복습 노트 |
+| 🎯 [3D 슈팅 대결](https://lythean1004.github.io/binine-games/games/shoot3d-duel/) | 슈팅 | W·A·S·D로 걷고 F로 저격, 블록·옥상·숲·우주 맵 4개에서 컴퓨터와 1:1 5판 3선승, 난이도 3단계·마네킹 저격 연습 |
 
 ### 배움 프로그램
 
