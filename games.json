@@ -378,6 +378,21 @@
       }
     },
     {
+      "slug": "woorinara",
+      "title": "우리나라 만들기",
+      "emoji": "🏛️",
+      "color": "#2f7d4f",
+      "category": "learn",
+      "genre": "배움",
+      "summary": "「꺼진 불을 켜라!」에서 이어진 나라살림 보드게임이에요. 주사위로 판을 돌며 3년 동안 나라 금고로 사업을 짓고, 갑자기 오는 나라 뉴스에 대비하고, 국정 약속을 지켜 별을 모아요. 아이 모드(컴퓨터 장관과 둘이)와 가족 모드(2~4명). 2026 대국민 재정교육 아이디어 공모전 출품작.",
+      "source": "../../spark project/gongmojeon/대국민 재정교육 아이디어 공모전/10_성인_박도현/boardgame/game/dist/web",
+      "files": ["index.html", "assets"],
+      "home": "bottom-right",
+      "replace": {
+        "빈이네(20_아이_박규빈/game)와 같은 무료 음원을 다시 씀(2026-11-08 사용자 동의)": "빈이네 「꺼진 불을 켜라!」와 같은 무료 음원"
+      }
+    },
+    {
       "slug": "newcar-news",
       "title": "신차 출시 소식",
       "emoji": "🚗",

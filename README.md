@@ -52,6 +52,7 @@
 | 🖍️ [세종대왕의 빨간펜](https://lythean1004.github.io/binine-games/games/red-pen/) | 맞춤법 문제와 받아쓰기를 세종대왕이 빨간펜으로 채점해 줘요 |
 | 🧺 [나라의 장바구니](https://lythean1004.github.io/binine-games/games/nara-basket/) | 꼬마 조달관이 AI 비서 나래와 마을 1년 예산으로 주민 부탁을 해결하는 조달 교육 게임 (2026 조달청 AI 게임 공모전 출품작) |
 | 💡 [꺼진 불을 켜라!](https://lythean1004.github.io/binine-games/games/light-on-village/) | 꼬마 예산 지킴이가 빈이네 마을의 꺼진 불을 예산으로 다시 켜고 재난을 막으며 나라살림을 배우는 RPG (2026 대국민 재정교육 아이디어 공모전 출품작) |
+| 🏛️ [우리나라 만들기](https://lythean1004.github.io/binine-games/games/woorinara/) | 「꺼진 불을 켜라!」에서 이어진 나라살림 보드게임. 주사위로 판을 돌며 3년 동안 나라 금고로 사업을 짓고 뉴스에 대비해요. 아이·가족 모드 (2026 대국민 재정교육 아이디어 공모전 출품작) |
 
 ### 기타 작품
 

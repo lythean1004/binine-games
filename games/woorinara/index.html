@@ -1,0 +1,1772 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-right"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리나라 만들기</title>
+<meta name="description" content="정해진 나라 돈으로 3년 동안 나라를 꾸려 보는 재정교육 보드게임(한 바퀴 편)">
+<style>
+/* 우리나라 만들기 — 밝은 보드게임 화면 (태블릿 가로 기준, 휴대폰도 됨) */
+:root {
+  --bg: #fdf6e8; --paper: #fffdf7; --ink: #3a2f28; --muted: #8a7a6c; --line: #ead9bf;
+  --accent: #e9733f; --accent2: #2f9e8f; --gold: #f2b632; --bad: #d9534f; --good: #3aa55c;
+  --sea: #cfeaf6; --mtn: #e3ecd6; --city: #ece6f5; --field: #fbefc8; --isle: #d8f0ee; --forest: #d9efd2;
+  --r: 16px; --shadow: 0 4px 0 rgba(90, 60, 30, .12), 0 8px 24px rgba(90, 60, 30, .10);
+  --fs: 16px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: var(--fs)/1.5 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+body.big { --fs: 19px; }
+body.calm *, body.calm *::before { transition: none !important; animation: none !important; }
+#app { min-height: 100%; }
+h1, h2, h3 { margin: .2em 0 .4em; line-height: 1.25; }
+small { color: var(--muted); }
+.btn { font: inherit; border: 2px solid var(--line); background: #fff; color: var(--ink); border-radius: 12px; padding: .55em 1em; cursor: pointer; box-shadow: 0 3px 0 var(--line); transition: transform .08s; min-height: 44px; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: #c95a2a; color: #fff; box-shadow: 0 3px 0 #c95a2a; font-weight: 700; }
+.btn.on { background: #fff1d6; border-color: var(--gold); }
+.btn.tiny { padding: .25em .6em; min-height: 34px; font-size: .85em; }
+.btn.link { border: 0; box-shadow: none; background: none; text-decoration: underline; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.hint { color: var(--muted); font-size: .92em; }
+.who { font-weight: 700; color: var(--pc); }
+.emo { display: inline-block; }
+
+/* 처음 화면 */
+.scr-title { display: grid; place-items: center; padding: 16px; }
+.title-wrap { position: relative; width: min(1100px, 100%); }
+.cover { width: 100%; border-radius: 24px; box-shadow: var(--shadow); display: block; }
+.title-box { background: rgba(255, 253, 247, .94); border-radius: 22px; padding: 18px 22px; box-shadow: var(--shadow); text-align: center; margin: -70px auto 0; position: relative; width: min(760px, 94%); }
+.title-box h1 { font-size: 2.3em; color: var(--accent); letter-spacing: -.02em; margin: 0; }
+.sub { margin: 0 0 12px; color: var(--muted); }
+.mode-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn.mode { display: grid; gap: 2px; width: 260px; padding: 14px; text-align: center; }
+.btn.mode span { font-size: 2.2em; }
+.btn.mode b { font-size: 1.2em; }
+.btn.mode.kid { border-color: #9fd3a8; box-shadow: 0 3px 0 #9fd3a8; }
+.btn.mode.family { border-color: #f3c08d; box-shadow: 0 3px 0 #f3c08d; }
+.set-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+
+/* 준비 */
+.scr-setup { display: grid; place-items: center; padding: 16px; }
+.setup { background: var(--paper); border-radius: 22px; padding: 22px; width: min(860px, 100%); box-shadow: var(--shadow); }
+.field { margin: 14px 0; }
+.field > label { display: block; font-weight: 700; margin-bottom: 6px; }
+.seg { display: flex; gap: 8px; }
+.names { display: flex; flex-wrap: wrap; gap: 8px; }
+.name-in { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--pc); border-radius: 12px; padding: 4px 8px; background: #fff; font-size: 1.2em; }
+.name-in input { font: inherit; font-size: .85em; border: 0; width: 6.5em; outline: none; background: transparent; }
+.name-in.cpu { font-size: 1em; }
+.promises { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.pcard { font: inherit; display: grid; gap: 4px; text-align: center; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: #fff; cursor: pointer; }
+.pcard span { font-size: 2em; }
+.pcard.on { border-color: var(--accent2); background: #e9f7f4; box-shadow: 0 0 0 3px #bfe6df; }
+
+/* 게임 화면 */
+.game { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; padding: 10px; height: 100vh; height: 100dvh; }
+.board-wrap { display: grid; place-items: center; min-height: 0; }
+.board { --N: 7; position: relative; display: grid; grid-template-columns: repeat(var(--N), 1fr); grid-template-rows: repeat(var(--N), 1fr);
+  width: min(calc(100dvh - 20px), 100%); aspect-ratio: 1; background: #f4e3c3; border-radius: 18px; padding: 0; box-shadow: var(--shadow); overflow: hidden; }
+.tile { position: relative; border: 1px solid #e3cfa9; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; padding: 2px; container-type: inline-size; }
+.tile .t-name { font-size: clamp(10px, 13cqi, 15px); line-height: 1.15; }
+.tile small { font-size: clamp(8px, 10cqi, 12px); }
+.tile .t-emo { font-size: clamp(16px, 30cqi, 40px); line-height: 1.1; }
+.tile.sp { background: #fff8ea; }
+.tile.corner { background: #ffe9c7; }
+.tile.corner .t-emo { font-size: clamp(22px, 36cqi, 56px); }
+.tile.news { background: #fdecea; } .tile.piggy { background: #fde8f0; } .tile.check { background: #eaf2fd; }
+.tile.start { background: #ffe0b5; } .tile.cave { background: #efe3f5; } .tile.assembly { background: #e3f0ff; } .tile.mailbox { background: #ffe8e1; }
+.tile .t-hood { position: absolute; top: 0; left: 0; right: 0; font-size: clamp(7px, 9cqi, 11px); padding: 1px 2px; white-space: nowrap; overflow: hidden; }
+.hood-sea .t-hood { background: var(--sea); } .hood-mtn .t-hood { background: var(--mtn); } .hood-city .t-hood { background: var(--city); }
+.hood-field .t-hood { background: var(--field); } .hood-isle .t-hood { background: var(--isle); } .hood-forest .t-hood { background: var(--forest); }
+.tile .t-pic { flex: 1; display: grid; place-items: center; width: 100%; min-height: 0; margin-top: 12%; }
+.tile .t-pic img.bld { max-width: 92%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+.tile .t-pic .emo { font-size: clamp(18px, 34cqi, 44px); }
+.tile .ghost { opacity: .35; filter: grayscale(.6); }
+.tile .t-foot { font-size: clamp(8px, 10cqi, 12px); }
+.tile.owned { box-shadow: inset 0 0 0 3px var(--own); }
+.tile.owned .t-foot { color: var(--own); font-weight: 700; }
+.tile.promise:not(.owned) { background: #f6fff2; }
+.tile .pm { font-size: .9em; }
+.tile.flash { animation: flash 1s ease 2; }
+@keyframes flash { 50% { background: #fff3a8; } }
+
+.center { position: relative; display: grid; place-items: center; padding: 6px; overflow: hidden; }
+.center-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.hud { position: relative; background: rgba(255, 253, 247, .9); border-radius: 18px; padding: 10px 12px; box-shadow: var(--shadow); width: min(92%, 440px); display: grid; gap: 8px; text-align: center; }
+.hud-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.chip { background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 2px 10px; display: inline-flex; align-items: center; gap: 4px; font-size: .9em; }
+.chip.big { font-size: 1.05em; border-color: var(--gold); background: #fff8e1; }
+.chip.goblin img { width: 22px; height: 22px; object-fit: contain; }
+.chip.goblin.on { border-color: #b88ad6; background: #f5ecfb; }
+.hud-note { font-size: .82em; color: var(--muted); }
+.dice-zone { display: grid; gap: 6px; justify-items: center; }
+.die { font-size: 2.6em; line-height: 1; min-height: 1.1em; }
+.roll { font-size: 1.1em; padding: .6em 1.4em; }
+.turn-name { font-size: .95em; }
+
+.pawns { position: absolute; inset: 0; pointer-events: none; }
+.pawn { position: absolute; left: 0; top: 0; width: 5.6%; aspect-ratio: 1; margin: -2.8% 0 0 -2.8%; border-radius: 50%; background: #fff; border: 3px solid var(--pc); display: grid; place-items: center; font-size: clamp(14px, 2.4vmin, 30px); box-shadow: 0 3px 6px rgba(0,0,0,.25); transition: transform .2s ease; z-index: 2; }
+.pawn img { width: 90%; height: 90%; object-fit: contain; }
+.pawn.cur { z-index: 3; box-shadow: 0 0 0 4px rgba(255, 255, 255, .9), 0 0 0 7px var(--pc); animation: bob 1s ease-in-out infinite; }
+@keyframes bob { 50% { margin-top: calc(-2.8% - 4px); } }
+
+.side { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.players { display: grid; gap: 6px; }
+.pl { display: grid; grid-template-columns: 40px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; background: var(--paper); border-radius: 14px; padding: 6px 10px; border: 2px solid transparent; box-shadow: var(--shadow); }
+.pl.cur { border-color: var(--pc); }
+.pl-pawn { grid-row: 1 / 3; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--pc); display: grid; place-items: center; background: #fff; overflow: hidden; font-size: 1.3em; }
+.pl-pawn img { width: 100%; height: 100%; object-fit: contain; }
+.pl-stars { font-weight: 800; color: #b07d00; }
+.pl small { grid-column: 2 / 4; }
+.log { flex: 1; min-height: 0; overflow: auto; background: var(--paper); border-radius: 14px; padding: 8px 10px; box-shadow: var(--shadow); font-size: .86em; }
+.log .lg { margin: 0 0 4px; }
+.lg.bad { color: var(--bad); } .lg.good, .lg.star { color: var(--good); } .lg.year { font-weight: 700; } .lg.debt { color: #8a4fb0; }
+.set-row.small { justify-content: flex-start; }
+
+/* 창 */
+#ov[hidden] { display: none; }
+.ov-bg { position: fixed; inset: 0; background: rgba(60, 40, 20, .35); display: grid; place-items: center; padding: 16px; z-index: 50; animation: fade .15s; }
+@keyframes fade { from { opacity: 0; } }
+.card { background: var(--paper); border-radius: 22px; padding: 18px 22px; width: min(560px, 100%); max-height: 92vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.25); text-align: center; animation: pop .2s ease; }
+@keyframes pop { from { transform: scale(.92); } }
+.card.news.bad { border-top: 8px solid var(--bad); } .card.news.good { border-top: 8px solid var(--good); }
+.card .lead { font-size: 1.08em; }
+.card-art { display: grid; place-items: center; height: 150px; }
+.card-art img { max-height: 150px; max-width: 80%; object-fit: contain; }
+.card-art .emo { font-size: 80px; }
+.facts { text-align: left; margin: 8px auto; padding-left: 1.2em; max-width: 460px; }
+.facts li { margin: 3px 0; }
+.facts .warn, .warn { color: var(--bad); }
+.good-note { color: var(--good); font-weight: 700; }
+.list { display: grid; gap: 8px; margin-top: 10px; }
+.btn.item { display: grid; text-align: left; gap: 2px; }
+.btn.item small { font-size: .82em; }
+.btn.ledger { font-family: "D2Coding", ui-monospace, monospace; }
+.letters { display: grid; gap: 8px; }
+.letter { font: inherit; text-align: left; display: grid; gap: 4px; padding: 12px; border-radius: 12px; border: 2px dashed #e7b9a6; background: #fff8f4; cursor: pointer; }
+.letter b { color: var(--accent); }
+.votes { display: grid; gap: 8px; margin: 10px 0; }
+.vote-row { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.vote-row .who { min-width: 6em; text-align: right; }
+.vbtn.on { background: #fff1d6; border-color: var(--gold); }
+.big-result { font-size: 1.5em; font-weight: 800; }
+.big-result.ok { color: var(--good); } .big-result.no { color: var(--bad); }
+.tax { display: flex; gap: 14px; align-items: center; justify-content: center; }
+.die.big { font-size: 4em; }
+.settle { background: #fff8e1; border-radius: 12px; padding: 6px 12px; margin-bottom: 8px; }
+.how { text-align: left; }
+.how li { margin: 6px 0; }
+
+/* 끝 */
+.scr-end { display: grid; place-items: center; padding: 16px; }
+.end { background: var(--paper); border-radius: 22px; padding: 22px; width: min(820px, 100%); box-shadow: var(--shadow); text-align: center; }
+.end h1 { color: var(--accent); }
+.rank { display: grid; gap: 8px; max-width: 420px; margin: 0 auto; }
+.rk { display: grid; grid-template-columns: 3em 1fr auto; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--pc); background: #fff; }
+.rk.first { background: #fff4cc; font-size: 1.15em; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0; }
+.stats div { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 12px; }
+.learn { text-align: left; background: #f3faf6; border-radius: 14px; padding: 10px 16px; }
+
+/* 좁은 화면: 판 위, 정보 아래 */
+@media (max-width: 900px), (orientation: portrait) {
+  .game { grid-template-columns: 1fr; height: auto; }
+  .board { width: min(100%, 92vh); }
+  .side { flex-direction: row; flex-wrap: wrap; }
+  .players { flex: 1 1 260px; }
+  .log { flex: 1 1 260px; max-height: 200px; }
+  .title-box { margin-top: 10px; }
+}
+
+@media print {
+  body { background: #fff; }
+  .btns, .set-row, #ov { display: none !important; }
+  .end { box-shadow: none; }
+}
+
+/* 그림 아이콘 */
+.tile .t-emo img.icon { width: clamp(22px, 52cqi, 72px); height: auto; max-height: 100%; object-fit: contain; }
+.tile.corner .t-emo img.icon { width: clamp(30px, 62cqi, 96px); }
+.chip img.pm-ic { width: 22px; height: 22px; object-fit: contain; }
+.pcard img.pm-big { width: 64px; height: 64px; object-fit: contain; }
+.quiz-result { margin-top: 8px; }
+
+/* 건물 그림이 이름을 가리지 않게 */
+.tile .t-pic { flex: 1 1 0; overflow: hidden; }
+.tile .t-pic img.bld { height: 100%; width: auto; }
+.credit { margin: 10px 0 0; font-size: 12px; opacity: .7; text-align: center; }
+
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="ov" hidden></div>
+<script>
+(function () {
+'use strict';
+// ---- data/board.js ----
+// 판·사업·카드 데이터 (기획서 v0.2 "판 구성", PRD 5·8장). 수치는 tools/sim.mjs 로 조정한다.
+
+const HOODS = {
+  sea: { name: '바다마을', emoji: '🌊' },
+  mtn: { name: '산골마을', emoji: '⛰️' },
+  city: { name: '도시마을', emoji: '🏙️' },
+  field: { name: '들판마을', emoji: '🌾' },
+  isle: { name: '섬마을', emoji: '🏝️' },
+  forest: { name: '숲마을', emoji: '🌳' }
+};
+
+// promise: 이 건물이 채워 주는 국정 약속 / guard: 이 건물이 있으면 비용이 줄어드는 나라 뉴스
+const PROJECTS = {
+  port:    { name: '항구',       emoji: '⚓', hood: 'sea',    cost: 4, promise: ['jobs'] },
+  daycare: { name: '어린이집',   emoji: '🧸', hood: 'sea',    cost: 2, promise: ['kids'] },
+  school:  { name: '학교',       emoji: '🏫', hood: 'mtn',    cost: 3, promise: ['kids'] },
+  hospital:{ name: '병원',       emoji: '🏥', hood: 'mtn',    cost: 4, promise: ['kids', 'safe'] },
+  lab:     { name: '연구소',     emoji: '🔬', hood: 'city',   cost: 4, promise: ['jobs', 'green'] },
+  jobs:    { name: '일자리센터', emoji: '💼', hood: 'city',   cost: 3, promise: ['jobs'] },
+  bus:     { name: '버스길',     emoji: '🚌', hood: 'field',  cost: 2, promise: ['jobs', 'green'] },
+  library: { name: '도서관',     emoji: '📚', hood: 'field',  cost: 2, promise: ['kids', 'green'] },
+  bridge:  { name: '다리',       emoji: '🌉', hood: 'isle',   cost: 4, promise: ['safe'] },
+  fire:    { name: '소방서',     emoji: '🚒', hood: 'isle',   cost: 3, promise: ['safe'] },
+  park:    { name: '공원',       emoji: '🌳', hood: 'forest', cost: 2, promise: ['green'] },
+  police:  { name: '경찰서',     emoji: '🚓', hood: 'forest', cost: 3, promise: ['safe'] }
+};
+
+const LEVELS = [
+  { name: '작은 건물', visit: 1 },
+  { name: '큰 건물', visit: 2, up: 2 },
+  { name: '랜드마크', visit: 3, up: 3 }
+];
+
+// 아이판(16칸)은 일자리 사업이 1곳뿐이라 jobs 약속을 고를 수 없음
+const PROMISE_BY_MODE = { family: ['kids', 'safe', 'jobs', 'green'], kid: ['kids', 'safe', 'green'] };
+
+const PROMISES = {
+  kids:  { name: '아이 키우기 좋은 나라', emoji: '👶' },
+  safe:  { name: '안전한 나라',           emoji: '🛡️' },
+  jobs:  { name: '일자리 많은 나라',       emoji: '💼' },
+  green: { name: '푸른 나라',             emoji: '🌿' }
+};
+
+// 판: 0번 = 세금 날(출발). 모서리 = 가족 0·6·12·18 / 아이 0·4·8·12
+const PJ = (id) => ({ type: 'project', project: id });
+const NW = { type: 'news' };
+const BOARDS = {
+  family: [
+    { type: 'start' }, PJ('port'), PJ('daycare'), NW, PJ('school'), { type: 'piggy' },
+    { type: 'cave' }, PJ('hospital'), PJ('lab'), NW, PJ('jobs'), { type: 'check' },
+    { type: 'assembly' }, PJ('bus'), PJ('library'), NW, PJ('bridge'), { type: 'piggy' },
+    { type: 'mailbox' }, PJ('fire'), NW, PJ('park'), PJ('police'), { type: 'check' }
+  ],
+  kid: [
+    { type: 'start' }, PJ('daycare'), NW, PJ('school'),
+    { type: 'cave' }, PJ('hospital'), NW, PJ('library'),
+    { type: 'assembly' }, PJ('bus'), NW, PJ('bridge'),
+    { type: 'mailbox' }, PJ('fire'), NW, PJ('park')
+  ]
+};
+
+// 나라 뉴스: cost > 0 나쁜 일(나라 돈이 나감), gain > 0 좋은 일. guard 건물이 있으면 cost −2(미리 대비)
+const NEWS = [
+  { id: 'typhoon',  name: '태풍이 왔어요',       emoji: '🌀', cost: 4, guard: ['port', 'bridge'], tip: '항구·다리가 튼튼하면 피해가 줄어요.' },
+  { id: 'flu',      name: '감염병이 퍼졌어요',   emoji: '🦠', cost: 4, guard: ['hospital'],        tip: '병원이 있으면 빨리 막을 수 있어요.' },
+  { id: 'quake',    name: '지진이 났어요',       emoji: '🫨', cost: 4, guard: ['fire'],            tip: '소방서가 있으면 구조가 빨라요.' },
+  { id: 'heat',     name: '무더위가 이어져요',   emoji: '🥵', cost: 3, guard: ['park'],            tip: '공원 그늘이 더위를 식혀요.' },
+  { id: 'drought',  name: '가뭄이 들었어요',     emoji: '🏜️', cost: 3, guard: ['lab'],             tip: '연구소가 물 아끼는 방법을 찾아요.' },
+  { id: 'slump',    name: '경기가 나빠졌어요',   emoji: '📉', cost: 3, guard: ['jobs'],            tip: '일자리센터가 일자리를 이어 줘요.' },
+  { id: 'export',   name: '수출이 잘됐어요',     emoji: '📦', gain: 4, tip: '경기가 좋으면 세금이 더 걷혀요.' },
+  { id: 'tourist',  name: '관광객이 늘었어요',   emoji: '🧳', gain: 3, tip: '손님이 오면 가게도 나라 살림도 좋아져요.' }
+];
+
+// 소원 우체통: 편지 하나를 고르면 그 사업 비용 −1(국민참여예산)
+const LETTERS = [
+  { id: 'l1', from: '바다마을 어부', project: 'port',    text: '배가 쉬어 갈 튼튼한 항구가 있으면 좋겠어요.' },
+  { id: 'l2', from: '산골마을 할머니', project: 'hospital', text: '아플 때 멀리 가지 않아도 되면 좋겠어요.' },
+  { id: 'l3', from: '들판마을 학생', project: 'library',  text: '방학에 책 읽을 곳이 필요해요.' },
+  { id: 'l4', from: '섬마을 아이',   project: 'bridge',   text: '비가 와도 학교에 갈 수 있는 다리가 있으면 좋겠어요.' },
+  { id: 'l5', from: '숲마을 아빠',   project: 'park',     text: '아이와 뛰어놀 공원이 있으면 좋겠어요.' },
+  { id: 'l6', from: '도시마을 청년', project: 'jobs',     text: '일자리를 찾도록 도와주는 곳이 필요해요.' },
+  { id: 'l7', from: '바다마을 엄마', project: 'daycare',  text: '일하는 동안 아이를 맡길 곳이 있으면 좋겠어요.' },
+  { id: 'l8', from: '섬마을 이장',   project: 'fire',     text: '불이 나면 금방 와 줄 소방서가 필요해요.' }
+];
+
+// 장부 점검: 새는 돈 찾기 (보기 중 answer 가 새는 줄)
+const CHECKS = [
+  { id: 'c1', q: '어느 줄이 이상할까요?', rows: ['학교 책상 30개 — 30만 원', '같은 학교 책상 30개 — 30만 원(또 냄)', '도서관 책 100권 — 50만 원'], answer: 1, tip: '같은 물건 값을 두 번 내면 나라 돈이 새요.' },
+  { id: 'c2', q: '어느 줄이 이상할까요?', rows: ['공원 의자 10개 — 10만 원', '공원 의자 1개 — 100만 원', '공원 나무 20그루 — 20만 원'], answer: 1, tip: '값이 너무 비싸면 꼼꼼히 다시 봐야 해요.' },
+  { id: 'c3', q: '어느 줄이 이상할까요?', rows: ['소방차 기름 — 5만 원', '버스 정비 — 8만 원', '아무도 안 쓰는 빈 사무실 월세 — 20만 원'], answer: 2, tip: '쓰지 않는 곳에 돈이 나가면 아껴야 해요.' },
+  { id: 'c4', q: '어느 줄이 이상할까요?', rows: ['병원 약품 — 40만 원', '이사 간 사람에게 보낸 지원금 — 10만 원', '어린이집 간식 — 6만 원'], answer: 1, tip: '받을 사람이 맞는지 확인해야 해요.' }
+];
+
+// 경제 수치 — tools/sim.mjs 1,000판으로 조정(11/7, 개발설계서 7장). p = 사람 수
+// buildStar: 짓기만으로는 별 없음(약속·이용·대비로 별) / voteGuard: 금고가 꼭 쓰는 돈 아래로 내려가는 지출은 국회 승인
+const ECON_COMMON = { years: 3, debtCoins: 3, maxGoblins: 3, guardCut: 2, debtPenalty: 3, promiseStar: 3, buildStar: [0, 0, 0], visitStar: [1, 1, 2], voteGuard: true };
+const ECON = {
+  family: { ...ECON_COMMON, start: 6, tax: [7, 9, 11], taxPer: 2, must: 3, mustPer: 1 },
+  kid:    { ...ECON_COMMON, start: 4, tax: [7, 9, 11], taxPer: 1, must: 2, mustPer: 1 }
+};
+
+// ---- data/quiz.js ----
+// 마무리 퀴즈 (보기 0번이 정답 — 화면에서 섞어 보여 줌)
+const QUIZ = [
+  { q: '나라에 세금이 더 많이 걷히는 때는 언제일까요?', a: ['경기가 좋을 때', '비가 많이 올 때', '언제나 똑같아요'], why: '가게와 회사가 잘되면 세금도 더 걷혀요. 그래서 경기 주사위가 높으면 세금이 많았죠!' },
+  { q: '법으로 정해져서 해마다 먼저 나가는 나라 돈은?', a: ['의무지출(꼭 쓰는 돈)', '저금', '용돈'], why: '국방·학교·기초 복지처럼 꼭 써야 하는 돈은 먼저 나가요.' },
+  { q: '갑자기 생기는 일에 대비해 미리 떼어 두는 나라 돈은?', a: ['예비비(비상 저금통)', '국채(빚)', '세금'], why: '저금통으로 막으면 빚을 지지 않아도 돼요.' },
+  { q: '나라가 돈을 빌리면 어떻게 될까요?', a: ['나중에 이자와 함께 갚아야 해요', '그냥 받은 돈이라 갚지 않아요', '다른 나라가 대신 갚아요'], why: '빚 도깨비는 해마다 이자를 먹었죠. 빌린 돈은 미래의 짐이 돼요.' },
+  { q: '1년이 끝나고 약속대로 썼는지 확인하는 일은?', a: ['결산', '편성', '추첨'], why: '해마다 국정 약속 건물을 세어 별을 받은 것이 결산이에요.' },
+  { q: '정부가 짠 예산을 살펴보고 허락하는 곳은?', a: ['국회', '학교', '시장'], why: '돈이 모자랄 때 국회 투표를 했죠. 실제로도 국회가 예산을 심의해요.' },
+  { q: '국민이 직접 예산 사업을 제안하는 제도는?', a: ['국민참여예산', '국채', '의무지출'], why: '소원 우체통에서 편지를 고른 것처럼, 국민의 제안이 예산이 될 수 있어요.' },
+  { q: '나라 돈이 모자랄 때 가장 먼저 해야 할 일은?', a: ['꼭 필요한 것부터 고르기', '하고 싶은 것을 다 하기', '아무것도 안 하기'], why: '돈은 정해져 있어서 우선순위를 정해 골라야 해요.' }
+];
+
+// ---- data/assets.gen.js ----
+// tools/post_images.py 가 만든 파일 — 직접 고치지 말 것
+const ASSETS = {
+  "art/board_center": {
+    "file": "assets/art/board_center.webp",
+    "w": 1024,
+    "h": 1024
+  },
+  "art/cover": {
+    "file": "assets/art/cover.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "art/goblin": {
+    "file": "assets/art/goblin.webp",
+    "w": 512,
+    "h": 512
+  },
+  "bld/bridge_0": {
+    "file": "assets/bld/bridge_0.webp",
+    "w": 499,
+    "h": 512
+  },
+  "bld/bridge_1": {
+    "file": "assets/bld/bridge_1.webp",
+    "w": 512,
+    "h": 511
+  },
+  "bld/bridge_2": {
+    "file": "assets/bld/bridge_2.webp",
+    "w": 512,
+    "h": 482
+  },
+  "bld/bus_0": {
+    "file": "assets/bld/bus_0.webp",
+    "w": 503,
+    "h": 512
+  },
+  "bld/bus_1": {
+    "file": "assets/bld/bus_1.webp",
+    "w": 512,
+    "h": 498
+  },
+  "bld/bus_2": {
+    "file": "assets/bld/bus_2.webp",
+    "w": 512,
+    "h": 486
+  },
+  "bld/daycare_0": {
+    "file": "assets/bld/daycare_0.webp",
+    "w": 512,
+    "h": 498
+  },
+  "bld/daycare_1": {
+    "file": "assets/bld/daycare_1.webp",
+    "w": 512,
+    "h": 512
+  },
+  "bld/daycare_2": {
+    "file": "assets/bld/daycare_2.webp",
+    "w": 512,
+    "h": 495
+  },
+  "bld/fire_0": {
+    "file": "assets/bld/fire_0.webp",
+    "w": 508,
+    "h": 512
+  },
+  "bld/fire_1": {
+    "file": "assets/bld/fire_1.webp",
+    "w": 512,
+    "h": 507
+  },
+  "bld/fire_2": {
+    "file": "assets/bld/fire_2.webp",
+    "w": 512,
+    "h": 512
+  },
+  "bld/hospital_0": {
+    "file": "assets/bld/hospital_0.webp",
+    "w": 512,
+    "h": 447
+  },
+  "bld/hospital_1": {
+    "file": "assets/bld/hospital_1.webp",
+    "w": 512,
+    "h": 510
+  },
+  "bld/hospital_2": {
+    "file": "assets/bld/hospital_2.webp",
+    "w": 512,
+    "h": 481
+  },
+  "bld/jobs_0": {
+    "file": "assets/bld/jobs_0.webp",
+    "w": 512,
+    "h": 474
+  },
+  "bld/jobs_1": {
+    "file": "assets/bld/jobs_1.webp",
+    "w": 512,
+    "h": 475
+  },
+  "bld/jobs_2": {
+    "file": "assets/bld/jobs_2.webp",
+    "w": 512,
+    "h": 511
+  },
+  "bld/lab_0": {
+    "file": "assets/bld/lab_0.webp",
+    "w": 464,
+    "h": 512
+  },
+  "bld/lab_1": {
+    "file": "assets/bld/lab_1.webp",
+    "w": 512,
+    "h": 512
+  },
+  "bld/lab_2": {
+    "file": "assets/bld/lab_2.webp",
+    "w": 512,
+    "h": 511
+  },
+  "bld/library_0": {
+    "file": "assets/bld/library_0.webp",
+    "w": 512,
+    "h": 503
+  },
+  "bld/library_1": {
+    "file": "assets/bld/library_1.webp",
+    "w": 512,
+    "h": 497
+  },
+  "bld/library_2": {
+    "file": "assets/bld/library_2.webp",
+    "w": 512,
+    "h": 512
+  },
+  "bld/park_0": {
+    "file": "assets/bld/park_0.webp",
+    "w": 480,
+    "h": 512
+  },
+  "bld/park_1": {
+    "file": "assets/bld/park_1.webp",
+    "w": 512,
+    "h": 496
+  },
+  "bld/park_2": {
+    "file": "assets/bld/park_2.webp",
+    "w": 512,
+    "h": 505
+  },
+  "bld/police_0": {
+    "file": "assets/bld/police_0.webp",
+    "w": 512,
+    "h": 504
+  },
+  "bld/police_1": {
+    "file": "assets/bld/police_1.webp",
+    "w": 512,
+    "h": 492
+  },
+  "bld/police_2": {
+    "file": "assets/bld/police_2.webp",
+    "w": 512,
+    "h": 505
+  },
+  "bld/port_0": {
+    "file": "assets/bld/port_0.webp",
+    "w": 512,
+    "h": 496
+  },
+  "bld/port_1": {
+    "file": "assets/bld/port_1.webp",
+    "w": 512,
+    "h": 498
+  },
+  "bld/port_2": {
+    "file": "assets/bld/port_2.webp",
+    "w": 512,
+    "h": 510
+  },
+  "bld/school_0": {
+    "file": "assets/bld/school_0.webp",
+    "w": 512,
+    "h": 455
+  },
+  "bld/school_1": {
+    "file": "assets/bld/school_1.webp",
+    "w": 512,
+    "h": 460
+  },
+  "bld/school_2": {
+    "file": "assets/bld/school_2.webp",
+    "w": 512,
+    "h": 472
+  },
+  "d0/board_center": {
+    "file": "assets/d0/board_center.webp",
+    "w": 1024,
+    "h": 1024
+  },
+  "d0/cover": {
+    "file": "assets/d0/cover.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "d0/goblin": {
+    "file": "assets/d0/goblin.webp",
+    "w": 512,
+    "h": 512
+  },
+  "d0/minister": {
+    "file": "assets/d0/minister.webp",
+    "w": 338,
+    "h": 512
+  },
+  "d0/school_1": {
+    "file": "assets/d0/school_1.webp",
+    "w": 512,
+    "h": 455
+  },
+  "d0/school_2": {
+    "file": "assets/d0/school_2.webp",
+    "w": 512,
+    "h": 460
+  },
+  "d0/school_3": {
+    "file": "assets/d0/school_3.webp",
+    "w": 512,
+    "h": 472
+  },
+  "icon/assembly": {
+    "file": "assets/icon/assembly.webp",
+    "w": 512,
+    "h": 512
+  },
+  "icon/check": {
+    "file": "assets/icon/check.webp",
+    "w": 512,
+    "h": 440
+  },
+  "icon/mailbox": {
+    "file": "assets/icon/mailbox.webp",
+    "w": 439,
+    "h": 512
+  },
+  "icon/news": {
+    "file": "assets/icon/news.webp",
+    "w": 1022,
+    "h": 881
+  },
+  "icon/piggy": {
+    "file": "assets/icon/piggy.webp",
+    "w": 512,
+    "h": 448
+  },
+  "icon/promise_green": {
+    "file": "assets/icon/promise_green.webp",
+    "w": 512,
+    "h": 512
+  },
+  "icon/promise_jobs": {
+    "file": "assets/icon/promise_jobs.webp",
+    "w": 512,
+    "h": 512
+  },
+  "icon/promise_kids": {
+    "file": "assets/icon/promise_kids.webp",
+    "w": 512,
+    "h": 512
+  },
+  "icon/promise_safe": {
+    "file": "assets/icon/promise_safe.webp",
+    "w": 512,
+    "h": 512
+  },
+  "icon/start": {
+    "file": "assets/icon/start.webp",
+    "w": 511,
+    "h": 512
+  },
+  "news/drought": {
+    "file": "assets/news/drought.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "news/export": {
+    "file": "assets/news/export.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "news/flu": {
+    "file": "assets/news/flu.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "news/heat": {
+    "file": "assets/news/heat.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "news/quake": {
+    "file": "assets/news/quake.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "news/slump": {
+    "file": "assets/news/slump.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "news/tourist": {
+    "file": "assets/news/tourist.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "news/typhoon": {
+    "file": "assets/news/typhoon.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "pawn/p0": {
+    "file": "assets/pawn/p0.webp",
+    "w": 299,
+    "h": 512
+  },
+  "pawn/p1": {
+    "file": "assets/pawn/p1.webp",
+    "w": 330,
+    "h": 512
+  },
+  "pawn/p2": {
+    "file": "assets/pawn/p2.webp",
+    "w": 323,
+    "h": 512
+  },
+  "pawn/p3": {
+    "file": "assets/pawn/p3.webp",
+    "w": 319,
+    "h": 512
+  }
+};
+
+// ---- data/music.gen.js ----
+// 배경음악 목록 — 빈이네 「꺼진 불을 켜라!」와 같은 무료 음원
+const MUSIC = {
+  "opening": {
+    "file": "assets/music/opening.mp3",
+    "type": "audio/mpeg",
+    "seconds": 40.02,
+    "title": "Playful Marimba Background",
+    "artist": "JorisVermeer",
+    "source": "Pixabay Music"
+  },
+  "village": {
+    "file": "assets/music/village.mp3",
+    "type": "audio/mpeg",
+    "seconds": 60.0,
+    "title": "Village Stroll Reverie",
+    "artist": "Turning_Pages",
+    "source": "Pixabay Music"
+  },
+  "village2": {
+    "file": "assets/music/village2.mp3",
+    "type": "audio/mpeg",
+    "seconds": 60.0,
+    "title": "Autumn Cozy",
+    "artist": "AtlasAudio",
+    "source": "Pixabay Music"
+  },
+  "disaster": {
+    "file": "assets/music/disaster.mp3",
+    "type": "audio/mpeg",
+    "seconds": 40.02,
+    "title": "Kids",
+    "artist": "leberch",
+    "source": "Pixabay Music"
+  },
+  "fanfare": {
+    "file": "assets/music/fanfare.ogg",
+    "type": "audio/ogg",
+    "seconds": 0,
+    "title": "Music Jingles (Pizzicato)",
+    "artist": "Kenney",
+    "source": "kenney.nl (CC0)"
+  }
+};
+
+// ---- core/rng.js ----
+// 시드 고정 난수 (mulberry32) — 같은 판 재현용
+
+function makeRng(seed) {
+  let a = (Number(seed) >>> 0) || 1;
+  const next = () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    int: (n) => Math.floor(next() * n),
+    pick: (arr) => arr[Math.floor(next() * arr.length)],
+    shuffle: (arr) => {
+      const out = arr.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(next() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+  };
+}
+
+function randomSeed() {
+  return Math.floor(Math.random() * 1e9) + 1;
+}
+
+// ---- core/rules.js ----
+// 규칙 엔진 (PRD 5장) — 화면과 분리된 순수 로직. 테스트·시뮬레이터·화면이 같이 쓴다.
+// 흐름: roll(g) → g.pending(칸 이벤트) → choices(g) 로 고를 것 보기 → choose(g, 선택, 인자) → endTurn(g)
+
+function createGame({ mode = 'family', players = [{ name: '1번' }, { name: '2번' }], seed = 1, promise = 'kids' } = {}) {
+  const rng = makeRng(seed);
+  const cfg = ECON[mode];
+  const g = {
+    mode, cfg, seed, rng, promise,
+    tiles: BOARDS[mode].map((t, i) => ({ ...t, i, owner: null, level: -1, discount: 0 })),
+    players: players.map((p, i) => ({ name: p.name, cpu: !!p.cpu, i, pos: 0, laps: 0, stars: 0, skip: false, spent: 0, spentYear: 0 })),
+    cur: 0, year: 0, turn: 0,
+    treasury: cfg.start, piggy: 0, goblins: 0, debtBy: [],   // debtBy: 빚 도깨비를 부른 사람(-1 = 나라 전체)
+    news: rng.shuffle(NEWS.map((n) => n.id)), letters: rng.shuffle(LETTERS.map((l) => l.id)), checks: rng.shuffle(CHECKS.map((c) => c.id)),
+    pending: null, over: false, result: null, log: [], history: []
+  };
+  newYear(g);
+  return g;
+}
+
+const say = (g, msg, kind = 'info') => g.log.push({ turn: g.turn, year: g.year, msg, kind });
+const P = (g) => g.players[g.cur];
+const draw = (g, key, src) => { if (!g[key].length) g[key] = g.rng.shuffle(src.map((x) => x.id)); return g[key].shift(); };
+
+// 나라 금고에서 돈 내기. 모자라면 빚 도깨비를 불러 채움, 그래도 모자라면 파산
+function pay(g, amount, why) {
+  while (g.treasury < amount && g.goblins < g.cfg.maxGoblins) {
+    const big = bigSpender(g);   // 올해 나라 돈을 가장 많이 쓴 장관이 이 빚을 책임짐
+    g.goblins++; g.debtBy.push(big ? big.i : -1); g.treasury += g.cfg.debtCoins;
+    say(g, `👹 금고가 모자라 빚 도깨비가 왔어요(나라 빚 ${g.goblins}마리)${big ? ` — 올해 가장 많이 쓴 ${big.name} 책임` : ''}`, 'debt');
+  }
+  if (g.treasury < amount) { g.treasury = 0; finish(g, 'bankrupt'); return false; }
+  g.treasury -= amount;
+  say(g, `🪙 ${why}: ${amount}개 나감`);
+  return true;
+}
+
+// 올해(없으면 지금까지) 가장 많이 쓴 장관, 같으면 null
+function bigSpender(g) {
+  const key = g.players.some((p) => p.spentYear) ? 'spentYear' : 'spent';
+  const s = [...g.players].sort((a, b) => b[key] - a[key]);
+  return s[0][key] > 0 && (s.length < 2 || s[0][key] > s[1][key]) ? s[0] : null;
+}
+
+function taxFor(g, die) {
+  const band = die <= 2 ? 0 : die <= 4 ? 1 : 2;
+  return g.cfg.tax[band] + g.cfg.taxPer * g.players.length;
+}
+const mustFor = (g) => g.cfg.must + g.cfg.mustPer * g.players.length;
+
+// 새해: 지난해 결산 → (마지막 해면 끝) → 세금 → 꼭 쓰는 돈 → 이자
+function newYear(g) {
+  if (g.year > 0) settleYear(g);
+  if (g.over) return;
+  if (g.year >= g.cfg.years) return finish(g, 'done');
+  g.year++;
+  for (const p of g.players) p.spentYear = 0;
+  const die = 1 + g.rng.int(6);
+  const tax = taxFor(g, die);
+  g.treasury += tax;
+  g.lastTax = { die, tax, band: die <= 2 ? '불경기' : die <= 4 ? '보통' : '호경기' };
+  say(g, `🏁 ${g.year}년차 세금 날! 경기 주사위 ${die}(${g.lastTax.band}) → 세금 ${tax}개`, 'year');
+  if (!pay(g, mustFor(g), '🔒 꼭 쓰는 돈(국방·학교·기초 복지)')) return;
+  if (g.goblins) pay(g, g.goblins, `👹 빚 이자(${g.goblins}마리)`);
+}
+
+// 결산: 국정 약속 건물마다 주인 별 +promiseStar
+function settleYear(g) {
+  const rows = [];
+  for (const t of g.tiles) {
+    if (t.type === 'project' && t.owner !== null && PROJECTS[t.project].promise.includes(g.promise)) {
+      g.players[t.owner].stars += g.cfg.promiseStar;
+      rows.push(t.project);
+    }
+  }
+  g.history.push({ year: g.year, promiseBuildings: rows.length, treasury: g.treasury, goblins: g.goblins, stars: g.players.map((p) => p.stars) });
+  say(g, `⭐ ${g.year}년차 결산: 약속을 지킨 건물 ${rows.length}곳`, 'year');
+}
+
+function promiseCount(g) {
+  return g.tiles.filter((t) => t.type === 'project' && t.owner !== null && PROJECTS[t.project].promise.includes(g.promise)).length;
+}
+
+// 이 판에서 국정 약속을 채울 수 있는 사업 칸 수
+const promiseTotal = (g) => g.tiles.filter((t) => t.type === 'project' && PROJECTS[t.project].promise.includes(g.promise)).length;
+
+function finish(g, why) {
+  g.over = true; g.pending = null;
+  if (why === 'bankrupt') {
+    g.result = { why, title: '나라 살림이 멈췄어요', rank: [] };
+    say(g, '💥 나라 금고가 바닥나고 더 빌릴 수도 없어요. 모두 함께 졌어요.', 'end');
+    return;
+  }
+  const pc = promiseCount(g), full = promiseTotal(g);
+  const title = pc >= Math.ceil(full * 0.75) && g.goblins === 0 ? '으뜸 나라' : pc >= Math.ceil(full / 2) && g.goblins <= 2 ? '튼튼 나라' : '새싹 나라';
+  for (const who of g.debtBy) if (who >= 0) g.players[who].stars = Math.max(0, g.players[who].stars - g.cfg.debtPenalty);   // 내가 부른 빚은 내 책임
+  const rank = [...g.players].sort((a, b) => b.stars - a.stars).map((p) => ({ i: p.i, name: p.name, stars: p.stars }));
+  g.result = { why, title, promise: pc, promiseTotal: full, goblins: g.goblins, treasury: g.treasury, rank };
+  say(g, `🏆 3년이 끝났어요! 우리나라는 「${title}」`, 'end');
+}
+
+// ---- 차례 ----
+function roll(g, forced) {
+  if (g.over || g.pending) throw new Error('지금은 굴릴 수 없어요');
+  const p = P(g);
+  g.turn++;
+  if (p.skip) { p.skip = false; say(g, `😴 ${p.name}: 빚 도깨비 동굴에서 한 번 쉬어요`); g.pending = { type: 'rest' }; return { die: 0 }; }
+  const die = forced || 1 + g.rng.int(6);
+  const from = p.pos, n = g.tiles.length;
+  p.pos = (p.pos + die) % n;
+  const passed = from + die >= n;
+  say(g, `🎲 ${p.name}: ${die}칸`);
+  if (passed) {
+    p.laps++;
+    if (p.laps === g.year) newYear(g);   // 누구든 이번 해의 바퀴를 처음 끝내면 모두에게 새해
+    if (g.over) return { die, from, to: p.pos, passed };
+  }
+  land(g);
+  return { die, from, to: p.pos, passed };
+}
+
+function land(g) {
+  const p = P(g), t = g.tiles[p.pos];
+  switch (t.type) {
+    case 'start': g.pending = { type: 'start' }; break;
+    case 'project': {
+      const pr = PROJECTS[t.project];
+      if (t.owner === null) g.pending = { type: 'build', tile: t.i, cost: buildCost(t) };
+      else if (t.owner === p.i) g.pending = t.level < 2 ? { type: 'upgrade', tile: t.i, cost: LEVELS[t.level + 1].up } : { type: 'own', tile: t.i };
+      else {
+        const owner = g.players[t.owner], s = g.cfg.visitStar[t.level];
+        owner.stars += s;
+        say(g, `👨‍👩‍👧 ${p.name}이(가) ${pr.name}을(를) 이용했어요 → ${owner.name} 별 +${s}`, 'star');
+        g.pending = { type: 'visit', tile: t.i, owner: owner.i, stars: s };
+      }
+      if (g.pending.cost !== undefined) g.pending.needVote = needsVote(g, g.pending.cost);
+      break;
+    }
+    case 'news': {
+      const nid = draw(g, 'news', NEWS), n = NEWS.find((x) => x.id === nid);
+      if (n.gain) { g.treasury += n.gain; say(g, `${n.emoji} ${n.name}! 금고 +${n.gain}`, 'good'); g.pending = { type: 'news', news: n.id, good: true }; }
+      else {
+        const guarded = n.guard.some((id) => g.tiles.some((x) => x.project === id && x.owner !== null));
+        const cost = Math.max(1, n.cost - (guarded ? g.cfg.guardCut : 0));
+        say(g, `${n.emoji} ${n.name}! 복구에 ${cost}개 필요${guarded ? '(미리 대비해서 줄었어요)' : ''}`, 'bad');
+        g.pending = { type: 'news', news: n.id, cost, guarded };
+        if (!choices(g).some((c) => c.ok)) finish(g, 'bankrupt');   // 낼 돈·저금·줄일 사업·빌릴 곳이 모두 없음
+      }
+      break;
+    }
+    case 'cave':
+      if (g.goblins) { p.skip = true; g.pending = { type: 'cave' }; say(g, `👹 ${p.name}: 나라 빚이 있어 동굴에 들렀어요. 다음 차례 한 번 쉬어요`); }
+      else g.pending = { type: 'cave', free: true };
+      break;
+    case 'assembly': g.pending = { type: 'assembly' }; break;
+    case 'mailbox': g.pending = { type: 'mailbox', letters: [0, 1, 2].map(() => draw(g, 'letters', LETTERS)) }; break;
+    case 'piggy': g.pending = { type: 'piggy' }; break;
+    case 'check': g.pending = { type: 'check', check: draw(g, 'checks', CHECKS) }; break;
+  }
+}
+
+// 이 돈을 쓰면 금고가 내년 꼭 쓰는 돈보다 적어질 때 → 국회 승인이 필요
+const needsVote = (g, cost) => g.cfg.voteGuard && g.players.length > 1 && g.treasury - cost < mustFor(g);
+
+const buildCost = (t) => Math.max(1, PROJECTS[t.project].cost - t.discount);
+
+// 고를 수 있는 것 [{id, ok, label}]
+function choices(g) {
+  const e = g.pending; if (!e) return [];
+  const T = g.treasury;
+  switch (e.type) {
+    case 'build': case 'upgrade': return [{ id: 'yes', ok: T >= e.cost }, { id: 'no', ok: true }];
+    case 'news':
+      if (e.good) return [{ id: 'ok', ok: true }];
+      return [
+        { id: 'treasury', ok: T >= e.cost },
+        { id: 'piggy', ok: g.piggy >= e.cost },
+        { id: 'cut', ok: g.tiles.some((t) => t.owner !== null) },
+        { id: 'debt', ok: g.goblins < g.cfg.maxGoblins && T + (g.cfg.maxGoblins - g.goblins) * g.cfg.debtCoins >= e.cost }
+      ];
+    case 'cave': return g.goblins ? [{ id: 'repay', ok: T >= g.cfg.debtCoins }, { id: 'ok', ok: true }] : [{ id: 'ok', ok: true }];
+    case 'assembly': return [{ id: 'propose', ok: assemblyTargets(g).length > 0 }, { id: 'no', ok: true }];
+    case 'mailbox': return e.letters.map((id) => ({ id, ok: true }));
+    case 'piggy': return [1, 2, 3].map((n) => ({ id: n, ok: T >= n })).concat([{ id: 0, ok: true }]);
+    case 'check': return [0, 1, 2].map((n) => ({ id: n, ok: true }));
+    default: return [{ id: 'ok', ok: true }];
+  }
+}
+
+// 국회에 올릴 수 있는 사업: 빈 사업 칸 또는 내 건물 키우기
+function assemblyTargets(g) {
+  const p = P(g);
+  return g.tiles.filter((t) => t.type === 'project' && (t.owner === null || (t.owner === p.i && t.level < 2)))
+    .map((t) => ({ tile: t.i, cost: t.owner === null ? buildCost(t) : LEVELS[t.level + 1].up }))
+    .filter((x) => x.cost <= g.treasury);
+}
+
+const spend = (p, n) => { p.spent += n; p.spentYear += n; };
+
+function build(g, t, who) {
+  if (t.owner === null) { t.owner = who.i; t.level = 0; } else t.level++;
+  const st = g.cfg.buildStar[t.level]; who.stars += st;
+  say(g, `🏗️ ${who.name}: ${PROJECTS[t.project].name} ${LEVELS[t.level].name}!${st ? ` 별 +${st}` : ''}`, 'build');
+}
+
+// arg: cut → 줄일 칸 번호 / assembly propose → {tile, votes:[true,false…]} / check → 고른 줄
+function choose(g, id, arg) {
+  const e = g.pending; if (!e) throw new Error('고를 것이 없어요');
+  const c = choices(g).find((x) => x.id === id);
+  if (!c || !c.ok) throw new Error('고를 수 없어요: ' + id);
+  const p = P(g);
+  switch (e.type) {
+    case 'build': case 'upgrade':
+      if (id === 'yes' && e.needVote) {
+        // arg.votes: 다른 사람들의 찬반(true/false). 과반이 찬성해야 지음
+        const votes = (arg && arg.votes) || [], yes = votes.filter(Boolean).length;
+        e.voteResult = { yes, total: votes.length, passed: votes.length === 0 || yes * 2 > votes.length };
+        say(g, `🏛️ 금고가 꼭 쓰는 돈보다 적어져요 → 국회 투표 찬성 ${yes}/${votes.length} ${e.voteResult.passed ? '통과' : '부결'}`);
+        if (!e.voteResult.passed) break;
+      }
+      if (id === 'yes') { const t = g.tiles[e.tile]; if (!pay(g, e.cost, `${PROJECTS[t.project].name} 짓기`)) return; spend(p, e.cost); build(g, t, p); }
+      break;
+    case 'news':
+      if (e.good) break;
+      if (id === 'treasury') { if (!pay(g, e.cost, '복구')) return; }
+      if (id === 'piggy') { g.piggy -= e.cost; p.stars++; say(g, `🐷 저금통으로 복구했어요. 미리 준비한 ${p.name} 별 +1`, 'star'); }
+      if (id === 'cut') {
+        const t = g.tiles[arg]; if (!t || t.owner === null) throw new Error('줄일 건물을 골라요');
+        if (t.level > 0) t.level--; else { t.owner = null; t.level = -1; }
+        say(g, `✂️ ${PROJECTS[t.project].name} 사업을 줄여 복구비를 마련했어요`);
+      }
+      if (id === 'debt') {
+        let k = 0;
+        do { g.goblins++; g.debtBy.push(p.i); g.treasury += g.cfg.debtCoins; k++; } while (g.treasury < e.cost && g.goblins < g.cfg.maxGoblins);
+        say(g, `👹 ${p.name}이(가) 빚 도깨비 ${k}마리를 불렀어요(나라 빚 ${g.goblins}마리). 해마다 이자, 못 갚으면 끝날 때 별 −${g.cfg.debtPenalty}씩`, 'debt');
+        if (!pay(g, e.cost, '복구')) return;
+      }
+      break;
+    case 'cave': if (id === 'repay') {
+      g.treasury -= g.cfg.debtCoins; g.goblins--; p.skip = false; p.stars++;
+      const k = g.debtBy.indexOf(p.i); g.debtBy.splice(k >= 0 ? k : 0, 1);
+      say(g, `💪 ${p.name}이(가) 빚을 갚았어요! 별 +1, 빚 도깨비 ${g.goblins}마리`, 'good');
+    } break;
+    case 'assembly':
+      if (id === 'propose') {
+        const { tile, votes } = arg; const t = g.tiles[tile];
+        const target = assemblyTargets(g).find((x) => x.tile === tile); if (!target) throw new Error('올릴 수 없는 사업');
+        const yes = votes.filter(Boolean).length;
+        const passed = yes * 2 > votes.length;
+        say(g, `🏛️ 국회 투표: ${PROJECTS[t.project].name} 찬성 ${yes}/${votes.length} → ${passed ? '통과' : '부결'}`);
+        if (passed) { if (!pay(g, target.cost, `${PROJECTS[t.project].name}(국회 통과)`)) return; spend(p, target.cost); build(g, t, p); }
+        e.result = passed;
+      }
+      break;
+    case 'mailbox': {
+      const L = LETTERS.find((l) => l.id === id);
+      const t = g.tiles.find((x) => x.project === L.project);
+      if (t) t.discount = Math.min(t.discount + 1, 2);
+      p.stars++;
+      say(g, `📮 ${L.from}의 소원을 골랐어요 → ${PROJECTS[L.project].name} 비용 −1, ${p.name} 별 +1`, 'star');
+      break;
+    }
+    case 'piggy': if (id > 0) { g.treasury -= id; g.piggy += id; say(g, `🐷 저금통에 ${id}개 모았어요(저금통 ${g.piggy})`); } break;
+    case 'check': {
+      const q = CHECKS.find((x) => x.id === e.check);
+      e.correct = id === q.answer;
+      if (e.correct) { p.stars++; g.treasury++; say(g, `🔍 새는 돈을 찾았어요! ${p.name} 별 +1, 금고 +1`, 'star'); }
+      else say(g, `🔍 아쉬워요. ${q.tip}`);
+      break;
+    }
+  }
+  e.done = id;
+  g.pending = null;
+}
+
+function endTurn(g) {
+  if (g.over) return;
+  if (g.pending) throw new Error('먼저 골라요');
+  g.cur = (g.cur + 1) % g.players.length;
+}
+
+// ---- core/cpu.js ----
+// 컴퓨터 장관 판단 (아이 모드 상대 + 시뮬레이터). style: 'wise'(약속 먼저·조금 저금) | 'careful'(아껴 씀) | 'greedy'(별 욕심) | 'random'
+
+// 국회 투표: voter 가 이 지출에 찬성하나
+function cpuVote(g, style, tile, cost) {
+  const isPromise = PROJECTS[g.tiles[tile].project].promise.includes(g.promise);
+  if (style === 'greedy') return true;
+  if (style === 'random') return g.rng.next() < 0.5;
+  if (style === 'wise') return isPromise && g.treasury - cost >= 1;
+  return false;
+}
+const votesFor = (g, styles, tile, cost) => g.players.filter((p) => p.i !== g.cur).map((p) => cpuVote(g, styles[p.i], tile, cost));
+
+function cpuChoose(g, style = 'careful', styles) {
+  const r0 = cpuChoose0(g, style);
+  const e = g.pending;
+  if ((e.type === 'build' || e.type === 'upgrade') && r0[0] === 'yes' && e.needVote) r0[1] = { votes: votesFor(g, styles || g.players.map(() => style), e.tile, e.cost) };
+  return r0;
+}
+
+function cpuChoose0(g, style) {
+  const e = g.pending, cs = choices(g).filter((c) => c.ok), has = (id) => cs.some((c) => c.id === id);
+  const r = g.rng;
+  if (style === 'random') {
+    const c = cs[r.int(cs.length)];
+    return [c.id, argFor(g, c.id, style)];
+  }
+  const keep = style === 'careful' ? mustFor(g) : 0;   // 내년 꼭 쓰는 돈만큼은 남겨 두기
+  if (style === 'wise') return wise(g, e, has);
+  switch (e.type) {
+    case 'build': case 'upgrade': return [has('yes') && g.treasury - e.cost >= keep ? 'yes' : 'no'];
+    case 'news':
+      if (e.good) return ['ok'];
+      if (has('piggy')) return ['piggy'];
+      if (has('treasury') && g.treasury - e.cost >= keep) return ['treasury'];
+      if (style === 'careful' && has('cut')) return ['cut', argFor(g, 'cut')];
+      if (has('treasury')) return ['treasury'];
+      if (has('debt')) return ['debt'];
+      return ['cut', argFor(g, 'cut')];
+    case 'cave': return [has('repay') && (style === 'careful' && g.treasury - g.cfg.debtCoins >= keep) ? 'repay' : 'ok'];
+    case 'assembly': {
+      const t = assemblyTargets(g).filter((x) => g.treasury - x.cost >= keep);
+      if (!has('propose') || !t.length) return ['no'];
+      const pick = t.sort((a, b) => a.cost - b.cost)[0];
+      return ['propose', { tile: pick.tile, votes: g.players.map((p) => p.i === g.cur || g.rng.next() < 0.7) }];
+    }
+    case 'mailbox': return [cs[r.int(cs.length)].id];
+    case 'piggy': return [style === 'careful' && g.treasury - 2 >= keep && g.piggy < 4 ? 2 : 0];
+    case 'check': { const q = CHECKS.find((x) => x.id === e.check); return [r.next() < 0.8 ? q.answer : (q.answer + 1) % 3]; }
+    default: return ['ok'];
+  }
+}
+
+function argFor(g, id) {
+  if (id === 'cut') {
+    // 약속과 상관없는 가장 작은 건물부터 줄이기
+    const own = g.tiles.filter((t) => t.owner !== null);
+    own.sort((a, b) => (PROJECTS[a.project].promise.includes(g.promise) - PROJECTS[b.project].promise.includes(g.promise)) || a.level - b.level);
+    return own[0]?.i;
+  }
+  if (id === 'propose') { const t = assemblyTargets(g)[0]; return t && { tile: t.tile, votes: g.players.map(() => true) }; }
+  if (id === 'check') return undefined;
+  return undefined;
+}
+
+// 슬기로운 장관: 약속 사업은 조금 남기고 짓고, 다른 사업은 내년 꼭 쓰는 돈을 남길 때만. 저금통에 조금씩
+function wise(g, e, has) {
+  const must = mustFor(g), r = g.rng;
+  const isPromise = (i) => PROJECTS[g.tiles[i].project].promise.includes(g.promise);
+  switch (e.type) {
+    case 'build': case 'upgrade': return [has('yes') && g.treasury - e.cost >= (isPromise(e.tile) ? 2 : must) ? 'yes' : 'no'];
+    case 'news':
+      if (e.good) return ['ok'];
+      if (has('piggy')) return ['piggy'];
+      if (has('treasury') && g.treasury - e.cost >= 2) return ['treasury'];
+      if (has('cut') && g.tiles.some((t) => t.owner !== null && !isPromise(t.i))) return ['cut', argFor(g, 'cut')];
+      if (has('treasury')) return ['treasury'];
+      if (has('debt')) return ['debt'];
+      return ['cut', argFor(g, 'cut')];
+    case 'cave': return [has('repay') && g.treasury - g.cfg.debtCoins >= must ? 'repay' : 'ok'];
+    case 'assembly': {
+      const t = assemblyTargets(g).filter((x) => isPromise(x.tile) && g.treasury - x.cost >= 2);
+      return t.length ? ['propose', { tile: t[0].tile, votes: g.players.map((p) => p.i === g.cur || r.next() < 0.7) }] : ['no'];
+    }
+    case 'mailbox': return [choices(g)[0].id];
+    case 'piggy': return [g.treasury - 1 >= must && g.piggy < 4 ? 1 : 0];
+    case 'check': { const q = CHECKS.find((x) => x.id === e.check); return [r.next() < 0.8 ? q.answer : (q.answer + 1) % 3]; }
+    default: return ['ok'];
+  }
+}
+
+// ---- ui/util.js ----
+// 화면 공통: DOM 도우미, 그림 찾기, 효과음, 읽어 주기, 설정
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const wait = (ms) => new Promise((r) => setTimeout(r, SET.fast ? Math.min(ms, 30) : ms));
+
+// 설정(기기에만 저장, 개인정보 없음)
+const SET = { sound: true, music: true, speak: false, big: false, calm: false, fast: false };
+try { Object.assign(SET, JSON.parse(localStorage.getItem('wrn-set') || '{}')); } catch { /* 저장소 없음 */ }
+function saveSet() { try { localStorage.setItem('wrn-set', JSON.stringify({ sound: SET.sound, music: SET.music, speak: SET.speak, big: SET.big, calm: SET.calm })); } catch { /* 무시 */ } applySet(); }
+function applySet() { document.body.classList.toggle('big', SET.big); document.body.classList.toggle('calm', SET.calm); }
+
+// 그림: 후보 키를 차례로 찾고, 없으면 null (화면은 이모지로 대신함)
+function art(...keys) {
+  for (const k of keys) {
+    if (window.__ASSET_DATA && window.__ASSET_DATA[k]) return window.__ASSET_DATA[k];
+    if (ASSETS[k]) return ASSETS[k].file;
+  }
+  return null;
+}
+const bldArt = (id, level) => art(`bld/${id}_${level}`, id === 'school' ? `d0/school_${level + 1}` : '');
+const imgOr = (src, emoji, cls = '') => (src ? `<img class="${cls}" src="${src}" alt="" draggable="false">` : `<span class="emo ${cls}">${emoji}</span>`);
+
+// 효과음(Web Audio 합성 — 외부 소리 파일 없음)
+let ac;
+function sfx(kind) {
+  if (!SET.sound) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = { dice: [[520, 0.04], [620, 0.04], [720, 0.05]], step: [[660, 0.05]], coin: [[880, 0.06], [1320, 0.1]], build: [[523, 0.08], [659, 0.08], [784, 0.14]],
+      bad: [[300, 0.12], [220, 0.2]], good: [[660, 0.08], [880, 0.08], [1046, 0.16]], star: [[988, 0.06], [1318, 0.12]], year: [[392, 0.1], [523, 0.1], [659, 0.1], [784, 0.2]], click: [[440, 0.03]] }[kind] || [[440, 0.05]];
+    let t = ac.currentTime;
+    for (const [f, d] of notes) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = kind === 'bad' ? 'triangle' : 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + 0.02); t += d * 0.9;
+    }
+  } catch { /* 소리 안 됨 */ }
+}
+
+// 배경음악(빈이네와 같은 무료 음원: Pixabay Music · Kenney CC0)
+// 브라우저는 사람이 한 번 누르기 전에는 소리를 못 내므로, 곡은 기억해 두었다가 첫 터치 때 시작
+const BGM = { key: '', el: null, playing: '', touched: false };
+function bgmSrc(key) {
+  if (!MUSIC[key]) return null;
+  return (window.__MUSIC_DATA && window.__MUSIC_DATA[key]) || MUSIC[key].file;
+}
+function music(key) { BGM.key = key; bgmSync(); }
+function bgmSync() {
+  if (!SET.music || !BGM.touched || HASH.auto) { bgmStop(); return; }
+  if (!BGM.key || BGM.playing === BGM.key) return;
+  bgmStop();
+  const src = bgmSrc(BGM.key); if (!src) return;
+  const el = new Audio(src), total = MUSIC[BGM.key].seconds || 0;
+  el.loop = true; el.volume = 0;
+  // 반복 이음매: 앞뒤 1.5초를 서서히 키우고 줄임
+  el.addEventListener('timeupdate', () => {
+    const d = total || el.duration || 60, t = el.currentTime;
+    try { el.volume = 0.3 * Math.max(0, Math.min(1, t / 1.5, (d - t) / 1.5)); } catch { /* iPad 등은 크기 조절 못 함 */ }
+  });
+  const pr = el.play(); if (pr && pr.catch) pr.catch(() => {});
+  BGM.el = el; BGM.playing = BGM.key;
+}
+function bgmStop() { if (BGM.el) { BGM.el.pause(); BGM.el = null; } BGM.playing = ''; }
+document.addEventListener('pointerdown', () => { if (!BGM.touched) { BGM.touched = true; bgmSync(); } }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bgmStop(); else bgmSync(); });
+// 끝날 때 짧은 팡파르(ogg 를 못 트는 브라우저는 합성음)
+function fanfare() {
+  if (!SET.sound) return;
+  const src = bgmSrc('fanfare'), probe = document.createElement('audio');
+  if (src && probe.canPlayType && probe.canPlayType('audio/ogg; codecs="vorbis"')) {
+    const a = new Audio(src); a.volume = 0.6; const pr = a.play(); if (pr && pr.catch) pr.catch(() => sfx('good')); return;
+  }
+  sfx('good');
+}
+
+// 읽어 주기(브라우저 음성 합성, 한국어)
+function speak(text) {
+  if (!SET.speak || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/[^\p{L}\p{N}\s.,!?~·()+−-]/gu, ' '));
+    u.lang = 'ko-KR'; u.rate = 1.0;
+    speechSynthesis.speak(u);
+  } catch { /* 무시 */ }
+}
+
+// 해시 옵션: #mode=family&n=4&seed=5&auto&fast
+const HASH = Object.fromEntries(location.hash.slice(1).split('&').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, v === undefined ? true : decodeURIComponent(v)]; }));
+
+// ---- ui/boardview.js ----
+// 판 그리기: 네모 판 둘레에 칸, 가운데에 나라 그림과 금고·연도·주사위
+
+const COLORS = ['#e9573f', '#3b82f6', '#f2b632', '#8b5cf6'];
+const PAWN_EMO = ['🦊', '🐳', '🐥', '🦄'];
+const SPECIAL = {
+  start: ['🏁', '세금 날', '지나면 새해'], cave: ['👹', '빚 도깨비 동굴', ''], assembly: ['🏛️', '국회', '투표'], mailbox: ['📮', '소원 우체통', ''],
+  news: ['📰', '나라 뉴스', ''], piggy: ['🐷', '저금통', ''], check: ['🔍', '장부 점검', '']
+};
+
+// 칸 번호 → 격자 칸(시계 반대 방향 아님: 오른쪽 아래 출발 → 왼쪽 → 위 → 오른쪽 → 아래)
+function cellOf(i, n) {
+  const s = n / 4, N = s + 1;
+  if (i <= s) return { r: N - 1, c: N - 1 - i };
+  if (i <= 2 * s) return { r: N - 1 - (i - s), c: 0 };
+  if (i <= 3 * s) return { r: 0, c: i - 2 * s };
+  return { r: i - 3 * s, c: N - 1 };
+}
+
+function tileHtml(g, t) {
+  const { r, c } = cellOf(t.i, g.tiles.length);
+  const style = `grid-row:${r + 1};grid-column:${c + 1}`;
+  const corner = t.i % (g.tiles.length / 4) === 0;
+  if (t.type !== 'project') {
+    const [e, name, sub] = SPECIAL[t.type];
+    return `<div class="tile sp ${t.type}${corner ? ' corner' : ''}" data-i="${t.i}" style="${style}">
+      <span class="t-emo">${imgOr(t.type === 'cave' ? art('art/goblin', 'd0/goblin') : art(`icon/${t.type}`), e, 'icon')}</span><b class="t-name">${name}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  }
+  const pr = PROJECTS[t.project], hood = HOODS[pr.hood];
+  const promise = pr.promise.includes(g.promise);
+  const owned = t.owner !== null;
+  const pic = owned ? imgOr(bldArt(t.project, t.level), pr.emoji, 'bld') : `<span class="emo ghost">${pr.emoji}</span>`;
+  return `<div class="tile pj hood-${pr.hood}${owned ? ' owned' : ''}${promise ? ' promise' : ''}" data-i="${t.i}" style="${style};${owned ? `--own:${COLORS[t.owner]}` : ''}">
+    <div class="t-hood">${hood.emoji} ${hood.name}</div>
+    <div class="t-pic">${pic}</div>
+    <b class="t-name">${pr.name}${promise ? ` <span class="pm" title="국정 약속 사업">${PROMISES[g.promise].emoji}</span>` : ''}</b>
+    <div class="t-foot">${owned ? `<span class="lv">${'▲'.repeat(t.level + 1)} ${LEVELS[t.level].name}</span>` : `<span class="cost">🪙${Math.max(1, pr.cost - t.discount)}</span>`}</div>
+  </div>`;
+}
+
+function boardHtml(g) {
+  const n = g.tiles.length, N = n / 4 + 1;
+  const center = art('art/board_center', 'd0/board_center');
+  return `<div class="board" style="--N:${N}">
+    ${g.tiles.map((t) => tileHtml(g, t)).join('')}
+    <div class="center" style="grid-row:2/${N};grid-column:2/${N}">
+      ${center ? `<img class="center-art" src="${center}" alt="">` : ''}
+      <div class="hud">${hudHtml(g)}</div>
+    </div>
+    <div class="pawns">${g.players.map((p) => `<div class="pawn" data-p="${p.i}" style="--pc:${COLORS[p.i]}">${imgOr(art(`pawn/p${p.i}`), PAWN_EMO[p.i])}</div>`).join('')}</div>
+  </div>`;
+}
+
+function hudHtml(g) {
+  const pm = PROMISES[g.promise];
+  const goblin = art('art/goblin', 'd0/goblin');
+  return `<div class="hud-row">
+      <div class="chip year">📅 <b>${g.year}</b>/${g.cfg.years}년차</div>
+      <div class="chip promise" title="국정 약속">${imgOr(art(`icon/promise_${g.promise}`), pm.emoji, 'pm-ic')} ${esc(pm.name)}</div>
+    </div>
+    <div class="hud-row money">
+      <div class="chip big treasury" title="나라 금고(모두 함께 써요)">🏦 나라 금고 <b>🪙 ${g.treasury}</b></div>
+      ${g.mode === 'family' ? `<div class="chip piggy" title="비상 저금통(예비비)">🐷 <b>${g.piggy}</b></div>` : ''}
+      <div class="chip goblin${g.goblins ? ' on' : ''}" title="나라 빚(빚 도깨비)">${goblin ? `<img src="${goblin}" alt="">` : '👹'} <b>${g.goblins}</b>/${g.cfg.maxGoblins}</div>
+    </div>
+    <div class="hud-note">🔒 꼭 쓰는 돈 해마다 🪙${mustFor(g)}${g.goblins ? ` + 이자 🪙${g.goblins}` : ''}</div>
+    <div class="dice-zone"><div class="die" aria-live="polite">🎲</div><button class="roll btn primary" type="button">주사위 굴리기</button><div class="turn-name"></div></div>`;
+}
+
+// 말 위치: 같은 칸에 여럿이면 조금씩 비켜 놓기
+function placePawns(g, root, only) {
+  const board = $('.board', root); if (!board) return;
+  const n = g.tiles.length, N = n / 4 + 1, size = board.clientWidth / N;
+  const byTile = {};
+  for (const p of g.players) (byTile[p.pos] = byTile[p.pos] || []).push(p.i);
+  for (const p of g.players) {
+    if (only !== undefined && only !== p.i) continue;
+    const el = $(`.pawn[data-p="${p.i}"]`, board);
+    const { r, c } = cellOf(p.pos, n);
+    const k = byTile[p.pos].indexOf(p.i), m = byTile[p.pos].length;
+    const off = m > 1 ? (k - (m - 1) / 2) * size * 0.22 : 0;
+    el.style.transform = `translate(${c * size + size / 2 + off}px, ${r * size + size * 0.42}px)`;
+    el.classList.toggle('cur', p.i === g.cur);
+  }
+}
+
+// 칸 하나 다시 그리기(건물이 생기거나 줄었을 때)
+function refreshTile(g, root, i) {
+  const old = $(`.tile[data-i="${i}"]`, root); if (!old) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = tileHtml(g, g.tiles[i]);
+  old.replaceWith(tmp.firstElementChild);
+}
+
+// ---- ui/events.js ----
+// 칸 이벤트 창: g.pending 을 보여 주고 고르게 한 뒤 엔진의 choose() 를 부른다
+
+const ov = () => document.getElementById('ov');
+
+// 창 열기 → 버튼(data-v)을 누르면 그 값으로 끝남
+function card(html, { cls = '', say = '' } = {}) {
+  const root = ov();
+  root.innerHTML = `<div class="ov-bg"><div class="card ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
+  root.hidden = false;
+  if (say) speak(say);
+  const el = $('.card', root);
+  const first = $('button:not([disabled])', el); if (first) first.focus({ preventScroll: true });
+  return el;
+}
+function closeCard() { const root = ov(); root.innerHTML = ''; root.hidden = true; }
+function pick(el, sel = '[data-v]') {
+  return new Promise((res) => {
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest(sel); if (!b || b.disabled) return;
+      sfx('click'); res(b.dataset.v);
+    });
+  });
+}
+// 정보 창(확인만)
+async function info(html, opt = {}) {
+  const el = card(`${html}<div class="btns"><button class="btn primary" data-v="ok" type="button">${opt.ok || '좋아요'}</button></div>`, opt);
+  if (opt.auto) { await wait(opt.auto); closeCard(); return; }
+  await pick(el); closeCard();
+}
+
+const who = (g, i) => `<span class="who" style="--pc:${COLORS[i]}">${esc(g.players[i].name)}</span>`;
+const coin = (n) => `🪙${n}`;
+
+// 국회 투표 창: voters 마다 👍/👎. 컴퓨터는 스스로 정함
+async function voteScreen(g, title, voters, tile, cost, cpuStyle) {
+  const votes = voters.map((p) => (p.cpu ? cpuVote(g, cpuStyle, tile, cost) : null));
+  const el = card(`<h2>🏛️ 국회 투표</h2><p class="lead">${title}</p>
+    <p class="hint">나라 금고가 넉넉한지, 약속에 맞는 사업인지 생각하고 골라요.</p>
+    <div class="votes">${voters.map((p, k) => `<div class="vote-row"><span class="who" style="--pc:${COLORS[p.i]}">${esc(p.name)}${p.cpu ? ' 🤖' : ''}</span>
+      ${p.cpu ? `<b class="cpu-vote">${votes[k] ? '👍 찬성' : '👎 반대'}</b>` : `<button class="btn vbtn" data-k="${k}" data-yes="1" type="button">👍 찬성</button><button class="btn vbtn" data-k="${k}" data-yes="0" type="button">👎 반대</button>`}</div>`).join('')}</div>
+    <div class="btns"><button class="btn primary" data-v="done" type="button" ${votes.includes(null) ? 'disabled' : ''}>투표 끝</button></div>`, { say: '국회 투표예요. ' + title.replace(/<[^>]+>/g, '') });
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('.vbtn'); if (!b) return;
+    const k = +b.dataset.k; votes[k] = b.dataset.yes === '1'; sfx('click');
+    $$(`.vbtn[data-k="${k}"]`, el).forEach((x) => x.classList.toggle('on', x === b));
+    $('[data-v="done"]', el).disabled = votes.includes(null);
+  });
+  // 모두 컴퓨터면 기다리지 않고 넘어감
+  if (votes.includes(null)) await pick(el, '[data-v="done"]'); else await wait(1100);
+  const yes = votes.filter(Boolean).length;
+  const passed = votes.length === 0 || yes * 2 > votes.length;
+  card(`<h2>🏛️ 투표 결과</h2><p class="big-result ${passed ? 'ok' : 'no'}">찬성 ${yes} / ${votes.length} → ${passed ? '통과! 👏' : '부결 🙅'}</p>
+    <p class="hint">${passed ? '국회가 허락했어요. 나라 돈을 쓸 수 있어요.' : '국회가 허락하지 않았어요. 이번엔 짓지 않아요.'}</p>`, { say: passed ? '통과' : '부결' });
+  sfx(passed ? 'good' : 'bad');
+  await wait(1300); closeCard();
+  return votes;
+}
+
+// 칸 이벤트 하나 처리. ctx: { cpuStyle } — 지금 차례가 컴퓨터면 자동으로 고름
+async function runEvent(g, ctx) {
+  const e = g.pending; if (!e) return;
+  const p = g.players[g.cur];
+  const auto = p.cpu;
+  const cs = choices(g);
+  const ok = (id) => cs.find((c) => c.id === id)?.ok;
+
+  // 컴퓨터 차례: 판단을 보여 주고 넘어감
+  if (auto) {
+    const [id, arg0] = cpuChoose(g, ctx.cpuStyle, g.players.map((q) => (q.cpu ? ctx.cpuStyle : 'wise')));
+    let arg = arg0;
+    // 컴퓨터가 국회 투표가 필요한 지출을 하려면 사람도 투표
+    if ((e.type === 'build' || e.type === 'upgrade') && id === 'yes' && e.needVote) {
+      const t = g.tiles[e.tile];
+      arg = { votes: await voteScreen(g, `${who(g, p.i)}이(가) <b>${PROJECTS[t.project].name}</b>에 ${coin(e.cost)}을 쓰려고 해요. 그러면 금고가 꼭 쓰는 돈(${coin(mustFor(g))})보다 적어져요.`, g.players.filter((q) => q.i !== p.i), e.tile, e.cost, ctx.cpuStyle) };
+    }
+    if (e.type === 'assembly' && id === 'propose') {
+      const t = g.tiles[arg.tile];
+      arg = { tile: arg.tile, votes: await voteScreen(g, `${who(g, p.i)}이(가) <b>${PROJECTS[t.project].name}</b>(${coin(assemblyTargets(g).find((x) => x.tile === arg.tile).cost)})을 올렸어요.`, g.players, arg.tile, assemblyTargets(g).find((x) => x.tile === arg.tile).cost, ctx.cpuStyle) };
+    }
+    const before = g.log.length;
+    choose(g, id, arg);
+    const msg = g.log.slice(before).map((l) => l.msg).join('<br>') || cpuLine(g, e, id);
+    if (msg) await info(`<h2>🤖 ${esc(p.name)}의 차례</h2><p class="lead">${eventTitle(g, e)}</p><p>${msg}</p>`, { auto: 1700, say: msg.replace(/<br>/g, '. ') });
+    return;
+  }
+
+  switch (e.type) {
+    case 'build': case 'upgrade': {
+      const t = g.tiles[e.tile], pr = PROJECTS[t.project];
+      const next = e.type === 'build' ? 0 : t.level + 1;
+      const isPm = pr.promise.includes(g.promise);
+      const pic = imgOr(bldArt(t.project, next), pr.emoji, 'card-pic');
+      const el = card(`<h2>${e.type === 'build' ? '🏗️ 사업을 시작할까요?' : '⬆️ 건물을 키울까요?'}</h2>
+        <div class="card-art">${pic}</div>
+        <p class="lead"><b>${pr.name}</b> ${LEVELS[next].name} · 나라 금고에서 <b>${coin(e.cost)}</b></p>
+        <ul class="facts">
+          ${isPm ? `<li>${PROMISES[g.promise].emoji} <b>국정 약속 사업</b>이에요! 해마다 결산 때 별 +${g.cfg.promiseStar}</li>` : '<li>약속 밖 사업이에요. 그래도 사람들이 이용하면 별을 받아요.</li>'}
+          <li>다른 사람이 이 칸에 오면 이용 별 +${g.cfg.visitStar[next]}</li>
+          ${e.needVote ? `<li class="warn">🏛️ 쓰고 나면 금고(${coin(g.treasury - e.cost)})가 꼭 쓰는 돈(${coin(mustFor(g))})보다 적어져요 → <b>국회 투표</b>가 필요해요</li>` : ''}
+          ${!ok('yes') ? '<li class="warn">금고가 모자라서 지금은 못 지어요.</li>' : ''}
+        </ul>
+        <div class="btns"><button class="btn primary" data-v="yes" type="button" ${ok('yes') ? '' : 'disabled'}>${e.type === 'build' ? '짓기' : '키우기'}</button><button class="btn" data-v="no" type="button">안 할래요</button></div>`,
+      { say: `${pr.name}. 나라 돈 ${e.cost}개가 들어요.` });
+      const v = await pick(el); closeCard();
+      let arg;
+      if (v === 'yes' && e.needVote) arg = { votes: await voteScreen(g, `${who(g, p.i)}이(가) <b>${pr.name}</b>에 ${coin(e.cost)}을 쓰려고 해요.`, g.players.filter((q) => q.i !== p.i), e.tile, e.cost, ctx.cpuStyle) };
+      choose(g, v, arg);
+      if (v === 'yes' && t.owner === p.i && (e.type === 'build' ? t.level === 0 : t.level === next)) sfx('build');
+      return;
+    }
+    case 'own': return info(`<h2>🏰 랜드마크!</h2><p>${PROJECTS[g.tiles[e.tile].project].name}은(는) 이미 랜드마크예요. 더 키울 수 없어요.</p>`).then(() => choose(g, 'ok'));
+    case 'visit': {
+      const t = g.tiles[e.tile];
+      sfx('star');
+      await info(`<h2>👨‍👩‍👧 국민이 이용해요</h2><div class="card-art">${imgOr(bldArt(t.project, t.level), PROJECTS[t.project].emoji, 'card-pic')}</div>
+        <p class="lead">${who(g, p.i)}이(가) ${who(g, e.owner)}의 <b>${PROJECTS[t.project].name}</b>을(를) 이용했어요.</p><p>${who(g, e.owner)} 별 <b>+${e.stars}</b> ⭐ — 나라 사업은 많은 사람이 함께 써요.</p>`, { say: `${PROJECTS[t.project].name}을 이용했어요` });
+      return choose(g, 'ok');
+    }
+    case 'start': return info('<h2>🏁 세금 날 칸</h2><p>여기를 지나면 새해가 시작돼요. 세금이 들어오고, 꼭 쓰는 돈이 먼저 나가요.</p>').then(() => choose(g, 'ok'));
+    case 'rest': return info(`<h2>😴 한 번 쉬어요</h2><p>${esc(p.name)}은(는) 빚 도깨비 동굴에서 이번 차례를 쉬어요.</p>`).then(() => choose(g, 'ok'));
+    case 'news': return newsEvent(g, e, p, ok);
+    case 'cave': {
+      const goblin = art('art/goblin', 'd0/goblin');
+      if (e.free) return info(`<h2>👹 빚 도깨비 동굴</h2><div class="card-art">${imgOr(goblin, '👹', 'card-pic')}</div><p>나라 빚이 없어서 도깨비가 심심해해요. 그냥 지나가요! 😊</p>`).then(() => choose(g, 'ok'));
+      const el = card(`<h2>👹 빚 도깨비 동굴</h2><div class="card-art">${imgOr(goblin, '👹', 'card-pic')}</div>
+        <p class="lead">나라 빚이 <b>${g.goblins}마리</b> 있어요. 이자 때문에 다음 차례를 한 번 쉬어야 해요.</p>
+        <p class="hint">빚을 하나 갚으면(${coin(g.cfg.debtCoins)}) 쉬지 않고, 별 +1을 받아요.</p>
+        <div class="btns"><button class="btn primary" data-v="repay" type="button" ${ok('repay') ? '' : 'disabled'}>💪 빚 갚기</button><button class="btn" data-v="ok" type="button">그냥 쉴게요</button></div>`, { say: '빚 도깨비 동굴이에요' });
+      const v = await pick(el); closeCard(); choose(g, v); if (v === 'repay') sfx('good'); return;
+    }
+    case 'assembly': {
+      const ts = assemblyTargets(g);
+      const el = card(`<h2>🏛️ 국회</h2><p class="lead">새로 짓거나 키울 사업 하나를 국회에 올려요. 모두 투표해서 반이 넘게 찬성하면 나라 금고로 지어요.</p>
+        <div class="list">${ts.map((x) => { const t = g.tiles[x.tile], pr = PROJECTS[t.project]; return `<button class="btn item" data-v="${x.tile}" type="button">${pr.emoji} ${pr.name} ${t.owner === null ? '짓기' : '키우기'} ${coin(x.cost)}${pr.promise.includes(g.promise) ? ` ${PROMISES[g.promise].emoji}` : ''}</button>`; }).join('') || '<p class="hint">지금 금고로 할 수 있는 사업이 없어요.</p>'}</div>
+        <div class="btns"><button class="btn" data-v="no" type="button">올리지 않기</button></div>`, { say: '국회예요. 사업 하나를 올려요.' });
+      const v = await pick(el); closeCard();
+      if (v === 'no') return choose(g, 'no');
+      const tile = +v, x = ts.find((y) => y.tile === tile);
+      const votes = await voteScreen(g, `${who(g, p.i)}이(가) <b>${PROJECTS[g.tiles[tile].project].name}</b>(${coin(x.cost)})을 올렸어요.`, g.players, tile, x.cost, ctx.cpuStyle);
+      choose(g, 'propose', { tile, votes });
+      return;
+    }
+    case 'mailbox': {
+      const el = card(`<h2>📮 소원 우체통</h2><p class="lead">국민이 보낸 편지예요. 내년 예산에 넣을 소원 하나를 골라요.</p>
+        <div class="letters">${e.letters.map((id) => { const L = LETTERS.find((l) => l.id === id); return `<button class="letter" data-v="${id}" type="button"><small>${esc(L.from)}</small><span>“${esc(L.text)}”</span><b>${PROJECTS[L.project].emoji} ${PROJECTS[L.project].name} 비용 −1</b></button>`; }).join('')}</div>`,
+      { say: '소원 우체통이에요. 편지 하나를 골라요.' });
+      const v = await pick(el); closeCard(); choose(g, v); sfx('star');
+      return info(`<h2>📮 소원을 예산에 넣었어요</h2><p>이렇게 국민이 직접 예산을 제안하는 것을 <b>국민참여예산</b>이라고 해요. ${esc(p.name)} 별 +1 ⭐</p>`, { auto: SET.fast ? 1 : 0 });
+    }
+    case 'piggy': {
+      const el = card(`<h2>🐷 비상 저금통</h2><p class="lead">나라 금고에서 저금통으로 옮겨 둘까요? 지금 금고 ${coin(g.treasury)}, 저금통 ${coin(g.piggy)}</p>
+        <p class="hint">갑자기 나쁜 일이 생겼을 때 저금통으로 막으면 별 +1! 이렇게 미리 떼어 두는 돈을 <b>예비비</b>라고 해요.</p>
+        <div class="btns">${[1, 2, 3].map((n) => `<button class="btn" data-v="${n}" type="button" ${ok(n) ? '' : 'disabled'}>${coin(n)} 모으기</button>`).join('')}<button class="btn" data-v="0" type="button">안 모을래요</button></div>`, { say: '비상 저금통이에요' });
+      const v = +(await pick(el)); closeCard(); choose(g, v); if (v) sfx('coin'); return;
+    }
+    case 'check': {
+      const q = CHECKS.find((x) => x.id === e.check);
+      const el = card(`<h2>🔍 장부 점검</h2><p class="lead">${esc(q.q)} 나라 돈이 새는 줄을 찾아요.</p>
+        <div class="list">${q.rows.map((r, k) => `<button class="btn item ledger" data-v="${k}" type="button">${esc(r)}</button>`).join('')}</div>`, { say: '장부 점검이에요. 이상한 줄을 찾아요.' });
+      const v = +(await pick(el)); closeCard(); choose(g, v);
+      sfx(e.correct ? 'star' : 'bad');
+      return info(`<h2>${e.correct ? '🎉 찾았어요!' : '🤔 아쉬워요'}</h2><p>${esc(q.tip)}</p>${e.correct ? `<p>${esc(p.name)} 별 +1 ⭐, 아낀 돈 🪙1이 금고로!</p>` : `<p>정답: ${esc(q.rows[q.answer])}</p>`}`);
+    }
+    default: choose(g, 'ok');
+  }
+}
+
+async function newsEvent(g, e, p, ok) {
+  const n = NEWS.find((x) => x.id === e.news);
+  const pic = imgOr(art(`news/${n.id}`), n.emoji, 'card-pic');
+  if (e.good) {
+    sfx('good');
+    await info(`<h2>📰 나라 뉴스</h2><div class="card-art">${pic}</div><p class="lead"><b>${n.name}</b> 나라 금고 +${n.gain} 🪙</p><p class="hint">${esc(n.tip)}</p>`, { say: n.name, cls: 'news good' });
+    return choose(g, 'ok');
+  }
+  sfx('bad');
+  const opts = [
+    ['treasury', `🪙 금고에서 내기`, `금고 ${g.treasury} → ${g.treasury - e.cost}`],
+    ...(g.mode === 'family' ? [['piggy', `🐷 저금통으로 막기`, `저금통 ${g.piggy} · 미리 준비했으니 별 +1`]] : []),
+    ['cut', '✂️ 사업 줄이기', '지은 건물 하나를 한 단계 줄여 돈을 마련해요'],
+    ['debt', '👹 빚 도깨비 부르기', `빌려서 내요 · 해마다 이자 🪙1 · 못 갚으면 끝날 때 별 −${g.cfg.debtPenalty}`]
+  ];
+  const el = card(`<h2>📰 나라 뉴스</h2><div class="card-art">${pic}</div>
+    <p class="lead"><b>${n.name}</b> 복구하는 데 <b>🪙${e.cost}</b>이 필요해요.</p>
+    ${e.guarded ? `<p class="good-note">👍 미리 지어 둔 건물 덕분에 피해가 ${g.cfg.guardCut}만큼 줄었어요!</p>` : `<p class="hint">💡 ${esc(n.tip)}</p>`}
+    <div class="list">${opts.map(([id, label, sub]) => `<button class="btn item" data-v="${id}" type="button" ${ok(id) ? '' : 'disabled'}><b>${label}</b><small>${sub}</small></button>`).join('')}</div>`, { say: `${n.name}. 복구에 나라 돈 ${e.cost}개가 필요해요.`, cls: 'news bad' });
+  const v = await pick(el); closeCard();
+  let arg;
+  if (v === 'cut') {
+    const own = g.tiles.filter((t) => t.owner !== null);
+    const el2 = card(`<h2>✂️ 어떤 사업을 줄일까요?</h2><p class="hint">줄인 건물은 한 단계 작아지고, 작은 건물은 없어져요. 약속 사업은 아껴 두면 좋아요.</p>
+      <div class="list">${own.map((t) => `<button class="btn item" data-v="${t.i}" type="button">${PROJECTS[t.project].emoji} ${PROJECTS[t.project].name} (${LEVELS[t.level].name}) · ${esc(g.players[t.owner].name)}${PROJECTS[t.project].promise.includes(g.promise) ? ` ${PROMISES[g.promise].emoji}` : ''}</button>`).join('')}</div>`);
+    arg = +(await pick(el2)); closeCard();
+  }
+  choose(g, v, arg);
+}
+
+function eventTitle(g, e) {
+  const t = e.tile !== undefined ? g.tiles[e.tile] : null;
+  return { build: `🏗️ ${t && PROJECTS[t.project].name} 칸`, upgrade: `⬆️ ${t && PROJECTS[t.project].name} 칸`, news: '📰 나라 뉴스', cave: '👹 빚 도깨비 동굴', assembly: '🏛️ 국회', mailbox: '📮 소원 우체통', piggy: '🐷 저금통', check: '🔍 장부 점검', visit: '👨‍👩‍👧 이용', start: '🏁 세금 날', rest: '😴 쉬기', own: '🏰 랜드마크' }[e.type] || '';
+}
+function cpuLine(g, e, id) {
+  if (e.type === 'build' || e.type === 'upgrade') return id === 'yes' ? '' : '이번에는 짓지 않고 나라 돈을 아껴 두기로 했어요.';
+  if (e.type === 'piggy') return id ? '' : '이번엔 저금하지 않았어요.';
+  if (e.type === 'assembly' && id === 'no') return '이번엔 국회에 올리지 않았어요.';
+  return '';
+}
+
+// ---- ui/app.js ----
+// 화면 흐름: 처음 → 준비(모드·사람·약속) → 판(차례 반복) → 끝(결과·결과지)
+
+const app = document.getElementById('app');
+const DEFAULT_NAMES = ['하늘', '바다', '들꽃', '솔잎'];
+const CPU_NAME = '똑똑 장관';
+let G = null;          // 지금 판
+let busy = false;
+
+// ---------- 처음 화면 ----------
+function showTitle() {
+  G = null;
+  music('opening');
+  const cover = art('art/cover', 'd0/cover');
+  app.className = 'scr-title';
+  app.innerHTML = `<div class="title-wrap">
+    ${cover ? `<img class="cover" src="${cover}" alt="">` : ''}
+    <div class="title-box">
+      <h1>우리나라 만들기</h1><p class="sub">한 바퀴 편 · 정해진 나라 돈으로 3년 동안 나라를 꾸려요</p>
+      <div class="mode-btns">
+        <button class="btn mode kid" data-mode="kid" type="button"><span>🧒</span><b>아이 모드</b><small>나 + 컴퓨터 장관 · 16칸 · 약 15분</small></button>
+        <button class="btn mode family" data-mode="family" type="button"><span>👨‍👩‍👧‍👦</span><b>가족 모드</b><small>2~4명 · 24칸 · 약 30분</small></button>
+      </div>
+      <div class="set-row">${setButtons()}</div>
+      <button class="btn link" data-how type="button">❓ 어떻게 해요?</button>
+      <p class="credit">그림: OpenAI 이미지 생성 AI · 음악: Pixabay Music·Kenney(무료 음원) · 게임 속 돈은 가상이에요</p>
+    </div></div>`;
+  app.onclick = (e) => {
+    const m = e.target.closest('[data-mode]'); if (m) return showSetup(m.dataset.mode);
+    if (e.target.closest('[data-how]')) return howTo();
+    setClick(e);
+  };
+}
+
+function setButtons() {
+  return `<button class="btn tiny" data-set="sound" type="button" aria-pressed="${SET.sound}">${SET.sound ? '🔊' : '🔈'} 소리</button>
+    <button class="btn tiny" data-set="music" type="button" aria-pressed="${SET.music}">🎵 음악 ${SET.music ? '켬' : '끔'}</button>
+    <button class="btn tiny" data-set="speak" type="button" aria-pressed="${SET.speak}">🗣️ 읽어 주기 ${SET.speak ? '켬' : '끔'}</button>
+    <button class="btn tiny" data-set="big" type="button" aria-pressed="${SET.big}">🔎 글자 크게</button>
+    <button class="btn tiny" data-set="calm" type="button" aria-pressed="${SET.calm}">🐢 움직임 줄이기</button>`;
+}
+function setClick(e) {
+  const b = e.target.closest('[data-set]'); if (!b) return false;
+  const k = b.dataset.set; SET[k] = !SET[k]; saveSet(); sfx('click');
+  const wrap = b.parentElement; wrap.innerHTML = setButtons();
+  if (k === 'speak' && SET.speak) speak('읽어 주기를 켰어요');
+  if (k === 'music') bgmSync();
+  return true;
+}
+
+async function howTo() {
+  await info(`<h2>❓ 어떻게 해요?</h2>
+    <ol class="how">
+      <li>🎲 주사위를 굴려 판을 돌아요. <b>한 바퀴 = 1년</b>, 3년 하면 끝!</li>
+      <li>🏁 누가 처음 세금 날을 지나면 새해: 세금이 <b>나라 금고</b>에 들어오고 🔒 꼭 쓰는 돈이 먼저 나가요.</li>
+      <li>🏗️ 사업 칸에서 나라 금고로 건물을 지어요. 다른 사람이 오면 내가 별 ⭐</li>
+      <li>📰 나라 뉴스는 갑자기 생기는 일! 🐷 저금통·✂️ 사업 줄이기·👹 빚 도깨비 중에 골라 막아요.</li>
+      <li>⭐ 해마다 <b>국정 약속</b>에 맞는 건물이 별을 받아요.</li>
+      <li>🏆 별이 가장 많은 사람이 1등! 하지만 <b>나라 금고가 바닥나면 모두 함께 져요.</b></li>
+    </ol>`, { ok: '알겠어요' });
+}
+
+// ---------- 준비 ----------
+function showSetup(mode) {
+  const kid = mode === 'kid';
+  let n = kid ? 1 : 2;
+  let promise = PROMISE_BY_MODE[mode][0];
+  app.className = 'scr-setup';
+  const draw = () => {
+    app.innerHTML = `<div class="setup">
+      <h2>${kid ? '🧒 아이 모드' : '👨‍👩‍👧‍👦 가족 모드'} 준비</h2>
+      ${kid ? '' : `<div class="field"><label>몇 명이 해요?</label><div class="seg">${[2, 3, 4].map((k) => `<button class="btn${k === n ? ' on' : ''}" data-n="${k}" type="button">${k}명</button>`).join('')}</div></div>`}
+      <div class="field"><label>장관 이름 <small>(저장하지 않아요)</small></label>
+        <div class="names">${Array.from({ length: n }, (_, i) => `<span class="name-in" style="--pc:${COLORS[i]}">${PAWN_EMO[i]}<input maxlength="6" data-name="${i}" value="${esc(kid ? '나' : DEFAULT_NAMES[i])}" aria-label="${i + 1}번 장관 이름"></span>`).join('')}
+        ${kid ? `<span class="name-in cpu" style="--pc:${COLORS[1]}">${PAWN_EMO[1]} ${CPU_NAME} 🤖</span>` : ''}</div></div>
+      <div class="field"><label>우리 나라의 <b>국정 약속</b>을 함께 골라요</label>
+        <div class="promises">${PROMISE_BY_MODE[mode].map((id) => `<button class="pcard${id === promise ? ' on' : ''}" data-pm="${id}" type="button"><span>${imgOr(art(`icon/promise_${id}`), PROMISES[id].emoji, 'pm-big')}</span><b>${PROMISES[id].name}</b>
+          <small>${Object.values(PROJECTS).filter((p) => p.promise.includes(id)).map((p) => p.emoji + p.name).join(' ')}</small></button>`).join('')}</div>
+        <p class="hint">약속에 맞는 건물을 지으면 해마다 결산 때 별을 받아요. 약속을 지켰는지 확인하는 것을 <b>결산</b>이라고 해요.</p></div>
+      <div class="btns"><button class="btn" data-back type="button">← 처음으로</button><button class="btn primary" data-go type="button">시작! 🎲</button></div>
+    </div>`;
+  };
+  draw();
+  app.onclick = (e) => {
+    const nb = e.target.closest('[data-n]'); if (nb) { keepNames(); n = +nb.dataset.n; draw(); restoreNames(); return; }
+    const pm = e.target.closest('[data-pm]'); if (pm) { keepNames(); promise = pm.dataset.pm; draw(); restoreNames(); sfx('click'); return; }
+    if (e.target.closest('[data-back]')) return showTitle();
+    if (e.target.closest('[data-go]')) {
+      const names = $$('[data-name]').map((x, i) => (x.value.trim() || DEFAULT_NAMES[i]).slice(0, 6));
+      const players = kid ? [{ name: names[0] }, { name: CPU_NAME, cpu: true }] : names.map((name) => ({ name }));
+      startGame({ mode, players, promise, seed: Number(HASH.seed) || randomSeed() });
+    }
+  };
+  let saved = [];
+  function keepNames() { saved = $$('[data-name]').map((x) => x.value); }
+  function restoreNames() { $$('[data-name]').forEach((x, i) => { if (saved[i] !== undefined) x.value = saved[i]; }); }
+}
+
+// ---------- 판 ----------
+function startGame(opts) {
+  G = createGame(opts);
+  G.cpuStyle = 'wise';
+  if (HASH.auto) G.players.forEach((p) => { p.cpu = true; });
+  app.className = 'scr-game ' + G.mode;
+  app.innerHTML = `<div class="game">
+    <div class="board-wrap">${boardHtml(G)}</div>
+    <aside class="side">
+      <div class="players"></div>
+      <div class="log" aria-live="polite"></div>
+      <div class="set-row small">${setButtons()}<button class="btn tiny" data-quit type="button">🏠 처음</button></div>
+    </aside></div>`;
+  app.onclick = async (e) => {
+    if (setClick(e)) return;
+    if (e.target.closest('.roll')) return turn();
+    if (e.target.closest('[data-quit]')) { const el = card('<h2>처음으로 갈까요?</h2><p>지금 판은 사라져요.</p><div class="btns"><button class="btn primary" data-v="y" type="button">처음으로</button><button class="btn" data-v="n" type="button">계속하기</button></div>'); const v = await pick(el); closeCard(); if (v === 'y') showTitle(); }
+  };
+  window.onresize = () => placePawns(G, app);
+  renderSide();
+  requestAnimationFrame(() => placePawns(G, app));
+  yearIntro(true).then(() => nextTurnPrompt());
+}
+
+function renderHud() { const hud = $('.hud', app); if (hud) { const keep = $('.die', hud).textContent; hud.innerHTML = hudHtml(G); $('.die', hud).textContent = keep; } }
+function renderSide() {
+  $('.players', app).innerHTML = G.players.map((p) => {
+    const blds = G.tiles.filter((t) => t.owner === p.i).length;
+    const debt = G.debtBy.filter((x) => x === p.i).length;
+    return `<div class="pl${p.i === G.cur ? ' cur' : ''}" style="--pc:${COLORS[p.i]}"><span class="pl-pawn">${imgOr(art(`pawn/p${p.i}`), PAWN_EMO[p.i])}</span>
+      <b>${esc(p.name)}${p.cpu ? ' 🤖' : ''}</b><span class="pl-stars">⭐ ${p.stars}</span><small>🏗️ ${blds}${debt ? ` · 👹 ${debt}` : ''}${p.skip ? ' · 😴' : ''}</small></div>`;
+  }).join('');
+  $('.log', app).innerHTML = G.log.slice(-7).reverse().map((l) => `<p class="lg ${l.kind}">${esc(l.msg)}</p>`).join('');
+}
+function refreshAll() { G.tiles.forEach((t) => refreshTile(G, app, t.i)); renderHud(); renderSide(); placePawns(G, app); }
+
+function nextTurnPrompt() {
+  if (!G || G.over) return;
+  const p = G.players[G.cur];
+  const tn = $('.turn-name', app); if (tn) tn.innerHTML = `<span style="--pc:${COLORS[p.i]}" class="who">${esc(p.name)}</span> 차례${p.skip ? ' (쉬어요)' : ''}`;
+  const btn = $('.roll', app); if (btn) { btn.disabled = p.cpu; btn.textContent = p.cpu ? '🤖 생각 중…' : '🎲 주사위 굴리기'; }
+  renderSide(); placePawns(G, app);
+  if (!p.cpu) speak(`${p.name} 차례예요`);
+  if (p.cpu) setTimeout(turn, SET.fast ? 10 : 700);
+}
+
+async function turn() {
+  if (busy || !G || G.over) return;
+  busy = true;
+  try {
+    const p = G.players[G.cur];
+    const yearBefore = G.year, logBefore = G.log.length;
+    const die = $('.die', app);
+    if (!p.skip) { sfx('dice'); for (let k = 0; k < (SET.calm || SET.fast ? 1 : 8); k++) { die.textContent = '⚀⚁⚂⚃⚄⚅'[Math.floor(Math.random() * 6)]; await wait(60); } }
+    const from = p.pos;
+    const r = roll(G);
+    if (r.die) {
+      die.textContent = '⚀⚁⚂⚃⚄⚅'[r.die - 1] + ' ' + r.die;
+      // 한 칸씩 이동
+      const n = G.tiles.length, to = p.pos;
+      for (let k = 1; k <= r.die; k++) { p.pos = (from + k) % n; placePawns(G, app, p.i); sfx('step'); await wait(SET.calm ? 60 : 210); }
+      p.pos = to;
+    }
+    if (G.year !== yearBefore || (G.over && G.result?.why === 'done')) { renderHud(); await yearIntro(false, logBefore); }
+    if (G.over) return showEnd();
+    renderHud(); renderSide();
+    await runEvent(G, { cpuStyle: G.cpuStyle });
+    refreshAll();
+    if (G.over) return showEnd();
+    endTurn(G);
+    busy = false;
+    nextTurnPrompt();
+  } finally { busy = false; }
+}
+
+// 새해 창: 세금·꼭 쓰는 돈·이자·지난해 결산
+async function yearIntro(first, logFrom = 0) {
+  if (!G) return;
+  sfx('year');
+  if (!G.over) music(G.year === 2 ? 'village2' : 'village');
+  const last = G.history[G.history.length - 1];
+  const lines = G.log.slice(first ? 0 : logFrom).filter((l) => l.kind === 'year' || l.kind === 'debt' || l.msg.startsWith('🪙')).map((l) => `<li>${esc(l.msg)}</li>`).join('');
+  const settle = !first && last ? `<div class="settle"><h3>⭐ ${last.year}년차 결산</h3><p>국정 약속 「${PROMISES[G.promise].name}」에 맞는 건물 <b>${last.promiseBuildings}곳</b> → 주인마다 별 +${G.cfg.promiseStar}씩</p></div>` : '';
+  if (G.over) { await info(`<h2>🏁 3년이 끝났어요!</h2>${settle}<ul class="facts">${lines}</ul>`, { ok: '결과 보기', say: '3년이 끝났어요' }); return; }
+  await info(`<h2>🏁 ${G.year}년차 ${first ? '시작!' : '새해!'}</h2>${settle}
+    <div class="tax"><span class="die big">${'⚀⚁⚂⚃⚄⚅'[G.lastTax.die - 1]}</span><p>경기 주사위 <b>${G.lastTax.die}</b> → <b>${G.lastTax.band}</b><br>세금 <b>🪙${G.lastTax.tax}</b>이 나라 금고에 들어왔어요.</p></div>
+    <ul class="facts">${lines}</ul>
+    <p class="hint">🔒 꼭 쓰는 돈(국방·학교·기초 복지)은 법으로 정해져서 먼저 나가요. 이것을 <b>의무지출</b>이라고 해요. 남은 돈 🪙${G.treasury}으로 1년을 꾸려요.</p>`,
+  { ok: '좋아요, 시작!', say: `${G.year}년차예요. 세금 ${G.lastTax.tax}개가 들어왔어요.`, auto: G.players.every((p) => p.cpu) ? 900 : 0 });
+  renderHud(); renderSide();
+}
+
+// ---------- 끝 ----------
+function showEnd() {
+  const r = G.result;
+  if (r.why === 'bankrupt') { sfx('bad'); music('disaster'); } else { fanfare(); music('opening'); }
+  app.className = 'scr-end';
+  const bank = r.why === 'bankrupt';
+  const pc = promiseCount(G), full = promiseTotal(G);
+  const titleEmo = { '으뜸 나라': '🏆', '튼튼 나라': '🌳', '새싹 나라': '🌱' }[r.title] || '💥';
+  app.innerHTML = `<div class="end">
+    <h1>${titleEmo} ${bank ? '나라 살림이 멈췄어요' : `우리나라는 「${r.title}」`}</h1>
+    ${bank ? '<p class="lead">나라 금고가 바닥나고 더 빌릴 수도 없었어요. 모두 함께 졌어요. 다음엔 저금통과 약속을 먼저 챙겨 봐요!</p>' : `
+    <div class="rank">${r.rank.map((x, k) => `<div class="rk${k === 0 ? ' first' : ''}" style="--pc:${COLORS[x.i]}"><span>${k + 1}등</span><b>${esc(x.name)}</b><span>⭐ ${x.stars}</span></div>`).join('')}</div>`}
+    <div class="stats">
+      <div>${PROMISES[G.promise].emoji} 약속 건물 <b>${pc}/${full}</b></div>
+      <div>👹 남은 빚 <b>${G.goblins}</b></div>
+      <div>🏦 남은 금고 <b>🪙${G.treasury}</b></div>
+      <div>🏗️ 지은 사업 <b>${G.tiles.filter((t) => t.owner !== null).length}</b></div>
+    </div>
+    <div class="learn"><h3>📘 오늘 해 본 나라살림</h3><ul>
+      <li>🏁 <b>세입</b>: 경기가 좋으면 세금이 더 걷히고, 나쁘면 덜 걷혀요.</li>
+      <li>🔒 <b>의무지출</b>: 법으로 정한 돈은 먼저 나가서, 쓸 수 있는 돈은 생각보다 적어요.</li>
+      <li>🏗️ <b>예산 편성·국회 심의</b>: 돈이 모자랄 땐 고르고, 국회의 허락을 받아요.</li>
+      <li>🐷 <b>예비비</b>: 갑자기 생기는 일에 대비해 떼어 둔 돈이에요.</li>
+      <li>👹 <b>국채</b>: 빌리면 지금은 편하지만 이자와 갚을 돈이 남아요.</li>
+      <li>⭐ <b>결산</b>: 1년이 끝나면 약속대로 썼는지 확인해요.</li>
+    </ul></div>
+    <div class="quiz-result"></div>
+    <div class="btns"><button class="btn" data-quiz type="button">📝 퀴즈 3문제</button><button class="btn" data-print type="button">🖨️ 결과지 인쇄</button><button class="btn primary" data-again type="button">다시 하기</button></div>
+  </div>`;
+  speak(bank ? '나라 살림이 멈췄어요' : `우리나라는 ${r.title}예요. 1등은 ${r.rank[0].name}`);
+  app.onclick = (e) => {
+    if (e.target.closest('[data-again]')) showTitle();
+    if (e.target.closest('[data-print]')) window.print();
+    if (e.target.closest('[data-quiz]')) runQuiz();
+  };
+  window.__lastResult = { title: r.title, why: r.why, rank: r.rank, promise: pc, full, goblins: G.goblins, treasury: G.treasury, turns: G.turn };
+}
+
+// 마무리 퀴즈 3문제(저장·전송 없음)
+async function runQuiz() {
+  const pool = [...QUIZ].sort(() => Math.random() - 0.5).slice(0, 3);
+  let score = 0;
+  for (const [k, q] of pool.entries()) {
+    const opts = q.a.map((t, i) => ({ t, ok: i === 0 })).sort(() => Math.random() - 0.5);
+    const el = card(`<h2>📝 퀴즈 ${k + 1}/3</h2><p class="lead">${esc(q.q)}</p><div class="list">${opts.map((o, i) => `<button class="btn item" data-v="${i}" type="button">${esc(o.t)}</button>`).join('')}</div>`, { say: q.q });
+    const v = +(await pick(el)); closeCard();
+    const right = opts[v].ok; if (right) score++;
+    sfx(right ? 'star' : 'bad');
+    await info(`<h2>${right ? '⭕ 맞았어요!' : '❌ 아쉬워요'}</h2>${right ? '' : `<p>정답: <b>${esc(q.a[0])}</b></p>`}<p>${esc(q.why)}</p>`);
+  }
+  const box = $('.quiz-result', app); if (box) box.innerHTML = `<p class="lead">📝 퀴즈 <b>${score}/3</b> 맞혔어요!</p>`;
+}
+
+applySet();
+if (HASH.fast) SET.fast = true;
+if (HASH.mode) {
+  const mode = HASH.mode === 'kid' ? 'kid' : 'family';
+  const n = mode === 'kid' ? 1 : Math.min(4, Math.max(2, Number(HASH.n) || 2));
+  const players = mode === 'kid' ? [{ name: '나' }, { name: CPU_NAME, cpu: true }] : DEFAULT_NAMES.slice(0, n).map((name) => ({ name }));
+  startGame({ mode, players, promise: HASH.promise || PROMISE_BY_MODE[mode][0], seed: Number(HASH.seed) || randomSeed() });
+} else showTitle();
+
+})();
+</script>
+</body>
+</html>
