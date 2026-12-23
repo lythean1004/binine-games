@@ -327,6 +327,21 @@
       "files": ["index.html"]
     },
     {
+      "slug": "cube-3d",
+      "title": "3D 큐브 맞추기",
+      "emoji": "🧊",
+      "color": "#1d5a4e",
+      "category": "game",
+      "genre": "퍼즐",
+      "summary": "3D 큐브를 손으로 밀어 맞춰요. 초급·중급·고급 방법을 고르고, 막히면 힌트가 할 일과 공식을 글로 알려 줘요.",
+      "source": "../큐브 맞추기",
+      "files": ["index.html"],
+      "home": "top-left",
+      "replace": {
+        "</style>": "#menu{padding-top:54px}#bar{padding-left:92px}@media(max-width:480px){#bar{padding-left:38px}}</style>"
+      }
+    },
+    {
       "slug": "braille",
       "title": "훈맹정음 점자 변환기",
       "emoji": "⠓",

@@ -43,6 +43,7 @@
 | 💬 [스몰토크 게임](https://lythean1004.github.io/binine-games/games/smalltalk-game/) | 가족 | 질문 카드를 뽑아 돌아가며 이야기하기, 카드·돌림판·꼬리 질문·주사위 말판 4가지 방식, 8주제 200문제, 대답 타이머 |
 | 📜 [속담 이어 말하기](https://lythean1004.github.io/binine-games/games/proverb-relay/) | 낱말 | 속담 앞부분을 보고 뒷부분 잇기, 보기·조각·쓰기·말하기·거꾸로 × 혼자·빨리·차례, 속담 120개·그림 힌트·복습 노트 |
 | 🎯 [3D 슈팅 대결](https://lythean1004.github.io/binine-games/games/shoot3d-duel/) | 슈팅 | W·A·S·D로 걷고 F로 저격, 블록·옥상·숲·우주 맵 4개에서 컴퓨터와 1:1 5판 3선승, 난이도 3단계·마네킹 저격 연습 |
+| 🧊 [3D 큐브 맞추기](https://lythean1004.github.io/binine-games/games/cube-3d/) | 퍼즐 | 맞추는 방법 3가지(초급·중급·고급)와 섞는 정도 3가지, 막히면 할 일과 공식을 글로 알려 주는 힌트, 공식 글자 읽는 법 |
 
 ### 배움 프로그램
 
