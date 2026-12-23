@@ -51,6 +51,7 @@
 | ⠓ [훈맹정음 점자 변환기](https://lythean1004.github.io/binine-games/games/braille/) | 한글을 한국 점자로 바꾸고, 퀴즈로 점자 읽는 법을 익혀요 |
 | 🖍️ [세종대왕의 빨간펜](https://lythean1004.github.io/binine-games/games/red-pen/) | 맞춤법 문제와 받아쓰기를 세종대왕이 빨간펜으로 채점해 줘요 |
 | 🧺 [나라의 장바구니](https://lythean1004.github.io/binine-games/games/nara-basket/) | 꼬마 조달관이 AI 비서 나래와 마을 1년 예산으로 주민 부탁을 해결하는 조달 교육 게임 (2026 조달청 AI 게임 공모전 출품작) |
+| 💡 [꺼진 불을 켜라!](https://lythean1004.github.io/binine-games/games/light-on-village/) | 꼬마 예산 지킴이가 빈이네 마을의 꺼진 불을 예산으로 다시 켜고 재난을 막으며 나라살림을 배우는 RPG (2026 대국민 재정교육 아이디어 공모전 출품작) |
 
 ### 기타 작품
 

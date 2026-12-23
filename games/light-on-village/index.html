@@ -1,0 +1,4182 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="../../shared/home-button.js" data-pos="bottom-left"></script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>꺼진 불을 켜라! — 빈이네 마을 나라살림</title>
+<style>
+/* 꺼진 불을 켜라! v2 — 밝은 마을 RPG (태블릿 가로 기준) */
+:root {
+  --sky: #cfeefc; --cream: #fff8e8; --paper: #fffdf5; --ink: #3a2e22; --muted: #7a6a58; --wood: #a5713f; --wood-d: #7b4f28;
+  --leaf: #4caf50; --gold: #ffcb3d; --orange: #ff8a3d; --orange-d: #c9601f; --red: #e45b5b;
+  --nation: #3b6fd8; --together: #8a4fd8; --local: #2f9e7a;
+  --font: "Jua", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--sky); color: var(--ink); font-family: var(--font); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; user-select: none; }
+button { font-family: inherit; font-size: inherit; }
+#app { position: fixed; inset: 0; }
+
+.btn { appearance: none; border: 0; border-radius: 16px; padding: 12px 22px; min-height: 48px; font-weight: 800; font-size: 18px; cursor: pointer;
+  background: var(--orange); color: #fff; box-shadow: 0 4px 0 var(--orange-d); }
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--orange-d); }
+.btn.ghost { background: #efe3c8; color: var(--ink); box-shadow: 0 4px 0 #cdb98f; }
+.btn.big { font-size: 24px; padding: 16px 40px; }
+.btn:focus-visible, .pick:focus-visible, .w-bld:focus-visible, .w-key:focus-visible, .w-act:focus-visible { outline: 4px solid #2b6cb0; outline-offset: 3px; }
+
+/* ---------- 표지 ---------- */
+.cover2 { position: absolute; inset: 0; background: var(--sky) center/cover no-repeat; display: flex; flex-direction: column; align-items: center; }
+.cover2-title { margin-top: 5vh; text-align: center; }
+.cover2-title h1 { margin: 0; font-size: clamp(40px, 7vw, 78px); color: #fff; text-shadow: 0 4px 0 #e98b3a, 0 8px 18px rgba(0,0,0,.25); letter-spacing: 2px; }
+.cover2-title p { margin: 6px 0 0; font-size: clamp(20px, 2.6vw, 30px); color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.cover2-actions { margin-top: auto; margin-bottom: 9vh; }
+.credit2 { position: absolute; bottom: 8px; margin: 0; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+
+/* ---------- 이야기 ---------- */
+.story { position: absolute; inset: 0; background: #eaf6ff center/cover no-repeat; }
+.story-dots { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; }
+.story-dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.6); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.story-dots i.on { background: var(--gold); }
+
+/* ---------- 설명 판 ---------- */
+.scr-board, .helpov { background: var(--sky); }
+.board { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: min(96vw, calc(86vh * 1.5)); aspect-ratio: 3 / 2;
+  background: var(--cream) center/100% 100% no-repeat; }
+.board-in { position: absolute; left: 14%; right: 14%; top: 20%; bottom: 20%; display: flex; flex-direction: column; justify-content: center; gap: 1.2vmin; overflow: hidden; }
+.board-in h2 { margin: 0 0 .6vmin; text-align: center; font-size: clamp(22px, 3.6vmin, 40px); color: var(--wood-d); }
+.board-in p { margin: 0; }
+.b-rows { display: grid; gap: 1.4vmin; }
+.b-row { display: flex; gap: 12px; align-items: flex-start; font-size: clamp(15px, 2.2vmin, 22px); line-height: 1.45; }
+.b-ic { font-size: 1.6em; line-height: 1; }
+.b-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vmin; text-align: center; font-size: clamp(14px, 2.1vmin, 21px); line-height: 1.4; }
+.b-col { background: rgba(255,255,255,.65); border-radius: 14px; padding: 1.2vmin; }
+.b-col .b-ic { display: block; font-size: 2.2em; }
+.b-keys { text-align: center; font-size: clamp(13px, 1.8vmin, 18px); }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 .3em; border: 2px solid var(--wood); border-bottom-width: 4px; border-radius: 6px; background: #fff; font-family: inherit; font-size: .9em; text-align: center; }
+.b-time { text-align: center; color: var(--muted); }
+.b-goals { margin: 0; padding-left: 1.4em; font-size: clamp(16px, 2.4vmin, 24px); line-height: 1.6; }
+.b-have, .b-next { text-align: center; font-size: clamp(14px, 2vmin, 20px); }
+.b-next { color: var(--orange-d); }
+.board-actions { position: absolute; bottom: 3vh; left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+.helpov { position: fixed; inset: 0; z-index: 70; }
+
+/* ---------- 캐릭터 고르기 ---------- */
+.pick-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh;
+  background: radial-gradient(circle at 50% 40%, #fff6d8, var(--sky)); }
+.pick-wrap h2 { margin: 0; font-size: clamp(26px, 4vmin, 40px); color: var(--wood-d); }
+.picks { display: flex; gap: 4vw; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(30vw, 34vh); padding: 16px; border: 4px solid #f0dcb0; border-radius: 26px; background: #fff; cursor: pointer; box-shadow: 0 6px 0 #e3c98f; }
+.pick:hover { border-color: var(--orange); transform: translateY(-4px); }
+.pick img { width: 100%; height: 38vh; object-fit: contain; }
+.pick-ph { font-size: 120px; }
+.pick b { font-size: 22px; }
+
+/* ---------- 이름 정하기 ---------- */
+.name-row { display: flex; gap: 4vw; align-items: center; }
+.name-img { height: 46vh; width: auto; }
+.name-box { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; max-width: 520px; }
+#hero-name { font-family: inherit; font-size: 34px; font-weight: 800; width: 260px; padding: 10px 16px; border: 4px solid #f0dcb0; border-radius: 18px; background: #fff; color: var(--ink); user-select: text; }
+#hero-name:focus { outline: none; border-color: var(--orange); }
+.name-chips { display: flex; gap: 10px; flex-wrap: wrap; }
+.name-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; border: 3px solid #f0dcb0; border-radius: 16px; background: #fffaf0; cursor: pointer; font-size: 20px; font-weight: 800; color: var(--ink); }
+.name-chip small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.name-chip:hover { border-color: var(--orange); }
+.name-note { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* ---------- 지도 ---------- */
+.scr-map .world { position: absolute; inset: 0; }
+.w-stage { position: absolute; inset: 0; overflow: hidden; background: #9fd47a; touch-action: none; }
+.w-map { position: absolute; left: 0; top: 0; will-change: transform; }
+.reduce-motion .w-map { transition: none; }
+.w-bg { position: absolute; left: 0; top: 0; display: block; }
+.w-bld { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; display: block; }
+.w-bld img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+.w-ph { display: grid; place-items: center; width: 100%; height: 100%; font-size: 64px; background: rgba(255,255,255,.55); border-radius: 18px; }
+.w-bld.dark img { filter: saturate(.85); }
+.w-bld.event img { animation: glow 1.4s ease-in-out infinite; }
+@keyframes glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 228, 92, .9)) drop-shadow(0 0 10px rgba(255, 228, 92, .6)); }
+  50% { filter: drop-shadow(0 0 10px rgba(255, 236, 120, 1)) drop-shadow(0 0 22px rgba(255, 236, 120, .9)); } }
+.w-name { position: absolute; left: 50%; top: 4%; transform: translateX(-50%); padding: 3px 10px; border-radius: 10px; background: rgba(58, 46, 34, .82); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; }
+.w-bld.event .w-name, .w-bld.near .w-name { opacity: 1; }
+.w-bld.near .w-name { transform: translateX(-50%) scale(1.18); background: var(--orange); }
+.w-bang { position: absolute; left: 50%; top: -14%; transform: translateX(-50%); font-size: 30px; opacity: 0; pointer-events: none; }
+.w-bld.near.event .w-bang { opacity: 1; animation: hop .7s ease-in-out infinite; }
+@keyframes hop { 50% { transform: translateX(-50%) translateY(-8px); } }
+.w-npc { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; font-size: 40px; }
+.w-npc img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.w-player { position: absolute; left: 0; top: 0; pointer-events: none; }
+.w-player img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.w-player.noimg::after { content: "🧒"; font-size: 48px; }
+.w-player.walking img { animation: bob .26s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+
+.w-guide { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.w-guide[hidden] { display: none; }
+.w-ring { position: absolute; left: -34px; top: -12px; width: 68px; height: 24px; border-radius: 50%; border: 3px solid rgba(255, 214, 64, .95); box-shadow: 0 0 10px rgba(255, 214, 64, .8); animation: ringpulse 1.2s ease-in-out infinite; }
+@keyframes ringpulse { 50% { transform: scale(1.15); opacity: .7; } }
+.w-arrow { position: absolute; left: -30px; top: -20px; width: 60px; height: 40px; transform-origin: 30px 20px; }
+.w-arrow svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); animation: nudge .8s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateX(6px); } }
+.w-gname { position: absolute; left: 0; top: 0; z-index: 2; padding: 3px 10px; border-radius: 12px; background: #ffcf33; color: #4a3010; font-size: 15px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 #c99a1a; }
+.w-gname::before { content: "🎯 "; }
+.w-pname { position: absolute; left: 0; top: 0; padding: 1px 9px; border-radius: 10px; background: rgba(255, 253, 245, .95); color: var(--ink); font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.15); pointer-events: none; }
+.w-pad { position: absolute; left: 18px; bottom: 60px; width: 168px; height: 168px; display: grid; grid-template-areas: ". up ." "left . right" ". down ."; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 4px; z-index: 5000; }
+.w-key { border: 0; border-radius: 16px; background: rgba(255, 255, 255, .82); box-shadow: 0 4px 0 rgba(0,0,0,.18); font-size: 22px; color: var(--wood-d); cursor: pointer; touch-action: none; }
+.w-key.pressed { background: var(--gold); transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
+.w-key.up { grid-area: up; } .w-key.down { grid-area: down; } .w-key.left { grid-area: left; } .w-key.right { grid-area: right; }
+.w-act { position: absolute; right: 22px; bottom: 26px; width: 104px; height: 104px; border-radius: 50%; border: 0; z-index: 5000; font-size: 22px; font-weight: 800;
+  background: var(--orange); color: #fff; box-shadow: 0 6px 0 var(--orange-d); cursor: pointer; }
+.dlg-open .w-pad, .dlg-open .w-act { opacity: 0; pointer-events: none; transition: opacity .2s; }
+.w-act:disabled { background: #d9cdb6; box-shadow: 0 6px 0 #b7a888; color: #fff; cursor: default; }
+.w-act:not(:disabled) { animation: pulse2 1.2s ease-in-out infinite; }
+@keyframes pulse2 { 50% { transform: scale(1.07); } }
+
+/* ---------- 위쪽 막대 ---------- */
+.hud { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 6000; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; pointer-events: none; }
+.hud > * { pointer-events: auto; background: rgba(255, 253, 245, .92); border-radius: 14px; padding: 6px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.12); font-size: 17px; }
+.hud-goal { flex: 1; text-align: center; }
+.hud-name { font-weight: 800; }
+.hud-btn { border: 0; cursor: pointer; font-size: 20px; min-width: 44px; min-height: 40px; }
+
+/* ---------- 대화창 ---------- */
+#dialog { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(880px, calc(100vw - 260px)); z-index: 8000; cursor: pointer; }
+.scr-story #dialog, .scr-board #dialog { width: min(880px, calc(100vw - 32px)); }
+#dialog[hidden] { display: none; }
+.dlg-box { position: relative; display: flex; gap: 14px; align-items: flex-start; min-height: 118px; padding: 16px 20px 18px; border-radius: 26px;
+  background: var(--paper); border: 4px solid #f0dcb0; box-shadow: 0 6px 0 #e3c98f, 0 10px 24px rgba(0,0,0,.18); }
+.dlg-face { flex: none; width: 74px; text-align: center; }
+.dlg-face img { width: 64px; height: 64px; object-fit: contain; }
+.dlg-emoji { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; background: var(--sc); font-size: 32px; }
+.dlg-name { display: inline-block; margin-top: 4px; padding: 1px 10px; border-radius: 10px; background: var(--sc); color: #fff; font-size: 14px; }
+.dlg-text { flex: 1; font-size: clamp(18px, 2.4vmin, 23px); line-height: 1.6; min-height: 3.2em; }
+.dlg-more { position: absolute; right: 18px; bottom: 8px; color: var(--orange); font-size: 18px; opacity: 0; }
+.dlg-box.done .dlg-more { opacity: 1; animation: hop2 .8s ease-in-out infinite; }
+@keyframes hop2 { 50% { transform: translateY(4px); } }
+.dlg-choices { position: absolute; right: 18px; top: -58px; display: flex; gap: 8px; }
+
+/* ---------- 카드 얻기 ---------- */
+.cardpop { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(40, 30, 20, .5); }
+.flip { position: relative; width: min(240px, 34vh); aspect-ratio: 2 / 3; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .8, .3, 1.2); }
+.flip.done { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: 18px; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; }
+.face.back { background: linear-gradient(135deg, #3f9a4a, #2f7d3a); border: 6px solid #c9e7a8; font-size: 70px; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+.face.front { transform: rotateY(180deg); background: #fffdf5; border: 6px solid #c7c7c7; box-shadow: 0 0 0 4px #e8e8e8, 0 8px 20px rgba(0,0,0,.3); }
+.face.front img { width: 100%; height: 55%; object-fit: contain; }
+.face.front b { font-size: 22px; }
+.cp-ph { font-size: 80px; }
+.cp-cost { font-size: 16px; }
+.cp-msg { margin: 0; color: #fff; font-size: 22px; text-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.fund { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; color: #fff; padding: 2px 8px; border-radius: 8px; }
+.fund-nation { background: var(--nation); } .fund-together { background: var(--together); } .fund-local { background: var(--local); }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 760px) {
+  #dialog { width: calc(100vw - 20px); bottom: 210px; }
+  .w-pad { width: 140px; height: 140px; }
+  .w-act { width: 88px; height: 88px; }
+}
+
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* 꺼진 불을 켜라! v2 — R2~R5 화면 (카드·예산 짜기·재난·퀘스트·결산·임명장·결과지·교사 모드·글자 크게·인쇄) */
+
+/* ---------- 공용 창 ---------- */
+.ov { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ov-dim { background: rgba(40, 30, 20, .5); }
+.ov-scroll { overflow-y: auto; align-items: flex-start; }
+.panel2 { position: relative; width: min(980px, 100%); margin: auto; background: var(--paper); border: 4px solid #f0dcb0; border-radius: 26px; padding: 18px 22px 20px; box-shadow: 0 8px 0 #e3c98f, 0 14px 30px rgba(0,0,0,.25); font-size: 17px; line-height: 1.5; user-select: text; }
+.panel2 h2 { margin: 0 0 8px; color: var(--wood-d); font-size: 26px; }
+.panel2 h2 small { font-size: 15px; color: var(--muted); font-weight: 500; }
+.panel2 h3 { margin: 12px 0 6px; font-size: 18px; color: var(--wood-d); }
+.panel2 p { margin: 6px 0; }
+.note2 { font-size: 14px; color: var(--muted); }
+.tip2 { color: #1f6f4a; font-weight: 800; }
+.row2 { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+.btn.small2 { min-height: 38px; padding: 6px 14px; font-size: 15px; }
+.opt2 { display: block; width: 100%; text-align: left; padding: 12px 16px; border: 3px solid #f0dcb0; border-radius: 16px; background: #fff; font-size: 17px; font-weight: 700; cursor: pointer; color: var(--ink); }
+.opt2:hover:not(:disabled) { border-color: var(--orange); background: #fff6ec; }
+.opt2:disabled { opacity: .45; cursor: not-allowed; }
+.opt2.aid { border-color: var(--nation); background: #eef4ff; }
+.opts2, .qchoices { display: grid; gap: 8px; margin: 10px 0; }
+.wide-img { width: 100%; max-height: 42vh; object-fit: cover; border-radius: 16px; display: block; margin-bottom: 8px; }
+.plan-msg { color: var(--orange-d); font-weight: 800; }
+.aid2 { background: #eef4ff; border-left: 5px solid var(--nation); padding: 6px 12px; border-radius: 8px; font-weight: 700; }
+
+/* ---------- 게임 카드 ---------- */
+.gcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 150px; min-height: 210px; padding: 8px 8px 22px; border-radius: 14px; background: #fffdf5;
+  border: 5px solid #c7c7c7; box-shadow: 0 0 0 3px #eee, 0 4px 10px rgba(0,0,0,.15); text-align: center; }
+.gcard.g-silver { border-color: #b9c2cc; box-shadow: 0 0 0 3px #e9eef2, 0 4px 10px rgba(0,0,0,.15); }
+.gcard.g-sky { border-color: #7fc3ec; box-shadow: 0 0 0 3px #dff1fb, 0 4px 10px rgba(0,0,0,.15); }
+.gcard.g-blue { border-color: #4f86d8; box-shadow: 0 0 0 3px #dbe7fb, 0 4px 10px rgba(0,0,0,.15); }
+.gcard.g-gold { border-color: #e2b53a; box-shadow: 0 0 0 3px #fff1c2, 0 4px 12px rgba(200,150,20,.4);
+  background: linear-gradient(115deg, #fffdf5 30%, #fff3d0 45%, #e6f7ff 52%, #ffe9f6 58%, #fffdf5 72%); background-size: 260% 100%; animation: holo 3s linear infinite; }
+@keyframes holo { to { background-position: -260% 0; } }
+.gcard .g-art { width: 100%; height: 96px; display: grid; place-items: center; }
+.gcard .g-art img { max-width: 100%; max-height: 96px; object-fit: contain; }
+.g-ph { font-size: 54px; }
+.g-name { font-size: 18px; }
+.g-sub { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.g-kind { position: absolute; bottom: 4px; left: 0; right: 0; font-size: 11px; color: var(--muted); }
+.c-cost .coin { width: 13px; height: 13px; }
+.gcard.back { background: #3f9a4a center/cover no-repeat; }
+.gcard.mini { width: 112px; min-height: 160px; padding: 6px 6px 18px; }
+.gcard.mini .g-art { height: 66px; } .gcard.mini .g-art img { max-height: 66px; } .gcard.mini .g-name { font-size: 15px; }
+.gcard.tiny { width: 84px; min-height: 112px; padding: 4px 4px 14px; border-width: 3px; }
+.gcard.tiny .g-art { height: 48px; } .gcard.tiny .g-art img { max-height: 48px; } .gcard.tiny .g-name { font-size: 12px; }
+.gcard.tiny .fund, .gcard.tiny .c-cost { display: none; }
+.gcard.empty { opacity: .45; filter: grayscale(.5); }
+.coin { display: inline-block; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2a8, #f5b800 60%, #c98a00); box-shadow: inset 0 -1px 0 rgba(0,0,0,.2); vertical-align: middle; }
+
+/* 카드 얻기(뒤집기) */
+.cardpop2 { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.flip2 { position: relative; width: 210px; height: 300px; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.2,.8,.3,1.2); }
+.flip2.done { transform: rotateY(180deg); }
+.flip2 .face2 { position: absolute; inset: 0; width: 100%; min-height: 0; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip2 .f2 { transform: rotateY(180deg); }
+.flip2 .f2 .g-art { height: 140px; } .flip2 .f2 .g-art img { max-height: 140px; } .flip2 .f2 .g-name { font-size: 22px; }
+
+/* 도감 */
+.album section { margin-top: 10px; }
+.al-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- 약속 고르기 · 예산 짜기 ---------- */
+.pick3 { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+.pick-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border: 4px solid transparent; border-radius: 18px; background: none; cursor: pointer; font-family: inherit; }
+.pick-card:hover, .pick-card:focus-visible { border-color: var(--orange); background: #fff6ec; }
+.pick-card .gcard { width: 190px; min-height: 250px; }
+.pick-card .gcard .g-art { height: 120px; } .pick-card .gcard .g-art img { max-height: 120px; }
+.need-line { font-size: 14px; font-weight: 700; }
+.coinbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: #fff; border: 3px dashed #f0dcb0; border-radius: 16px; padding: 10px 14px; }
+.cb-lab { font-weight: 800; font-size: 19px; }
+.cb-coins .coin { width: 24px; height: 24px; margin-right: 2px; }
+.coin.c-lock { background: radial-gradient(circle at 35% 35%, #eee, #9a9a9a 60%, #6b6b6b); }
+.coin.c-pig { background: radial-gradient(circle at 35% 35%, #ffe0ec, #ff8fb5 60%, #d0577f); }
+.coin.c-free { background: #fff; border: 2px dashed #d8b45a; box-shadow: none; }
+.cb-legend { font-size: 13px; color: var(--muted); }
+.cb-legend .coin { width: 12px; height: 12px; }
+.cb-debt { width: 100%; color: var(--red); font-weight: 800; font-size: 15px; }
+.plan-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pcard { position: relative; padding: 4px; border: 4px solid transparent; border-radius: 18px; background: none; cursor: pointer; font-family: inherit; }
+.pcard .gcard { width: 130px; min-height: 180px; }
+.pcard .gcard .g-art { height: 76px; } .pcard .gcard .g-art img { max-height: 76px; }
+.pcard:not(.on):not(.locked) .gcard { filter: grayscale(.6) brightness(.9); }
+.pcard.on { border-color: var(--gold); background: #fff4c6; }
+.pcard.off { border-color: var(--red); background: #ffe9e9; }
+.pcard.locked { cursor: default; border-color: #ccc; }
+.pc-tags { position: absolute; top: -6px; right: -4px; display: flex; flex-direction: column; gap: 2px; }
+.pc-tag { display: inline-block; font-size: 12px; font-weight: 800; padding: 1px 7px; border-radius: 8px; background: #eee; }
+.pc-tag.star { background: var(--gold); } .pc-tag.warn { background: #ffd0d0; color: #a11; }
+.locked .pc-tag { position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.plan-foot { display: grid; gap: 8px; margin-top: 12px; }
+.piggy2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 800; }
+.piggy2 small { font-weight: 500; color: var(--muted); }
+.mini2 { min-width: 40px; min-height: 40px; border: 0; border-radius: 12px; background: #efe3c8; font-size: 20px; font-weight: 800; cursor: pointer; }
+.mini2:disabled { opacity: .4; }
+.promise-check { font-weight: 700; }
+
+/* ---------- 재난 ---------- */
+.alarm { width: min(640px, 100%); background: #fff; border-radius: 26px; padding: 16px 20px 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.alarm.tv { border: 10px solid #6b4a2b; }
+.alarm.phone { border: 10px solid #2b2b2b; border-radius: 36px; }
+.al-head { font-weight: 800; color: #fff; background: var(--red); border-radius: 12px; padding: 4px 10px; display: inline-block; margin-bottom: 8px; }
+.alarm.tv .al-head { background: var(--nation); }
+.al-img { width: 100%; max-height: 38vh; object-fit: cover; border-radius: 14px; }
+.al-ph { font-size: 120px; }
+.alarm h2 { margin: 8px 0 4px; }
+.kind2 { display: inline-block; font-size: 13px; background: #eee; border-radius: 8px; padding: 1px 8px; margin: 4px 0 10px; }
+.shake { animation: shake .6s 2; }
+@keyframes shake { 20%, 60% { transform: translateX(-12px) rotate(-1deg); } 40%, 80% { transform: translateX(12px) rotate(1deg); } }
+.need2 { list-style: none; padding: 0; margin: 6px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.need2 li { background: #fff; border: 3px solid #f2c4c4; border-radius: 12px; padding: 6px 12px; }
+.need2 .ok { color: #2f9e5b; font-weight: 800; }
+.need2 .urgent { color: var(--red); font-weight: 800; }
+.cost2 { font-size: 19px; }
+.have2 { font-weight: 800; color: var(--red); }
+.have2.enough { color: #2f9e5b; }
+
+/* ---------- 퀘스트 ---------- */
+.q-scene { position: relative; height: 30vh; min-height: 170px; border-radius: 16px; background: center/cover no-repeat; margin-bottom: 8px; }
+.q-prop { position: absolute; right: 12px; bottom: -18px; width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+.letters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.letter { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 12px; border: 3px solid #f0dcb0; border-radius: 14px; background: #fffaf0; cursor: pointer; font-size: 16px; color: var(--ink); font-family: inherit; }
+.letter:hover { border-color: var(--orange); }
+.l-from { font-weight: 800; }
+.l-cost { font-size: 14px; color: var(--muted); }
+.ledger { width: 100%; border-collapse: collapse; }
+.ledger th { text-align: left; background: #f3eee2; padding: 6px 10px; }
+.lg-cell { padding: 3px 0; }
+.lg-row { display: grid; grid-template-columns: 1.2fr 1.2fr .5fr; width: 100%; text-align: left; padding: 10px; border: 2px solid #e8dcc0; border-radius: 10px; background: #fff; cursor: pointer; font-size: 16px; color: var(--ink); font-family: inherit; }
+.lg-row:hover { border-color: var(--orange); background: #fff6ec; }
+.scale2 { position: relative; height: 90px; margin: 10px auto; width: min(420px, 100%); }
+.beam { position: absolute; left: 0; right: 0; top: 18px; height: 8px; background: #b88a2d; border-radius: 4px; transition: transform .4s; display: flex; justify-content: space-between; }
+.pan { position: relative; top: 10px; padding: 6px 12px; border-radius: 0 0 20px 20px; font-weight: 800; }
+.pan.good { background: #dff3df; }
+.pan.cost { background: #ffe0d6; }
+.post2 { position: absolute; left: 50%; top: 22px; width: 10px; height: 64px; background: #8a6420; transform: translateX(-50%); border-radius: 4px; }
+.bcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bcard { min-height: 92px; display: flex; flex-direction: column; gap: 4px; align-items: center; justify-content: center; padding: 8px; border: 3px solid #d8c9a5; border-radius: 14px; background: #f7efdc; cursor: pointer; font-size: 15px; color: var(--ink); font-family: inherit; }
+.bcard.open.good { background: #e8f8e8; border-color: #7cc27c; }
+.bcard.open.cost { background: #fff0ea; border-color: #f0a080; }
+.bcard i { font-size: 12px; color: var(--muted); font-style: normal; }
+.papers { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 8px 0; }
+.paper { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 10px; border: 2px dashed #ccb98b; border-radius: 6px; background: #fffef8; cursor: pointer; font-size: 15px; color: var(--ink); transform: rotate(-1deg); font-family: inherit; }
+.paper.pinned { border: 2px solid var(--orange); background: #fff3d6; transform: rotate(1deg); box-shadow: 0 3px 6px rgba(0,0,0,.15); }
+.q-done { font-weight: 700; }
+.star-get { font-size: 20px; font-weight: 800; color: #b07a00; }
+
+/* ---------- 결산·수여식·임명장·결과지 ---------- */
+.sets { display: grid; gap: 8px; }
+.set { display: flex; gap: 12px; align-items: flex-start; background: #fff; border-radius: 14px; padding: 10px 12px; border: 3px solid #eee; }
+.set.got { border-color: var(--gold); background: #fffbe6; }
+.set-star { font-size: 38px; line-height: 1; }
+.set-body { display: flex; flex-direction: column; gap: 2px; }
+.set-mean { font-size: 14px; color: var(--muted); }
+.set-body em { color: var(--orange-d); font-style: normal; font-weight: 700; }
+.set-cards { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.specials { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.sp { background: #fff1c2; border: 2px solid #e2b53a; border-radius: 12px; padding: 4px 10px; font-weight: 800; }
+.sp small { font-weight: 500; color: var(--muted); }
+.star-sum { font-size: 19px; }
+.title-banner2 { text-align: center; font-size: 22px; font-weight: 800; background: var(--gold); border-radius: 14px; padding: 8px; }
+.fireworks2::before { content: "\1F386  \1F387  \2728  \1F386  \1F387  \2728"; position: fixed; top: 4vh; left: 0; right: 0; text-align: center; font-size: 44px; letter-spacing: 16px; pointer-events: none; animation: pop2 1.6s ease-out infinite; z-index: 1; }
+@keyframes pop2 { 0% { opacity: 0; transform: translateY(20px) scale(.8); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px) scale(1.15); } }
+.ceremony { text-align: center; }
+.cert-wrap { display: flex; gap: 18px; align-items: flex-start; justify-content: center; margin: auto; flex-wrap: wrap; }
+.cert { position: relative; width: min(560px, 90vw); aspect-ratio: 1088 / 1536; background: #fffdf3 center/100% 100% no-repeat; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.cert-in { position: absolute; left: 17%; right: 17%; top: 12%; bottom: 23%; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.2vmin; color: #3a2e22; }
+.cert-in p { margin: 0; }
+.cert-in h1 { margin: 0; font-size: clamp(30px, 6vmin, 56px); letter-spacing: 12px; color: #6b4a2b; }
+.cert-sub { font-size: clamp(16px, 2.6vmin, 24px); font-weight: 800; }
+.cert-name { font-size: clamp(24px, 4.6vmin, 42px); font-weight: 800; border-bottom: 3px solid #c9a46a; padding: 0 20px; margin: 1vmin 0 !important; min-height: 1.3em; }
+.cert-text { font-size: clamp(13px, 2vmin, 18px); line-height: 1.7; }
+.cert-stars { font-size: clamp(12px, 1.8vmin, 16px); }
+.cert-badge { width: 18%; }
+.cert-date { margin-top: auto !important; }
+.cert-from { font-weight: 800; color: #6b4a2b; }
+.cert-side { display: flex; flex-direction: column; gap: 10px; background: var(--paper); border-radius: 20px; padding: 16px; width: 260px; }
+.cert-side label { font-weight: 800; }
+.cert-side input { font-family: inherit; font-size: 24px; font-weight: 800; padding: 8px 12px; border: 3px solid #f0dcb0; border-radius: 14px; user-select: text; }
+.sheet2 { width: min(900px, 100%); margin: auto; background: #fff; border: 3px solid #333; border-radius: 10px; padding: 18px 22px; font-size: 16px; user-select: text; }
+.sheet2 h2 { margin: 0 0 6px; font-size: 22px; }
+.sheet2 table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.sheet2 th, .sheet2 td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; font-size: 15px; }
+.sheet2 th { background: #f3eee2; }
+.wish2 { width: 100%; font-family: inherit; font-size: 16px; padding: 6px 10px; border: 2px solid #ccc; border-radius: 8px; user-select: text; }
+.homework2 { border: 2px dashed var(--orange); border-radius: 12px; padding: 8px 14px; margin-top: 10px; }
+.credit3 { font-size: 12px; color: var(--muted); }
+
+/* ---------- 지도 추가 ---------- */
+.w-spot { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
+.w-sp-ic { font-size: 46px; line-height: 1; filter: drop-shadow(0 3px 2px rgba(0,0,0,.3)); }
+.w-spot:not(.event) .w-sp-ic { opacity: .75; }
+.w-spot.event .w-sp-ic { animation: glow 1.4s ease-in-out infinite; }
+.w-spot.event .w-name, .w-spot.near .w-name { opacity: 1; }
+.w-spot.near.event .w-bang { opacity: 1; animation: hop .7s ease-in-out infinite; }
+.w-bld.flash img { animation: flashOn 1.3s ease-out; }
+@keyframes flashOn { 0% { filter: brightness(2.2) drop-shadow(0 0 30px #fff3a0); transform: scale(1.06); } 100% { filter: none; transform: none; } }
+.w-npc.happy img { animation: bob 1.1s ease-in-out infinite; }
+.hud-money { font-weight: 800; }
+.hud-money small { font-weight: 500; color: var(--muted); }
+.dlg-tts { position: absolute; right: 44px; bottom: 6px; border: 0; background: #f3e7c9; border-radius: 10px; min-width: 40px; min-height: 34px; cursor: pointer; font-size: 18px; }
+
+/* ---------- 교사 모드 ---------- */
+.tch { position: fixed; top: 60px; right: 10px; z-index: 9500; background: #2b2b2b; color: #fff; border-radius: 14px; padding: 6px 10px; font-size: 16px; display: flex; gap: 6px; align-items: center; }
+.tch.over .tch-t { color: #ff8a8a; }
+.tch-btn { border: 0; border-radius: 8px; background: #555; color: #fff; min-width: 34px; min-height: 30px; cursor: pointer; }
+.tally { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.tally th, .tally td { border: 1px solid #ccc; padding: 4px 8px; }
+.tally input { width: 70px; font-size: 16px; }
+html.teacher .dlg-text { font-size: clamp(20px, 2.8vmin, 27px); }
+
+/* ---------- 글자 크게 ---------- */
+html.big .dlg-text { font-size: clamp(22px, 3vmin, 29px); }
+html.big .panel2 { font-size: 21px; }
+html.big .b-row, html.big .b-goals, html.big .b-col { font-size: clamp(18px, 2.7vmin, 26px); }
+html.big .opt2 { font-size: 20px; }
+
+@media (max-width: 760px) {
+  .letters, .bcards { grid-template-columns: 1fr; }
+  .gcard { width: 120px; }
+}
+
+/* ---------- 인쇄: 임명장·결과지만 ---------- */
+@media print {
+  body.printing > * { display: none !important; }
+  body.printing .ov.print-now { display: block !important; position: static; background: none; padding: 0; overflow: visible; }
+  body.printing .ov.print-now .no-print { display: none !important; }
+  body.printing .cert { width: 100%; box-shadow: none; }
+  body.printing .sheet2 { border: 0; }
+  .fireworks2::before { display: none; }
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="dialog" hidden></div>
+<script>
+(function () {
+'use strict';
+// ---- data/buildings.js ----
+// 건물 22종 (기획서 6-3·14-3, 개발설계서 5-1)
+// role: must(🔒 평소 필수) | medical(2) | safetyFacility(1) | transport(2) | books(1) | play(1)
+// fund: nation(■나라) | together(◆함께) | local(●지역) — 대표적인 경우로 단순화
+// fundChecked: false 인 건물은 재원 태그를 감수 때 확인(기획서 8장에 행 추가 예정)
+
+const ROLE_COST = { must: 2, medical: 2, safetyFacility: 1, transport: 2, books: 1, play: 1 };
+
+const BUILDINGS = {
+  // 🔒 평소 필수 (모든 테마 공통)
+  fire:   { name: '소방서', role: 'must', fund: 'together', fundChecked: true, img: 'bld/fire',
+            off: '불이 나도 소방차가 출동하지 못해요.', on: '119가 다시 출동할 수 있어요!' },
+  school: { name: '학교', role: 'must', fund: 'together', fundChecked: true, img: 'bld/school',
+            off: '선생님 월급과 급식이 멈춰서 학교 문을 닫았어요.', on: '친구들이 다시 학교에 가요!' },
+  police: { name: '경찰서', role: 'must', fund: 'nation', fundChecked: true, img: 'bld/police',
+            off: '길을 잃거나 위험할 때 도와줄 경찰관이 없어요.', on: '경찰관이 마을을 지켜요!' },
+
+  // 의료 (2)
+  health:    { name: '보건소', role: 'medical', fund: 'together', fundChecked: true, img: 'bld/health',
+               off: '예방접종을 맞을 곳이 없어요.', on: '예방접종을 맞을 수 있어요!' },
+  healthsub: { name: '보건지소', role: 'medical', fund: 'together', fundChecked: false, img: 'bld/healthsub',
+               off: '큰 병원이 멀어서 아플 때 갈 곳이 없어요.', on: '가까운 곳에서 진료를 받을 수 있어요!' },
+
+  // 안전시설 (1)
+  lamp:       { name: '가로등', role: 'safetyFacility', fund: 'local', fundChecked: true, img: 'bld/lamp',
+                off: '밤길이 깜깜해서 무서워요.', on: '밤길이 환해졌어요!' },
+  lighthouse: { name: '등대', role: 'safetyFacility', fund: 'nation', fundChecked: false, img: 'bld/lighthouse',
+                off: '밤바다에서 배가 길을 잃을 수 있어요.', on: '등대가 배들을 안전하게 안내해요!' },
+  hall:       { name: '마을회관', role: 'safetyFacility', fund: 'local', fundChecked: false, img: 'bld/hall',
+                off: '어르신들이 더위와 추위를 피할 곳이 없어요.', on: '마을회관에서 쉬어 갈 수 있어요!' },
+
+  // 교통 (2)
+  bus:     { name: '마을버스', role: 'transport', fund: 'local', fundChecked: true, img: 'bld/bus',
+             off: '버스가 안 다녀서 멀리 있는 곳에 못 가요.', on: '버스가 다시 다녀요!' },
+  subway:  { name: '지하철', role: 'transport', fund: 'together', fundChecked: false, img: 'bld/subway',
+             off: '지하철이 멈춰서 출근길이 막혔어요.', on: '지하철이 다시 달려요!' },
+  ferry:   { name: '여객선', role: 'transport', fund: 'together', fundChecked: false, img: 'bld/ferry',
+             off: '배가 안 다녀서 섬 밖으로 나갈 수 없어요.', on: '여객선이 다시 섬과 육지를 이어요!' },
+  citybus: { name: '시내버스', role: 'transport', fund: 'local', fundChecked: false, img: 'bld/citybus',
+             off: '시내버스가 멈춰서 강 건너로 못 가요.', on: '시내버스가 다시 다녀요!' },
+
+  // 책 (1)
+  lib:       { name: '도서관', role: 'books', fund: 'local', fundChecked: true, img: 'bld/lib',
+               off: '책을 빌릴 곳이 없어요.', on: '도서관 문이 열렸어요!' },
+  smalllib:  { name: '작은도서관', role: 'books', fund: 'local', fundChecked: false, img: 'bld/smalllib',
+               off: '동네에서 책을 읽을 곳이 없어요.', on: '작은도서관에 불이 켜졌어요!' },
+  mobilelib: { name: '이동도서관', role: 'books', fund: 'local', fundChecked: false, img: 'bld/mobilelib',
+               off: '책 버스가 산골 마을에 오지 못해요.', on: '책 버스가 다시 찾아와요!' },
+
+  // 놀이 (1)
+  playground:  { name: '놀이터', role: 'play', fund: 'local', fundChecked: true, img: 'bld/playground',
+                 off: '놀이기구가 고장 났는데 고칠 돈이 없어요.', on: '놀이터를 고쳤어요!' },
+  beachplay:   { name: '해변 놀이터', role: 'play', fund: 'local', fundChecked: false, img: 'bld/beachplay',
+                 off: '모래밭 놀이기구가 녹슬었어요.', on: '해변 놀이터를 고쳤어요!' },
+  forestplay:  { name: '숲 놀이터', role: 'play', fund: 'local', fundChecked: false, img: 'bld/forestplay',
+                 off: '숲 놀이터 길이 막혔어요.', on: '숲 놀이터가 다시 열렸어요!' },
+  citypark:    { name: '공원', role: 'play', fund: 'local', fundChecked: false, img: 'bld/citypark',
+                 off: '공원이 문을 닫아 쉴 곳이 없어요.', on: '공원에서 다시 뛰어놀 수 있어요!' },
+  beachpark:   { name: '해변 공원', role: 'play', fund: 'local', fundChecked: false, img: 'bld/beachpark',
+                 off: '해변 공원 벤치가 부서졌어요.', on: '해변 공원을 고쳤어요!' },
+  riverpark:   { name: '강변 공원', role: 'play', fund: 'local', fundChecked: false, img: 'bld/riverpark',
+                 off: '강변 산책길이 망가졌어요.', on: '강변 공원을 고쳤어요!' },
+  villageplay: { name: '마을 놀이터', role: 'play', fund: 'local', fundChecked: false, img: 'bld/villageplay',
+                 off: '마을 놀이터 그네가 끊어졌어요.', on: '마을 놀이터를 고쳤어요!' }
+};
+
+const MUST_IDS = ['fire', 'school', 'police'];
+
+const FUNDS = {
+  nation:   { label: '나라 돈', shape: '■', note: '나라(중앙정부) 예산으로 주로 운영해요.' },
+  together: { label: '나라+지역 돈', shape: '◆', note: '나라 예산과 지역 예산이 함께 쓰여요.' },
+  local:    { label: '지역 돈', shape: '●', note: '주로 시·군·구 같은 우리 지역 예산으로 운영해요.' }
+};
+
+function costOf(id) {
+  return ROLE_COST[BUILDINGS[id].role];
+}
+
+// ---- data/themes.js ----
+// 테마 마을 7종 (기획서 14-3)
+// slots: 역할 → 건물 id. shelter: 무더위·한파 쉼터 역할(기본 books, 논농사 마을은 safetyFacility=마을회관)
+// pos: 무대 위 건물 위치(%) — 배경 이미지 생성 후 확정(개발설계서 8-1)
+
+const THEMES = {
+  base: {
+    name: '우리 동네', emoji: '🏘️', bg: 'bg/base',
+    slots: { medical: 'health', safetyFacility: 'lamp', transport: 'bus', books: 'lib', play: 'playground' },
+    shelter: 'books', disasters: ['typhoon', 'snow', 'quake']
+  },
+  sea: {
+    name: '바닷가 마을', emoji: '🌊', bg: 'bg/sea',
+    slots: { medical: 'health', safetyFacility: 'lighthouse', transport: 'bus', books: 'smalllib', play: 'beachplay' },
+    shelter: 'books', disasters: ['typhoon', 'heat', 'tsunami']
+  },
+  mountain: {
+    name: '산골 마을', emoji: '⛰️', bg: 'bg/mountain',
+    slots: { medical: 'healthsub', safetyFacility: 'lamp', transport: 'bus', books: 'mobilelib', play: 'forestplay' },
+    shelter: 'books', disasters: ['snow', 'rain', 'wildfire']
+  },
+  city: {
+    name: '큰 도시', emoji: '🏙️', bg: 'bg/city',
+    slots: { medical: 'health', safetyFacility: 'lamp', transport: 'subway', books: 'lib', play: 'citypark' },
+    shelter: 'books', disasters: ['heat', 'quake', 'infection']
+  },
+  island: {
+    name: '섬 도시', emoji: '🏝️', bg: 'bg/island',
+    slots: { medical: 'health', safetyFacility: 'lighthouse', transport: 'ferry', books: 'lib', play: 'beachpark' },
+    shelter: 'books', disasters: ['typhoon', 'wave', 'infection']
+  },
+  river: {
+    name: '강을 낀 중간 도시', emoji: '🏞️', bg: 'bg/river',
+    slots: { medical: 'health', safetyFacility: 'lamp', transport: 'citybus', books: 'lib', play: 'riverpark' },
+    shelter: 'books', disasters: ['rain', 'cold', 'quake']
+  },
+  farm: {
+    name: '논농사 작은 마을', emoji: '🌾', bg: 'bg/farm',
+    slots: { medical: 'healthsub', safetyFacility: 'hall', transport: 'bus', books: 'smalllib', play: 'villageplay' },
+    shelter: 'safetyFacility', disasters: ['drought', 'heat', 'infection']
+  }
+};
+
+const THEME_ORDER = ['base', 'sea', 'mountain', 'city', 'island', 'river', 'farm'];
+const SLOT_ORDER = ['medical', 'safetyFacility', 'transport', 'books', 'play'];
+
+// ---- data/disasters.js ----
+// 재난 11종 (기획서 14-3, 8-1) — 근거: 재난 및 안전관리 기본법 제3조(자연·사회재난), 제38조의2(예보·경보)
+// need: 건물 id(fire·school) 또는 역할 이름(medical·safetyFacility·transport·books·shelter) — 테마 슬롯으로 풀림
+// 비용 = base + (need 중 재난 공개 때 꺼져 있던 선택 건물 수) × 1, 최대 3
+// tipChecked: 국민행동요령 원문 대조 여부(퀴즈은행 ✅/🔎과 같은 기준)
+
+const DISASTERS = {
+  typhoon: {
+    name: '태풍', emoji: '🌪️', kind: 'natural', mode: 'forecast', base: 2,
+    need: ['fire', 'school', 'safetyFacility'], scene: 'scene/typhoon',
+    forecast: '빈이네 마을 일기예보: 다음 주 큰 태풍이 올라온대요!',
+    event: '태풍이 와서 마을 다리가 무너지고 전기가 끊겼어요.',
+    tip: '창문에서 떨어져 있고, 밖에 나가지 않아요.', tipChecked: false, quizTag: '태풍'
+  },
+  snow: {
+    name: '눈 폭탄', emoji: '❄️', kind: 'natural', mode: 'forecast', base: 1,
+    need: ['fire', 'transport', 'safetyFacility'], scene: 'scene/snow',
+    forecast: '빈이네 마을 일기예보: 이번 겨울엔 눈이 아주 많이 온대요(대설 주의보)!',
+    event: '눈이 너무 많이 와서 길이 막혔어요.',
+    tip: '내 집 앞 눈을 함께 치우고, 천천히 걸어요.', tipChecked: false, quizTag: '대설'
+  },
+  quake: {
+    name: '지진', emoji: '🌍', kind: 'natural', mode: 'surprise', base: 2,
+    need: ['fire', 'school', 'medical'], scene: 'scene/quake',
+    alert: '긴급재난문자: 지진 발생!',
+    event: '땅이 흔들려 다친 사람이 생겼어요. 학교 운동장은 지진 옥외대피장소예요.',
+    tip: '탁자 밑으로! 흔들림이 멈추면 계단으로 운동장으로!', tipChecked: true, quizTag: '지진'
+  },
+  tsunami: {
+    name: '지진해일', emoji: '🌊', kind: 'natural', mode: 'surprise', base: 1,
+    need: ['fire', 'safetyFacility', 'medical'], scene: 'scene/tsunami',
+    alert: '긴급재난문자: 지진해일 특보!',
+    event: '바다에서 큰 물결이 밀려와요.',
+    tip: '바닷가에서 멀리, 높은 곳으로 대피해요.', tipChecked: true, quizTag: '지진해일'
+  },
+  heat: {
+    name: '폭염', emoji: '☀️', kind: 'natural', mode: 'forecast', base: 1,
+    need: ['fire', 'medical', 'shelter'], scene: 'scene/heat',
+    forecast: '빈이네 마을 일기예보: 아주 더운 날이 이어진대요(폭염 특보)!',
+    event: '너무 더워서 어르신들이 쉴 곳(무더위쉼터)이 필요해요.',
+    tip: '한낮에는 밖에서 노는 시간을 줄이고 물을 자주 마셔요.', tipChecked: false, quizTag: '폭염'
+  },
+  rain: {
+    name: '호우·홍수', emoji: '🌧️', kind: 'natural', mode: 'forecast', base: 2,
+    need: ['fire', 'school', 'safetyFacility'], scene: 'scene/rain',
+    forecast: '빈이네 마을 일기예보: 큰비가 쏟아진대요(호우 특보)!',
+    event: '비가 너무 많이 와서 물이 넘쳤어요.',
+    tip: '하천 근처와 지하 공간에 가지 않아요.', tipChecked: false, quizTag: '호우'
+  },
+  cold: {
+    name: '한파', emoji: '🥶', kind: 'natural', mode: 'forecast', base: 1,
+    need: ['fire', 'medical', 'shelter'], scene: 'scene/cold',
+    forecast: '빈이네 마을 일기예보: 아주 추운 날이 온대요(한파 특보)!',
+    event: '너무 추워서 수도가 얼고 몸이 아픈 사람이 생겼어요.',
+    tip: '수도가 얼지 않게 대비하고, 혼자 사시는 어르신을 살펴요.', tipChecked: false, quizTag: '한파'
+  },
+  wave: {
+    name: '풍랑', emoji: '⛵', kind: 'natural', mode: 'forecast', base: 1,
+    need: ['fire', 'medical', 'safetyFacility'], scene: 'scene/wave',
+    forecast: '빈이네 마을 일기예보: 바다에 큰 파도가 친대요(풍랑 특보)!',
+    event: '파도가 높아 배가 멈췄어요. 섬 안에서 해결해야 해요.',
+    tip: '풍랑 특보 때는 배를 타지 않아요.', tipChecked: false, quizTag: '풍랑'
+  },
+  drought: {
+    name: '가뭄', emoji: '🏜️', kind: 'natural', mode: 'forecast', base: 2,
+    need: ['fire', 'safetyFacility'], scene: 'scene/drought',
+    forecast: '빈이네 마을 일기예보: 비가 오랫동안 안 온대요!',
+    event: '물이 모자라서 논과 마을에 물을 날라야 해요.',
+    tip: '물을 아껴 써요.', tipChecked: false, quizTag: '가뭄'
+  },
+  infection: {
+    name: '감염병', emoji: '🦠', kind: 'social', mode: 'surprise', base: 2,
+    need: ['fire', 'medical'], scene: 'scene/infection',
+    alert: '안내 문자: 감염병이 퍼지고 있어요!',
+    event: '감기 같은 병이 퍼져서 검사할 곳이 필요해요.',
+    tip: '비누로 손을 꼼꼼히 씻고, 기침은 옷소매로 가려요.', tipChecked: false, quizTag: '감염병'
+  },
+  wildfire: {
+    name: '산불', emoji: '🔥', kind: 'social', mode: 'surprise', base: 2,
+    need: ['fire', 'school', 'transport'], scene: 'scene/wildfire',
+    alert: '긴급재난문자: 산불 발생!',
+    event: '산에 불이 나서 마을 사람들이 대피해야 해요.',
+    tip: '바람 반대쪽, 불이 없는 넓은 곳으로 대피해요.', tipChecked: false, quizTag: '산불'
+  }
+};
+
+const DISASTER_MAX = 3;
+const KIND_LABEL = { natural: '자연재난', social: '사회재난' };
+
+// ---- data/promises.js ----
+// 약속 3종 · 별 3종 · 믿음 배지 (기획서 6-2, 14-1 ④, 14-2)
+
+const BUDGET = 11;
+
+const PROMISES = {
+  safe:  { name: '안전한 마을', emoji: '🛡️', desc: '아프거나 무서울 때 지켜 주는 마을', roles: ['medical', 'safetyFacility'] },
+  learn: { name: '배우는 마을', emoji: '📖', desc: '어디서든 배우고 책을 읽는 마을', roles: ['transport', 'books'] },
+  fun:   { name: '즐거운 마을', emoji: '😊', desc: '놀고, 쉬고, 어디든 갈 수 있는 마을', roles: ['transport', 'books', 'play'] }
+};
+const PROMISE_ORDER = ['safe', 'learn', 'fun'];
+
+const STAR_INFO = {
+  promise:  { name: '약속 별', meaning: '계획한 대로 썼나요?' },
+  safety:   { name: '안전 별', meaning: '위험에 미리 준비했나요?' },
+  tomorrow: { name: '내일 별', meaning: '내년 친구들 몫을 남겼나요?' }
+};
+
+const BADGES = [
+  { min: 2, id: 'sprout', name: '새싹', emoji: '🌱' },
+  { min: 4, id: 'tree', name: '나무', emoji: '🌳' },
+  { min: 6, id: 'lighthouse', name: '등대', emoji: '🗼' },
+  { min: 9, id: 'lighthouseStar', name: '반짝반짝 등대', emoji: '🗼✨' }
+];
+
+const TITLE_ALL_STARS = '빈이네 마을 믿음 이장님';
+
+// ---- data/map.js ----
+// 지도 데이터 (개발설계서 v2 5·8장) — 좌표는 지도 그림을 2000×1125로 본 기준 px, 쓸 때 %로 바꿈
+// 그림: v2/map/base2 (2560×1440, 빈 터 11곳)
+
+const MAP_BASE_W = 2000;
+const MAP_BASE_H = 1125;
+
+function pct(x, y) {
+  return { x: (x / MAP_BASE_W) * 100, y: (y / MAP_BASE_H) * 100 };
+}
+function rectPct(x1, y1, x2, y2) {
+  return { x1: (x1 / MAP_BASE_W) * 100, y1: (y1 / MAP_BASE_H) * 100, x2: (x2 / MAP_BASE_W) * 100, y2: (y2 / MAP_BASE_H) * 100 };
+}
+
+// 빈 터(사각형) + 문 앞 지점. lotRect 는 그림 속 포장된 터
+function lot(x1, y1, x2, y2, doorX, doorY) {
+  return { rect: rectPct(x1, y1, x2, y2), door: pct(doorX, doorY) };
+}
+
+// 장소: 건물이 아닌 지점(게시판·강가 다리터)
+const PLACES = {
+  hall:   { name: '마을회관', img: 'v2/bld/hall_on' },
+  post:   { name: '우체국', img: 'v2/bld/post_on' },
+  market: { name: '시장', img: 'v2/bld/market_on' },
+  board:  { name: '마을 게시판', img: null },
+  bridge: { name: '강가 다리터', img: null }
+};
+
+// 그림 속 입구 쪽(11/07 그림 확인): -1 = 입구가 가운데보다 왼쪽, +1 = 오른쪽, 0 = 가운데·입구 없음(열린 터)
+const SPRITE_DOOR = {
+  school: -1, police: -1, health: -1, post: -1,
+  fire: 1, lib: 1,
+  hall: 0, lamp: 0, bus: 0, playground: 0, market: 0
+};
+
+const MAPS = {
+  base: {
+    img: 'v2/map/base2',
+    // 빈 터(자리) — 그림 속 위치 그대로. 이름: H=위 큰 터, U1~U4=위 줄(왼→오), M1·M2=가운데 줄, L1~L4=아래 줄
+    // 각 터의 길(입구) 위치: U1·U2·M2·L3 = 터 가운데보다 오른쪽 / U4·M1·L1·L2·L4 = 왼쪽 / H·U3 = 가운데
+    slots: {
+      H:  lot(830, 125, 1160, 300, 995, 350),
+      U1: lot(290, 255, 535, 372, 435, 402),
+      U2: lot(560, 245, 772, 368, 690, 398),
+      U3: lot(1198, 245, 1432, 372, 1310, 402),
+      U4: lot(1463, 255, 1702, 382, 1555, 410),
+      M1: lot(448, 473, 722, 617, 565, 652),
+      M2: lot(1273, 473, 1547, 617, 1435, 652),
+      L1: lot(326, 748, 588, 892, 440, 932),
+      L2: lot(653, 733, 912, 892, 770, 925),
+      L3: lot(1098, 735, 1352, 892, 1235, 928),
+      L4: lot(1440, 745, 1702, 897, 1555, 938)
+    },
+    // 어느 건물을 어느 터에 놓나(11/07 사용자 요청: 입구가 오른쪽인 건물은 지도 왼쪽, 왼쪽인 건물은 지도 오른쪽 —
+    // 단, 가운데 줄은 길 위치가 반대라 우체국(입구 왼쪽)은 길이 왼쪽인 M1 에 둠). 입구 쪽 = 터의 길 쪽 (tests/map.test.mjs 검사)
+    place: {
+      hall: 'H',
+      fire: 'U1', lib: 'U2', health: 'U3', school: 'U4',
+      post: 'M1', playground: 'M2',
+      lamp: 'L1', bus: 'L2', market: 'L3', police: 'L4'
+    },
+    spots: {
+      board:  { at: pct(1115, 432) },
+      bridge: { at: pct(1640, 175) }
+    },
+    // 길 그래프: 길 위 점들(터 문 앞은 'd:터이름'). 자동 이동은 이 점들을 따라 걸어감
+    nodes: {
+      'd:U1': pct(435, 402), 'd:U2': pct(690, 398), 'd:H': pct(995, 350), 'd:U3': pct(1310, 402), 'd:U4': pct(1555, 410),
+      PN: pct(1000, 405), PW: pct(775, 520), PE: pct(1225, 520), PS: pct(1000, 655),
+      'd:M1': pct(565, 652), 'd:M2': pct(1435, 652),
+      CB: pct(1000, 945),
+      'd:L1': pct(440, 932), 'd:L2': pct(770, 925), 'd:L3': pct(1235, 928), 'd:L4': pct(1555, 938),
+      'd:board': pct(1115, 432), BR1: pct(1610, 270), 'd:bridge': pct(1640, 175)
+    },
+    edges: [
+      ['d:U1', 'd:U2'], ['d:U2', 'd:H'], ['d:H', 'd:U3'], ['d:U3', 'd:U4'],
+      ['d:H', 'PN'], ['PN', 'd:board'], ['d:board', 'PE'],
+      ['PN', 'PW'], ['PW', 'PS'], ['PS', 'PE'], ['PE', 'PN'],
+      ['PS', 'd:M1'], ['PS', 'd:M2'], ['PS', 'CB'],
+      ['CB', 'd:L2'], ['d:L2', 'd:L1'], ['CB', 'd:L3'], ['d:L3', 'd:L4'],
+      ['d:U4', 'BR1'], ['BR1', 'd:bridge']
+    ],
+    // 지나갈 수 없는 곳(% 사각형): 건물 터(문 쪽은 조금 줄임), 분수, 강, 가장자리
+    blocks: [
+      rectPct(840, 130, 1150, 290), rectPct(300, 262, 525, 360), rectPct(570, 252, 762, 356),
+      rectPct(1208, 252, 1422, 360), rectPct(1473, 262, 1692, 370),
+      rectPct(458, 480, 712, 605), rectPct(1283, 480, 1537, 605),
+      rectPct(336, 755, 578, 880), rectPct(663, 740, 902, 880), rectPct(1108, 742, 1342, 880), rectPct(1450, 752, 1692, 885),
+      rectPct(925, 465, 1075, 570),
+      rectPct(0, 0, 1560, 105), rectPct(1700, 0, 2000, 120)
+    ],
+    bounds: rectPct(60, 110, 1940, 1080),
+    spawn: pct(1000, 720),
+    npcs: [
+      { id: 'grandma', at: pct(1185, 335) },
+      { id: 'worker', at: pct(860, 640) },
+      { id: 'kid', at: pct(1560, 668) },
+      { id: 'baker', at: pct(1372, 962) }
+    ]
+  }
+};
+
+// 건물 id → 터(자리) 풀어 두기: MAPS.<지도>.lots[건물] = 그 건물이 놓인 터
+for (const mapDef of Object.values(MAPS)) {
+  mapDef.lots = {};
+  for (const [bid, slotId] of Object.entries(mapDef.place)) mapDef.lots[bid] = mapDef.slots[slotId];
+}
+
+function lotOf(mapId, id) {
+  return MAPS[mapId].lots[id];
+}
+
+function doorNode(mapId, id) {
+  const m = MAPS[mapId];
+  return 'd:' + (m.place[id] || id);
+}
+
+// ---- data/script.js ----
+// 이야기·설명 판·대사 (기획서 v2.2 3-4·3-5·4-4) — 감수본은 이 파일만 고치면 됨
+// who: narami(나라미 = 예산) · salimi(살림이 = 재난·회복) · me(플레이어 생각) · sys(알림)
+
+const SPEAKERS = {
+  narami: { name: '나라미', emoji: '📘', color: '#3b6fd8', img: 'char/narami', pitch: 520 },
+  salimi: { name: '살림이', emoji: '📢', color: '#e8661c', img: 'char/salimi', pitch: 760 },
+  me:     { name: '나', emoji: '🙂', color: '#2f9e5b', img: null, pitch: 640 },
+  sys:    { name: '알림', emoji: '✨', color: '#8a4fd8', img: null, pitch: 880 },
+  story:  { name: '이야기', emoji: '📖', color: '#8a6d3b', img: null, pitch: 600 }
+};
+
+// 주인공 이름 후보 — ✅ 11/07 기본 이름 확정: 한빛(남)·별하(여). 첫 번째가 기본값, 화면에서 고치거나 다른 후보를 고를 수 있음. 저장하지 않음
+const NAMES = {
+  boy: [['한빛', '한 줄기 빛처럼 마을을 밝혀요'], ['도담', '도담도담 씩씩하게 자라요'], ['다온', '좋은 일이 다 와요']],
+  girl: [['별하', '별처럼 반짝여요'], ['새봄', '새봄처럼 마을을 깨워요'], ['다솜', '마을을 아끼는 마음']]
+};
+
+const STORY = [
+  { img: 'v2/story/1_peace', text: '여기는 빈이네 마을. 소방차는 마을을 지키고, 친구들은 학교에 가고, 밤길에는 가로등이 반짝여요.' },
+  { img: 'v2/story/2_dark', text: '그런데 어느 아침, 마을 곳곳의 불이 꺼졌어요! 소방서 문이 닫히고, 버스가 멈추고, 도서관도 깜깜해요.' },
+  { img: 'v2/story/3_start', text: '나라 돈(예산)이 멈췄대요. 빈이네 마을에는 꼬마 예산 지킴이가 필요해요. 바로 너!' }
+];
+
+const BOARDS = {
+  about: {
+    img: 'v2/board/guide', title: '이 게임은?',
+    rows: [
+      ['🔍', '무엇을 하나요?', '빈이네 마을을 걸어 다니며 <b>꺼진 불을 다시 켜는</b> 게임이에요.'],
+      ['💡', '왜 하나요?', '우리 가족이 낸 <b>세금</b>이 모인 <b>나라 돈(예산)</b>이 소방서·학교·가로등을 움직여요. 나라 돈이 우리 생활을 어떻게 지키는지 알아봐요.'],
+      ['🏅', '목표는?', '봄·여름·가을·겨울 <b>1년</b> 동안 약속을 지키고 별을 모아 <b>명예 이장 임명장</b>을 받아요!']
+    ]
+  },
+  howto: {
+    img: 'v2/board/guide', title: '이렇게 놀아요',
+    cols: [
+      ['🚶', '걷고 조사해요', '반짝이는 건물로 가서 <b>[조사]</b>를 눌러요.'],
+      ['🃏', '카드를 모아요', '건물 카드를 모으고 <b>세트</b>를 맞추면 별이 나와요.'],
+      ['⭐', '별을 모아요', '별을 모으면 <b>임명장</b>을 받아요.']
+    ],
+    keys: '컴퓨터: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 걷기 · <kbd>Enter</kbd> 조사 &nbsp;|&nbsp; 태블릿: 방향 버튼으로 걷기 · 반짝이는 건물을 <b>톡!</b>',
+    time: '한 번 하는 데 약 20분'
+  },
+  spring: {
+    img: 'v2/board/spring', title: '🌸 1장 · 봄 — 예산을 짜요',
+    goals: ['반짝이는 <b>꺼진 건물 8곳</b>을 조사해요', '건물 <b>카드</b>를 모아요', '<b>마을회관</b>에서 올해 약속을 정하고 예산을 짜요'],
+    next: '먼저 <b>마을회관</b>으로 가 봐요.'
+  }
+};
+
+const LINES = {
+  welcome: [
+    { who: 'narami', text: '안녕, {nameYa}! 나는 나라미야. 빈이네 마을의 나라 돈, 예산을 돌보고 있어.' },
+    { who: 'narami', text: '먼저 걸어 볼까? 방향 버튼이나 키보드 방향키로 움직여 봐.' }
+  ],
+  walked: [
+    { who: 'narami', text: '잘했어, {name}! 발밑의 노란 화살표를 따라 마을회관으로 가서 [조사]를 눌러 봐. 건물을 톡 눌러도 걸어가.' }
+  ],
+  hall: [
+    { who: 'narami', text: '여기는 마을회관. 마을의 1년 살림 계획, 예산을 짜는 곳이야.' },
+    { who: 'narami', text: '그런데 지금 마을 곳곳의 불이 꺼졌어. {nameYa}, 반짝이는 건물 8곳을 조사하고 건물 카드를 모아 와 줄래? 화살표가 가까운 곳부터 알려 줄 거야.' },
+    { who: 'narami', text: '카드를 다 모으면 여기서 올해 약속을 정하고, 한정된 나라 돈으로 무엇을 먼저 켤지 정할 거야.',
+      choices: [{ label: '좋아, 다녀올게!', next: 'go' }] }
+  ],
+  hallAgain: [{ who: 'narami', text: '반짝이는 건물을 조사해서 카드를 모아 와! 아직 {left}곳 남았어.' }],
+  allFound: [{ who: 'narami', text: '와, {name}! 건물 카드를 모두 모았어! 이제 마을회관으로 돌아와 줘.' }],
+  hallDone: [
+    { who: 'narami', text: '수고했어, {nameYa}! 이제 이 카드들로 올해 약속을 정하고 예산을 짤 차례야.' },
+    { who: 'sys', text: '🛠️ 여기까지가 R1(지도 걷기·조사·대화)이에요. 약속 정하기와 예산 짜기는 R2에서 이어져요.' }
+  ],
+  npc: {
+    grandma: [{ who: 'me', text: '할머니: "가로등이 꺼져서 밤 산책을 못 하겠구나."' }],
+    worker: [{ who: 'me', text: '회사원: "버스가 안 다니니 출근이 걱정이에요."' }],
+    kid: [{ who: 'me', text: '꼬마: "놀이터에 줄이 쳐져 있어. 언제 다시 놀 수 있어?"' }],
+    baker: [{ who: 'me', text: '빵집 주인: "시장은 열었는데, 손님들이 걱정이 많아요."' }]
+  }
+};
+
+// 건물 조사 대사: buildings.js 의 off 문장 + 재원 설명을 이어 붙임 (screens 에서 조립)
+const FIND_TEXT = {
+  head: '{name}의 불이 꺼졌어.',
+  fund: '{fund}: {note}',
+  card: '🃏 「{name}」 카드를 얻었어요!'
+};
+
+// ---- data/story2.js ----
+// R2~R4 대사·설명 판·퀘스트 내용 (기획서 v2.2 3·5~8장) — 감수본은 이 파일만 고치면 됨
+// 게임 속 사업·금액·가게 이름은 모두 가상이에요.
+
+const BOARDS2 = {
+  summer: {
+    img: 'v2/board/summer', title: '☀️ 2장 · 여름 — 계획대로 불을 켜요',
+    goals: ['계획한 건물로 가서 <b>불 켜기</b>(나라 돈 쓰기)', '🔒 꼭 필요한 곳은 먼저 켜져요', '다 켰으면 <b>마을회관</b>에서 1년 운영 시작 — 재난이 올 수도 있어요!'],
+    next: '화살표를 따라 계획한 건물로 가요.'
+  },
+  autumn: {
+    img: 'v2/board/autumn', title: '🍂 3장 · 가을 — 나라 일을 해요',
+    goals: ['반짝이는 곳에서 <b>나라 일</b>을 해요', '나라 일을 마치면 <b>특수 별</b>과 금빛 카드를 받아요'],
+    next: '반짝이는 곳으로 가 봐요.'
+  },
+  winter: {
+    img: 'v2/board/winter', title: '❄️ 4장 · 겨울 — 약속을 지켰나요?',
+    goals: ['<b>마을회관</b>에서 1년을 돌아봐요(결산)', '세트를 맞춘 만큼 <b>별</b>을 받아요', '별을 모아 <b>임명장</b>을 받아요'],
+    next: '마을회관으로 가요.'
+  },
+  newyear: {
+    img: 'v2/board/newyear', title: '🎆 새해 — {year}년차가 밝았어요'
+  }
+};
+
+const LINES2 = {
+  promiseAsk: [
+    { who: 'narami', text: '카드를 다 모았구나, {nameYa}! 이제 올해 약속을 정할 차례야.' },
+    { who: 'narami', text: '나라도 예산을 쓰기 전에 "올해는 이렇게 쓰겠습니다" 하고 약속해. 약속 카드 3장 중 하나를 골라 봐.' }
+  ],
+  promiseAgain: [{ who: 'narami', text: '새해야! 올해 약속을 다시 정하자. 약속 카드를 골라 봐.' }],
+  forecast: [
+    { who: 'salimi', text: '잠깐! 나는 살림이야. 일기예보가 왔어. {forecast}' },
+    { who: 'salimi', text: '{need}에 미리 불을 켜 두면 피해가 줄어. 예산을 짤 때 꼭 생각해 줘!' }
+  ],
+  planIntro: [
+    { who: 'narami', text: '이제 예산을 짜 보자. 올해 나라 돈은 🪙{budget}개야.' },
+    { who: 'narami', text: '🔒 소방서·학교·경찰서는 법으로 정한 돈이라 먼저 나가(의무지출). 남은 돈으로 어떤 불을 켤지 카드를 골라 봐. 🐷 저금통에 남겨 둘 수도 있어.' }
+  ],
+  planDone: [
+    { who: 'narami', text: '예산 계획 완성! 계획대로 쓰는 걸 "집행"이라고 해. 이제 여름이야. 계획한 건물로 가서 불을 켜자!' }
+  ],
+  mustLit: [{ who: 'narami', text: '🔒 소방서·학교·경찰서는 꼭 필요한 곳이라 먼저 불이 켜졌어.' }],
+  light: [{ who: 'narami', text: '{bname}에 나라 돈 🪙{cost}개로 불을 켰어! {on}' }],
+  litAlready: [{ who: 'narami', text: '{bname}는 불이 켜져 있어. {on}' }],
+  unplanned: [{ who: 'narami', text: '{bname}는 올해 예산 계획에 없는 곳이야. 나라 돈은 계획한 대로 써야 해.' }],
+  summerHallLeft: [{ who: 'narami', text: '계획한 곳 중 아직 {left}곳이 꺼져 있어.', choices: [{ label: '마저 켜러 갈게', next: 'go' }, { label: '이대로 1년 시작!', next: 'start' }] }],
+  summerHallDone: [{ who: 'narami', text: '계획한 불을 모두 켰어! 이제 1년을 시작해 볼까?', choices: [{ label: '1년 운영 시작!', next: 'start' }] }],
+  quizOk: [{ who: 'salimi', text: '정답! 🛟 「{dname} 대비」 카드를 줄게.' }],
+  quizNo: [{ who: 'salimi', text: '아쉬워! 정답은 "{answer}"이야. 다음엔 꼭 기억하자.' }],
+  autumn: [{ who: 'narami', text: '가을이야. 마을에 "나라 일"이 생겼어! 반짝이는 곳으로 가 봐. 나라 일을 하면 특수 별을 받아.' }],
+  questAllDone: [{ who: 'narami', text: '가을 나라 일을 모두 마쳤어! 이제 겨울이야. 마을회관으로 가 볼까?' }],
+  winterHall: [{ who: 'narami', text: '1년이 끝났어. 나라도 1년이 끝나면 약속대로 썼는지 확인해. 이걸 "결산"이라고 해. 같이 볼까?' }],
+  notNow: [{ who: 'narami', text: '지금은 할 일이 없는 곳이야. 화살표를 따라가 봐.' }],
+  questLater: [{ who: 'narami', text: '여기는 가을에 나라 일을 하게 될 곳이야.' }]
+};
+
+// 나라 일 퀘스트 4종 (기획서 7장) — place: 지도 위 장소, work: 기획예산처 업무
+const QUESTS = {
+  mailbox: {
+    name: '소원 우체통', emoji: '📮', place: 'post', star: '참여 별', work: '국민참여예산',
+    scene: 'v2/quest/mailbox', prop: 'v2/prop/letter',
+    intro: '주민들이 "우리 마을에 이런 게 있으면 좋겠어요" 하고 편지를 넣었어. 편지 3통을 읽고 내년 예산에 넣을 소원 하나를 골라 줘.',
+    letters: [
+      { id: 'shade', from: '놀이터 엄마', text: '여름에 놀이터가 너무 뜨거워요. 그늘막을 달아 주세요.', cost: 1 },
+      { id: 'lamp', from: '강가 산책 할아버지', text: '저녁 산책길이 어두워요. 강가에 가로등을 더 달아 주세요.', cost: 2 },
+      { id: 'lib', from: '중학생 언니', text: '학원 끝나고 공부할 곳이 없어요. 도서관을 저녁까지 열어 주세요.', cost: 1 }
+    ],
+    reasons: [
+      { id: 'many', label: '많은 사람에게 도움이 돼서', good: true },
+      { id: 'safe', label: '사람들을 안전하게 지켜 줘서', good: true },
+      { id: 'friend', label: '내 친구가 부탁해서', good: false }
+    ],
+    goodNote: '좋은 이유야! 나라도 국민이 낸 제안 가운데 많은 사람에게 도움이 되고 꼭 필요한 것을 골라 예산에 넣어. 이걸 "국민참여예산"이라고 해.',
+    badNote: '친구 부탁도 소중하지만, 나라 돈은 모두의 돈이라 많은 사람에게 도움이 되는지를 먼저 생각해야 해.',
+    done: '국민이 낸 제안이 예산이 되는 "국민참여예산"을 해 봤어!'
+  },
+  ledger: {
+    name: '꼼꼼 장부', emoji: '🔍', place: 'market', star: '꼼꼼 별', work: '재정 누수 점검',
+    scene: 'v2/quest/ledger', prop: 'v2/prop/ledger',
+    intro: '"같은 가게에 지원금이 두 번 나갔대요!" 시장 지원금 장부를 살펴보고, 두 번 나간 줄을 찾아 줘.',
+    rows: [
+      { id: 'r1', shop: '해님 과일가게', what: '시원한 냉장고', coin: 2 },
+      { id: 'r2', shop: '달빛 빵집', what: '새 오븐', coin: 3 },
+      { id: 'r3', shop: '초록 채소가게', what: '비 가림 차양', coin: 1 },
+      { id: 'r4', shop: '달빛 빵집', what: '새 오븐', coin: 3, dup: true },
+      { id: 'r5', shop: '바다 생선가게', what: '얼음 상자', coin: 2 }
+    ],
+    hint: '가게 이름과 지원 내용이 똑같은 줄을 찾아봐.',
+    done: '찾았다! 같은 일에 지원금이 두 번 나가면 꼭 필요한 다른 곳에 쓸 돈이 줄어. 나라도 새는 돈이 없는지 꼼꼼히 점검해.'
+  },
+  bridge: {
+    name: '새 다리를 놓을까?', emoji: '🌉', place: 'bridge', star: '지혜 별', work: '예비타당성조사',
+    scene: 'v2/quest/bridge', prop: 'v2/prop/scale',
+    intro: '주민들이 강 건너편으로 가는 새 다리를 원해. 큰돈이 드는 일은 하기 전에 꼭 필요한지 따져 봐야 해. 카드를 모두 뒤집어 저울에 올려 봐.',
+    cards: [
+      { id: 'b1', side: 'good', text: '학교 가는 길이 10분 짧아져요', w: 2 },
+      { id: 'b2', side: 'good', text: '강 건너 농부가 시장에 쉽게 와요', w: 2 },
+      { id: 'b3', side: 'good', text: '구급차가 더 빨리 갈 수 있어요', w: 3 },
+      { id: 'c1', side: 'cost', text: '다리를 짓는 데 큰돈이 들어요', w: 3 },
+      { id: 'c2', side: 'cost', text: '해마다 고치는 돈이 들어요', w: 1 },
+      { id: 'c3', side: 'cost', text: '공사하는 동안 길이 막혀요', w: 1 }
+    ],
+    choices: [
+      { id: 'build', label: '다리를 놓아요' },
+      { id: 'more', label: '더 알아보고 정해요' }
+    ],
+    note: { build: '좋은 점이 더 무거웠구나. 이렇게 하기 전에 따져 보았기 때문에 믿을 수 있는 결정이 돼.', more: '신중한 선택이야! 꼭 필요한지 더 알아보는 것도 좋은 판단이야.' },
+    done: '큰 사업은 하기 전에 비용과 좋은 점을 따져 봐. 이걸 "예비타당성조사"라고 해.'
+  },
+  board: {
+    name: '마을 게시판', emoji: '📋', place: 'board', star: '투명 별', work: '재정정보 공개',
+    scene: 'v2/quest/board', prop: 'v2/prop/noticeboard',
+    intro: '"올해 나라 돈을 어디에 썼는지 궁금해요!" 마을 게시판에 붙일 종이를 골라 줘.',
+    papers: [
+      { id: 'lit', label: '올해 켠 불 목록', need: true },
+      { id: 'spent', label: '쓴 나라 돈', need: true },
+      { id: 'disaster', label: '재난 복구에 쓴 돈', need: true },
+      { id: 'debt', label: '빌린 돈(빚)', need: true },
+      { id: 'brag', label: '잘한 일만 모은 자랑 종이', need: false }
+    ],
+    missNote: '좋은 일만 알리면 사람들이 나라살림을 믿기 어려워. 빌린 돈과 재난에 쓴 돈까지 모두 알려야 해.',
+    bragNote: '자랑만 붙이면 정말 어떻게 썼는지 알기 어려워. 있는 그대로를 알려 주자.',
+    done: '나라도 나라 돈을 어떻게 썼는지 누구나 볼 수 있게 공개해. "열린재정"에서 볼 수 있어!'
+  }
+};
+
+const QUEST_ORDER = ['mailbox', 'ledger', 'bridge', 'board'];
+
+const CERTS = {
+  basic: { title: '상장', sub: '빈이네 마을 예산 지킴이', frame: 'v2/cert/frame_basic',
+    text: '위 어린이는 빈이네 마을의 1년 나라살림을 끝까지 돌보며 꺼진 불을 다시 켜는 데 힘썼기에 이 상장을 드립니다.' },
+  mayor: { title: '임명장', sub: '빈이네 마을 명예 이장', frame: 'v2/cert/frame_mayor',
+    text: '위 어린이는 빈이네 마을의 나라 돈을 약속대로 쓰고, 재난에 미리 대비하고, 빚 없이 살림을 꾸렸기에 명예 이장으로 임명합니다.' },
+  gold: { title: '임명장', sub: '으뜸 나라살림 이장', frame: 'v2/cert/frame_gold',
+    text: '위 어린이는 약속·안전·내일 별을 모두 모으고 나라 일까지 훌륭히 해내어 빈이네 마을을 환하게 밝혔기에 으뜸 나라살림 이장으로 임명합니다.' }
+};
+
+const HOMEWORK = [
+  '우리 집에서 <b>나라 돈 덕분에</b> 쓰는 것 3가지를 찾아보세요.',
+  '부모님이 어렸을 때와 지금, 나라가 해 주는 일 중 <b>달라진 것</b>은 무엇인가요?',
+  '<b>열린재정</b>(openfiscaldata.go.kr)에서 우리 가족이 궁금한 예산을 함께 찾아보세요.'
+];
+
+// ---- data/quiz.gen.js ----
+// tools/quiz_md2js.py 가 퀴즈은행.md 로 만든 파일 — 직접 고치지 말 것
+const QUIZ = [
+ {
+  "id": "F1",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "나라 돈을 1년 동안 어디에 쓸지 미리 정한 계획은?",
+  "choices": [
+   "예금",
+   "예산",
+   "영수증"
+  ],
+  "answer": 1,
+  "why": "예산은 1년 나라살림 계획이에요",
+  "verified": true
+ },
+ {
+  "id": "F2",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "나라 돈은 주로 무엇으로 모일까요?",
+  "choices": [
+   "세금",
+   "복권",
+   "기부"
+  ],
+  "answer": 0,
+  "why": "가족이 낸 세금이 모여 나라 돈이 돼요",
+  "verified": true
+ },
+ {
+  "id": "F3",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "나라가 돈이 모자라 빌리면?",
+  "choices": [
+   "갚지 않아도 돼요",
+   "다음에 갚아야 해서 쓸 돈이 줄어요",
+   "돈이 저절로 늘어요"
+  ],
+  "answer": 1,
+  "why": "빌린 돈(국채)은 미래의 부담이에요",
+  "verified": true
+ },
+ {
+  "id": "F4",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "1년이 끝나고 약속대로 썼는지 확인하는 것은?",
+  "choices": [
+   "결산",
+   "저금",
+   "투표"
+  ],
+  "answer": 0,
+  "why": "결산은 나라살림 성적표예요",
+  "verified": true
+ },
+ {
+  "id": "F5",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "법으로 정해져 마음대로 줄이기 어려운 돈은?",
+  "choices": [
+   "용돈",
+   "의무지출",
+   "선물"
+  ],
+  "answer": 1,
+  "why": "🔒 꼭 켜야 하는 불이 바로 이거예요",
+  "verified": true
+ },
+ {
+  "id": "F6",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "갑자기 생기는 일에 대비해 나라가 남겨 두는 돈은?",
+  "choices": [
+   "예비비",
+   "상금",
+   "이자"
+  ],
+  "answer": 0,
+  "why": "🐷 비상 저금통이에요",
+  "verified": true
+ },
+ {
+  "id": "F7",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "우리 지역이 재난에 대비해 해마다 모아 두는 돈은?",
+  "choices": [
+   "장학금",
+   "재난관리기금",
+   "적금"
+  ],
+  "answer": 1,
+  "why": "법으로 정해 매년 적립해요 ✅(재난안전법 제67조)",
+  "verified": true
+ },
+ {
+  "id": "F8",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "소방서·학교처럼 나라 돈과 지역 돈이 함께 쓰이는 곳이 있을까요?",
+  "choices": [
+   "있어요",
+   "없어요",
+   "모두 나라 돈이에요"
+  ],
+  "answer": 0,
+  "why": "사업마다 나라 돈·지역 돈 비율이 달라요",
+  "verified": true
+ },
+ {
+  "id": "F9",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "예산은 누가 최종으로 정할까요?",
+  "choices": [
+   "대통령 혼자",
+   "국회가 심의해서 확정",
+   "은행"
+  ],
+  "answer": 1,
+  "why": "정부가 만들고 국회가 확정해요",
+  "verified": true
+ },
+ {
+  "id": "F10",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "나라 돈이 어디에 쓰였는지 누구나 볼 수 있는 누리집은?",
+  "choices": [
+   "열린재정",
+   "쇼핑몰",
+   "게임 사이트"
+  ],
+  "answer": 0,
+  "why": "openfiscaldata.go.kr",
+  "verified": true
+ },
+ {
+  "id": "F11",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "큰 재난이 나서 지역 혼자 복구하기 어려우면?",
+  "choices": [
+   "그냥 둬요",
+   "나라가 복구비를 함께 지원해요",
+   "이웃 마을이 다 내요"
+  ],
+  "answer": 1,
+  "why": "특별재난지역 선포 등 (제60·66조 원문 확인)",
+  "verified": false
+ },
+ {
+  "id": "F12",
+  "kind": "finance",
+  "tag": "재정",
+  "q": "나라 돈이 한정되어 있으면 무엇이 필요할까요?",
+  "choices": [
+   "우선순위 정하기",
+   "다 하기",
+   "아무것도 안 하기"
+  ],
+  "answer": 0,
+  "why": "무엇을 먼저 할지 골라야 해요",
+  "verified": true
+ },
+ {
+  "id": "D1",
+  "kind": "disaster",
+  "tag": "지진",
+  "q": "집 안에서 땅이 흔들리면 먼저?",
+  "choices": [
+   "밖으로 뛰어나가요",
+   "튼튼한 탁자 밑에 들어가 몸을 보호해요",
+   "창문을 열어요"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": true
+ },
+ {
+  "id": "D2",
+  "kind": "disaster",
+  "tag": "지진",
+  "q": "흔들림이 멈춘 뒤 건물 밖으로 나갈 때 타면 안 되는 것은?",
+  "choices": [
+   "계단",
+   "엘리베이터",
+   "비상구"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": true
+ },
+ {
+  "id": "D3",
+  "kind": "disaster",
+  "tag": "지진",
+  "q": "학교에서 흔들림이 멈추면 어디로 대피할까요?",
+  "choices": [
+   "교실 구석",
+   "운동장(넓은 곳)",
+   "화장실"
+  ],
+  "answer": 1,
+  "why": "규빈이 학교 운동장 '옥외대피장소' 표지",
+  "verified": true
+ },
+ {
+  "id": "D4",
+  "kind": "disaster",
+  "tag": "지진",
+  "q": "지진은 미리 예보할 수 있을까요?",
+  "choices": [
+   "며칠 전에 알 수 있어요",
+   "미리 알기 어려워 평소 대비가 중요해요",
+   "매일 알려 줘요"
+  ],
+  "answer": 1,
+  "why": "제38조의2, 발생 후 경보",
+  "verified": true
+ },
+ {
+  "id": "D5",
+  "kind": "disaster",
+  "tag": "태풍",
+  "q": "태풍이 올 때 집에서는?",
+  "choices": [
+   "창문에서 떨어져 있어요",
+   "창문 앞에서 구경해요",
+   "바닷가에 가요"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D6",
+  "kind": "disaster",
+  "tag": "태풍",
+  "q": "태풍은 미리 알 수 있을까요?",
+  "choices": [
+   "기상청이 미리 진로를 예보해요",
+   "전혀 알 수 없어요",
+   "태풍이 온 뒤에만 알아요"
+  ],
+  "answer": 0,
+  "why": "제38조의2",
+  "verified": true
+ },
+ {
+  "id": "D7",
+  "kind": "disaster",
+  "tag": "대설",
+  "q": "눈이 많이 오면 우리 집 앞은?",
+  "choices": [
+   "그냥 둬요",
+   "함께 눈을 치워요",
+   "물을 뿌려요"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D8",
+  "kind": "disaster",
+  "tag": "대설",
+  "q": "눈길을 걸을 때는?",
+  "choices": [
+   "주머니에 손 넣고 뛰어요",
+   "미끄러지지 않게 천천히 걸어요",
+   "휴대폰을 보며 걸어요"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D9",
+  "kind": "disaster",
+  "tag": "지진해일",
+  "q": "바닷가에서 지진해일 특보가 나오면?",
+  "choices": [
+   "바다를 구경해요",
+   "높은 곳으로 대피해요",
+   "모래사장에 있어요"
+  ],
+  "answer": 1,
+  "why": "정책브리핑 지진 행동요령",
+  "verified": true
+ },
+ {
+  "id": "D10",
+  "kind": "disaster",
+  "tag": "폭염",
+  "q": "아주 더운 날 한낮에는?",
+  "choices": [
+   "운동장에서 오래 놀아요",
+   "야외활동을 줄이고 물을 자주 마셔요",
+   "물을 참아요"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D11",
+  "kind": "disaster",
+  "tag": "폭염",
+  "q": "더위를 피해 쉴 수 있도록 지역이 정한 곳은?",
+  "choices": [
+   "무더위쉼터",
+   "놀이공원",
+   "주차장"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D12",
+  "kind": "disaster",
+  "tag": "호우",
+  "q": "비가 많이 올 때 피해야 할 곳은?",
+  "choices": [
+   "하천변·지하 공간",
+   "집 안",
+   "높은 건물"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D13",
+  "kind": "disaster",
+  "tag": "호우",
+  "q": "물이 불어난 길을 건너도 될까요?",
+  "choices": [
+   "얕아 보이면 괜찮아요",
+   "건너지 않고 돌아가요",
+   "뛰어서 건너요"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D14",
+  "kind": "disaster",
+  "tag": "한파",
+  "q": "아주 추운 날 집에서 미리 할 일은?",
+  "choices": [
+   "수도가 얼지 않게 대비해요",
+   "창문을 열어 둬요",
+   "아무것도 안 해요"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D15",
+  "kind": "disaster",
+  "tag": "한파",
+  "q": "추운 날 혼자 사시는 어르신께는?",
+  "choices": [
+   "안부를 살펴요",
+   "모른 척해요",
+   "밖으로 모셔요"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D16",
+  "kind": "disaster",
+  "tag": "풍랑",
+  "q": "풍랑 특보가 나오면 배는?",
+  "choices": [
+   "더 빨리 다녀요",
+   "운항을 멈춰요",
+   "바다 한가운데 서요"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D17",
+  "kind": "disaster",
+  "tag": "풍랑",
+  "q": "바다에서 일어난 재난에 구조하러 오는 곳은?",
+  "choices": [
+   "우체국",
+   "해양경찰",
+   "도서관"
+  ],
+  "answer": 1,
+  "why": "제3조제7호",
+  "verified": true
+ },
+ {
+  "id": "D18",
+  "kind": "disaster",
+  "tag": "가뭄",
+  "q": "비가 오랫동안 안 올 때 우리가 할 수 있는 일은?",
+  "choices": [
+   "물을 아껴 써요",
+   "물을 틀어 놔요",
+   "물놀이를 더 해요"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D19",
+  "kind": "disaster",
+  "tag": "감염병",
+  "q": "감염병을 막는 가장 쉬운 방법은?",
+  "choices": [
+   "비누로 손을 꼼꼼히 씻기",
+   "손으로 눈 비비기",
+   "물만 살짝 묻히기"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D20",
+  "kind": "disaster",
+  "tag": "감염병",
+  "q": "기침이 날 때는?",
+  "choices": [
+   "손바닥에 해요",
+   "옷소매로 입과 코를 가려요",
+   "친구 쪽으로 해요"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D21",
+  "kind": "disaster",
+  "tag": "감염병",
+  "q": "감염병은 어떤 재난일까요?",
+  "choices": [
+   "자연재난",
+   "사회재난",
+   "재난이 아니에요"
+  ],
+  "answer": 1,
+  "why": "제3조제1호나목",
+  "verified": true
+ },
+ {
+  "id": "D22",
+  "kind": "disaster",
+  "tag": "산불",
+  "q": "산에서 하면 안 되는 것은?",
+  "choices": [
+   "길 따라 걷기",
+   "불 피우기",
+   "물 마시기"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D23",
+  "kind": "disaster",
+  "tag": "산불",
+  "q": "산불이 났을 때 대피 방향은?",
+  "choices": [
+   "불 쪽으로",
+   "바람이 불어오는 반대쪽·불이 없는 넓은 곳",
+   "산꼭대기로"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "D24",
+  "kind": "disaster",
+  "tag": "공통",
+  "q": "불이 나거나 다친 사람이 있으면 거는 번호는?",
+  "choices": [
+   "112",
+   "119",
+   "114"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": true
+ },
+ {
+  "id": "D25",
+  "kind": "disaster",
+  "tag": "공통",
+  "q": "재난 때 휴대폰으로 오는 정부 알림은?",
+  "choices": [
+   "광고 문자",
+   "재난문자",
+   "게임 알림"
+  ],
+  "answer": 1,
+  "why": "제38조의2, 문자 발송 요청",
+  "verified": true
+ },
+ {
+  "id": "D26",
+  "kind": "disaster",
+  "tag": "공통",
+  "q": "재난 행동요령을 미리 볼 수 있는 정부 앱은?",
+  "choices": [
+   "안전디딤돌",
+   "지도 앱",
+   "사진 앱"
+  ],
+  "answer": 0,
+  "why": "정책브리핑",
+  "verified": true
+ },
+ {
+  "id": "D27",
+  "kind": "disaster",
+  "tag": "공통",
+  "q": "재난 때 구조를 책임지는 '긴급구조기관'은?",
+  "choices": [
+   "은행",
+   "소방서",
+   "마트"
+  ],
+  "answer": 1,
+  "why": "제3조제7호",
+  "verified": true
+ },
+ {
+  "id": "T1",
+  "kind": "theme",
+  "tag": "base",
+  "q": "우리 동네 지진 옥외대피장소를 미리 찾아볼 수 있는 곳은?",
+  "choices": [
+   "국민재난안전포털",
+   "쇼핑몰",
+   "영화관"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": true
+ },
+ {
+  "id": "T2",
+  "kind": "theme",
+  "tag": "sea",
+  "q": "바닷가 마을 등대는 무슨 일을 할까요?",
+  "choices": [
+   "배가 안전하게 다니도록 알려 줘요",
+   "물고기를 잡아요",
+   "놀이기구예요"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "T3",
+  "kind": "theme",
+  "tag": "mountain",
+  "q": "큰 병원이 먼 산골 마을에서 가까이 치료를 돕는 곳은?",
+  "choices": [
+   "보건지소",
+   "편의점",
+   "우체통"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "T4",
+  "kind": "theme",
+  "tag": "city",
+  "q": "사람이 많은 도시에서 감염병이 빨리 퍼지는 까닭은?",
+  "choices": [
+   "사람이 많이 모이고 가까이 지내서",
+   "건물이 높아서",
+   "버스가 빨라서"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "T5",
+  "kind": "theme",
+  "tag": "island",
+  "q": "풍랑으로 배가 끊기면 섬 도시에 특히 중요한 곳은?",
+  "choices": [
+   "놀이터",
+   "섬 안의 보건소",
+   "영화관"
+  ],
+  "answer": 1,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "T6",
+  "kind": "theme",
+  "tag": "river",
+  "q": "비가 많이 올 때 강변 공원은?",
+  "choices": [
+   "물이 넘칠 수 있어 가지 않아요",
+   "산책하기 좋아요",
+   "물놀이를 해요"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ },
+ {
+  "id": "T7",
+  "kind": "theme",
+  "tag": "farm",
+  "q": "가뭄이 들면 논농사 마을이 가장 걱정하는 것은?",
+  "choices": [
+   "농사에 쓸 물",
+   "눈",
+   "바닷물"
+  ],
+  "answer": 0,
+  "why": "",
+  "verified": false
+ }
+];
+
+// ---- data/music.gen.js ----
+// tools/music.py 가 만든 파일 — 직접 고치지 말 것
+const MUSIC = {
+  "opening": {
+    "file": "assets/music/opening.mp3",
+    "type": "audio/mpeg",
+    "seconds": 40.02,
+    "title": "Playful Marimba Background",
+    "artist": "JorisVermeer",
+    "source": "Pixabay Music"
+  },
+  "village": {
+    "file": "assets/music/village.mp3",
+    "type": "audio/mpeg",
+    "seconds": 60.0,
+    "title": "Village Stroll Reverie",
+    "artist": "Turning_Pages",
+    "source": "Pixabay Music"
+  },
+  "village2": {
+    "file": "assets/music/village2.mp3",
+    "type": "audio/mpeg",
+    "seconds": 60.0,
+    "title": "Autumn Cozy",
+    "artist": "AtlasAudio",
+    "source": "Pixabay Music"
+  },
+  "disaster": {
+    "file": "assets/music/disaster.mp3",
+    "type": "audio/mpeg",
+    "seconds": 40.02,
+    "title": "Kids",
+    "artist": "leberch",
+    "source": "Pixabay Music"
+  },
+  "fanfare": {
+    "file": "assets/music/fanfare.ogg",
+    "type": "audio/ogg",
+    "seconds": 0,
+    "title": "Music Jingles (Pizzicato)",
+    "artist": "Kenney",
+    "source": "kenney.nl (CC0)"
+  }
+};
+
+// ---- data/assets.gen.js ----
+// tools/post_images.py 가 만든 파일 — 직접 고치지 말 것
+const ASSETS = {
+  "badge/lighthouse": {
+    "file": "assets/badge/lighthouse.webp",
+    "w": 244,
+    "h": 512
+  },
+  "bg/base": {
+    "file": "assets/bg/base.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "bld/fire": {
+    "file": "assets/bld/fire.webp",
+    "w": 512,
+    "h": 473
+  },
+  "cover/cover": {
+    "file": "assets/cover/cover.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "scene/quake": {
+    "file": "assets/scene/quake.webp",
+    "w": 1200,
+    "h": 800
+  },
+  "v2/badge/lighthouse": {
+    "file": "assets/v2/badge/lighthouse.webp",
+    "w": 320,
+    "h": 512
+  },
+  "v2/badge/lighthouse_star": {
+    "file": "assets/v2/badge/lighthouse_star.webp",
+    "w": 321,
+    "h": 512
+  },
+  "v2/badge/sprout": {
+    "file": "assets/v2/badge/sprout.webp",
+    "w": 439,
+    "h": 512
+  },
+  "v2/badge/tree": {
+    "file": "assets/v2/badge/tree.webp",
+    "w": 490,
+    "h": 512
+  },
+  "v2/bld/bus_off": {
+    "file": "assets/v2/bld/bus_off.webp",
+    "w": 512,
+    "h": 421
+  },
+  "v2/bld/bus_on": {
+    "file": "assets/v2/bld/bus_on.webp",
+    "w": 512,
+    "h": 421
+  },
+  "v2/bld/fire_off": {
+    "file": "assets/v2/bld/fire_off.webp",
+    "w": 508,
+    "h": 512
+  },
+  "v2/bld/fire_on": {
+    "file": "assets/v2/bld/fire_on.webp",
+    "w": 509,
+    "h": 512
+  },
+  "v2/bld/hall_on": {
+    "file": "assets/v2/bld/hall_on.webp",
+    "w": 512,
+    "h": 493
+  },
+  "v2/bld/health_off": {
+    "file": "assets/v2/bld/health_off.webp",
+    "w": 512,
+    "h": 389
+  },
+  "v2/bld/health_on": {
+    "file": "assets/v2/bld/health_on.webp",
+    "w": 512,
+    "h": 389
+  },
+  "v2/bld/lamp_off": {
+    "file": "assets/v2/bld/lamp_off.webp",
+    "w": 494,
+    "h": 512
+  },
+  "v2/bld/lamp_on": {
+    "file": "assets/v2/bld/lamp_on.webp",
+    "w": 504,
+    "h": 512
+  },
+  "v2/bld/lib_off": {
+    "file": "assets/v2/bld/lib_off.webp",
+    "w": 512,
+    "h": 468
+  },
+  "v2/bld/lib_on": {
+    "file": "assets/v2/bld/lib_on.webp",
+    "w": 512,
+    "h": 468
+  },
+  "v2/bld/market_on": {
+    "file": "assets/v2/bld/market_on.webp",
+    "w": 512,
+    "h": 411
+  },
+  "v2/bld/playground_off": {
+    "file": "assets/v2/bld/playground_off.webp",
+    "w": 512,
+    "h": 414
+  },
+  "v2/bld/playground_on": {
+    "file": "assets/v2/bld/playground_on.webp",
+    "w": 512,
+    "h": 418
+  },
+  "v2/bld/police_off": {
+    "file": "assets/v2/bld/police_off.webp",
+    "w": 511,
+    "h": 512
+  },
+  "v2/bld/police_on": {
+    "file": "assets/v2/bld/police_on.webp",
+    "w": 508,
+    "h": 512
+  },
+  "v2/bld/post_on": {
+    "file": "assets/v2/bld/post_on.webp",
+    "w": 512,
+    "h": 508
+  },
+  "v2/bld/school_off": {
+    "file": "assets/v2/bld/school_off.webp",
+    "w": 512,
+    "h": 477
+  },
+  "v2/bld/school_on": {
+    "file": "assets/v2/bld/school_on.webp",
+    "w": 512,
+    "h": 477
+  },
+  "v2/board/autumn": {
+    "file": "assets/v2/board/autumn.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/board/guide": {
+    "file": "assets/v2/board/guide.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/board/newyear": {
+    "file": "assets/v2/board/newyear.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/board/spring": {
+    "file": "assets/v2/board/spring.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/board/summer": {
+    "file": "assets/v2/board/summer.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/board/winter": {
+    "file": "assets/v2/board/winter.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/card/back_building": {
+    "file": "assets/v2/card/back_building.webp",
+    "w": 512,
+    "h": 768
+  },
+  "v2/card/back_disaster": {
+    "file": "assets/v2/card/back_disaster.webp",
+    "w": 512,
+    "h": 768
+  },
+  "v2/card/back_nation": {
+    "file": "assets/v2/card/back_nation.webp",
+    "w": 512,
+    "h": 768
+  },
+  "v2/card/back_promise": {
+    "file": "assets/v2/card/back_promise.webp",
+    "w": 512,
+    "h": 768
+  },
+  "v2/cert/ceremony": {
+    "file": "assets/v2/cert/ceremony.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/cert/frame_basic": {
+    "file": "assets/v2/cert/frame_basic.webp",
+    "w": 1088,
+    "h": 1536
+  },
+  "v2/cert/frame_gold": {
+    "file": "assets/v2/cert/frame_gold.webp",
+    "w": 1088,
+    "h": 1536
+  },
+  "v2/cert/frame_mayor": {
+    "file": "assets/v2/cert/frame_mayor.webp",
+    "w": 1088,
+    "h": 1536
+  },
+  "v2/cover/cover": {
+    "file": "assets/v2/cover/cover.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/map/base": {
+    "file": "assets/v2/map/base.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/map/base2": {
+    "file": "assets/v2/map/base2.webp",
+    "w": 2560,
+    "h": 1440
+  },
+  "v2/npc/baker": {
+    "file": "assets/v2/npc/baker.webp",
+    "w": 223,
+    "h": 384
+  },
+  "v2/npc/grandma": {
+    "file": "assets/v2/npc/grandma.webp",
+    "w": 222,
+    "h": 384
+  },
+  "v2/npc/kid": {
+    "file": "assets/v2/npc/kid.webp",
+    "w": 294,
+    "h": 384
+  },
+  "v2/npc/worker": {
+    "file": "assets/v2/npc/worker.webp",
+    "w": 211,
+    "h": 384
+  },
+  "v2/player/boy_back": {
+    "file": "assets/v2/player/boy_back.webp",
+    "w": 182,
+    "h": 384
+  },
+  "v2/player/boy_front": {
+    "file": "assets/v2/player/boy_front.webp",
+    "w": 195,
+    "h": 384
+  },
+  "v2/player/boy_left": {
+    "file": "assets/v2/player/boy_left.webp",
+    "w": 202,
+    "h": 384
+  },
+  "v2/player/boy_right": {
+    "file": "assets/v2/player/boy_right.webp",
+    "w": 207,
+    "h": 384
+  },
+  "v2/player/girl_back": {
+    "file": "assets/v2/player/girl_back.webp",
+    "w": 208,
+    "h": 384
+  },
+  "v2/player/girl_front": {
+    "file": "assets/v2/player/girl_front.webp",
+    "w": 240,
+    "h": 384
+  },
+  "v2/player/girl_left": {
+    "file": "assets/v2/player/girl_left.webp",
+    "w": 221,
+    "h": 384
+  },
+  "v2/player/girl_right": {
+    "file": "assets/v2/player/girl_right.webp",
+    "w": 220,
+    "h": 384
+  },
+  "v2/promise/fun": {
+    "file": "assets/v2/promise/fun.webp",
+    "w": 512,
+    "h": 491
+  },
+  "v2/promise/learn": {
+    "file": "assets/v2/promise/learn.webp",
+    "w": 506,
+    "h": 512
+  },
+  "v2/promise/safe": {
+    "file": "assets/v2/promise/safe.webp",
+    "w": 512,
+    "h": 497
+  },
+  "v2/prop/ledger": {
+    "file": "assets/v2/prop/ledger.webp",
+    "w": 512,
+    "h": 374
+  },
+  "v2/prop/letter": {
+    "file": "assets/v2/prop/letter.webp",
+    "w": 510,
+    "h": 512
+  },
+  "v2/prop/noticeboard": {
+    "file": "assets/v2/prop/noticeboard.webp",
+    "w": 512,
+    "h": 473
+  },
+  "v2/prop/scale": {
+    "file": "assets/v2/prop/scale.webp",
+    "w": 512,
+    "h": 452
+  },
+  "v2/quest/board": {
+    "file": "assets/v2/quest/board.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/quest/bridge": {
+    "file": "assets/v2/quest/bridge.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/quest/ledger": {
+    "file": "assets/v2/quest/ledger.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/quest/mailbox": {
+    "file": "assets/v2/quest/mailbox.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/scene/quake": {
+    "file": "assets/v2/scene/quake.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/scene/recover": {
+    "file": "assets/v2/scene/recover.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/scene/snow": {
+    "file": "assets/v2/scene/snow.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/scene/typhoon": {
+    "file": "assets/v2/scene/typhoon.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/story/1_peace": {
+    "file": "assets/v2/story/1_peace.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/story/2_dark": {
+    "file": "assets/v2/story/2_dark.webp",
+    "w": 1536,
+    "h": 1024
+  },
+  "v2/story/3_start": {
+    "file": "assets/v2/story/3_start.webp",
+    "w": 1536,
+    "h": 1024
+  }
+};
+
+// ---- core/rng.js ----
+// 시드 고정 난수 (mulberry32) — #seed= 로 같은 판 재현 (개발설계서 2장)
+
+function makeRng(seed) {
+  let a = (Number(seed) >>> 0) || 1;
+  const next = () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return {
+    next,
+    int: (n) => Math.floor(next() * n),
+    pick: (arr) => arr[Math.floor(next() * arr.length)],
+    shuffle: (arr) => {
+      const out = arr.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(next() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+  };
+}
+
+function randomSeed() {
+  return Math.floor(Math.random() * 1e9) + 1;
+}
+
+// ---- core/rules.js ----
+// 게임 규칙 (개발설계서 9장) — DOM을 모르는 순수 로직, Node 테스트 대상
+
+// ---------- 테마 해석 ----------
+function slotBuilding(themeId, role) {
+  const t = THEMES[themeId];
+  if (role === 'shelter') return t.slots[t.shelter];
+  return t.slots[role];
+}
+
+function themeBuildingIds(themeId) {
+  return [...MUST_IDS, ...SLOT_ORDER.map((r) => slotBuilding(themeId, r))];
+}
+
+function needIds(themeId, disasterId) {
+  const ids = DISASTERS[disasterId].need.map((n) => (BUILDINGS[n] ? n : slotBuilding(themeId, n)));
+  return [...new Set(ids)];
+}
+
+function promiseIds(themeId, promiseId) {
+  return PROMISES[promiseId].roles.map((r) => slotBuilding(themeId, r));
+}
+
+// ---------- 게임·연도 ----------
+function createGame({ seed = 1, themeId = 'base', maxYears = 3 } = {}) {
+  return { seed, rng: makeRng(seed), themeId, maxYears, years: [] };
+}
+
+function currentYear(game) {
+  return game.years[game.years.length - 1];
+}
+
+function sumCost(set) {
+  let s = 0;
+  for (const id of set) s += costOf(id);
+  return s;
+}
+
+// 새 해 시작. 2년차 이후: 예산 = 11 − 지난해 빚, 지난해 불 유지, 모자라면 랜덤으로 끄기(FR-03-02~04)
+function startYear(game) {
+  const prev = currentYear(game);
+  const year = {
+    index: game.years.length + 1,
+    budget: BUDGET, debtIn: 0, promise: null,
+    lit: new Set(MUST_IDS), piggy: 0,
+    disaster: null, autoLit: new Set(), paid: 0, fixedBy: null, debtOut: 0, aid: 0,
+    stars: null, effects: []
+  };
+  if (prev) {
+    year.debtIn = prev.debtOut;
+    year.budget = BUDGET - prev.debtOut;
+    for (const id of [...prev.lit, ...prev.autoLit]) year.lit.add(id);
+    const prevPromise = prev.promise ? promiseIds(game.themeId, prev.promise) : [];
+    while (sumCost(year.lit) > year.budget) {
+      const candidates = [...year.lit].filter((id) => !MUST_IDS.includes(id));
+      const off = game.rng.pick(candidates);
+      year.lit.delete(off);
+      year.effects.push({ id: off, hurtsPrevPromise: prevPromise.includes(off) });
+    }
+  }
+  game.years.push(year);
+  return year;
+}
+
+function spent(year) {
+  return sumCost(year.lit) + year.piggy + year.paid;
+}
+
+function left(year) {
+  return year.budget - spent(year);
+}
+
+// ---------- 약속·재난 뽑기 ----------
+function setPromise(game, year, promiseId, forcedDisaster) {
+  if (!PROMISES[promiseId]) throw new Error('unknown promise ' + promiseId);
+  year.promise = promiseId;
+  if (!year.disaster) drawDisaster(game, year, forcedDisaster);
+}
+
+// 테마 재난 중 지난해와 다른 것을 랜덤(1/3씩). forced 가 있으면 고정(#event=)
+function drawDisaster(game, year, forced) {
+  const pool = THEMES[game.themeId].disasters;
+  let id = forced;
+  if (!id) {
+    const used = game.years.filter((y) => y !== year && y.disaster).map((y) => y.disaster.id);
+    const fresh = pool.filter((d) => !used.includes(d));
+    id = game.rng.pick(fresh.length ? fresh : pool);
+  }
+  const d = DISASTERS[id];
+  year.disaster = { id, mode: d.mode, revealed: false, cost: 0, preparedAll: false, missing: [] };
+  return year.disaster;
+}
+
+// 예고 재난은 선택 화면에서 ❗ 표시할 건물
+function forecastMarks(game, year) {
+  if (!year.disaster || year.disaster.mode !== 'forecast') return [];
+  return needIds(game.themeId, year.disaster.id).filter((id) => !MUST_IDS.includes(id));
+}
+
+// ---------- 선택 ----------
+function isLocked(game, year, id) {
+  if (MUST_IDS.includes(id)) return 'must';
+  if (year.disaster && year.disaster.revealed && needIds(game.themeId, year.disaster.id).includes(id)) return 'need';
+  return null;
+}
+
+function toggle(game, year, id) {
+  if (!themeBuildingIds(game.themeId).includes(id)) return { ok: false, reason: 'notInTheme' };
+  const lock = isLocked(game, year, id);
+  if (lock) return { ok: false, reason: lock };
+  if (year.disaster && year.disaster.revealed) return { ok: false, reason: 'afterDisaster' };
+  if (year.lit.has(id)) {
+    year.lit.delete(id);
+    return { ok: true, on: false };
+  }
+  if (left(year) < costOf(id)) return { ok: false, reason: 'money', need: costOf(id) };
+  year.lit.add(id);
+  return { ok: true, on: true };
+}
+
+function setPiggy(year, delta) {
+  if (year.disaster && year.disaster.revealed) return false;
+  if (delta > 0 && left(year) < delta) return false;
+  if (year.piggy + delta < 0) return false;
+  year.piggy += delta;
+  return true;
+}
+
+// ---------- 재난 ----------
+// 비용 = 기본 복구비 + 꺼져 있던 🚨 선택 건물 수, 꺼져 있던 곳은 자동으로 켜짐(FR-02-05)
+function revealDisaster(game, year) {
+  const dz = year.disaster;
+  const d = DISASTERS[dz.id];
+  const needs = needIds(game.themeId, dz.id).filter((id) => !MUST_IDS.includes(id));
+  dz.missing = needs.filter((id) => !year.lit.has(id));
+  for (const id of dz.missing) year.autoLit.add(id);
+  dz.cost = Math.min(d.base + dz.missing.length, DISASTER_MAX);
+  dz.preparedAll = dz.missing.length === 0;
+  dz.revealed = true;
+  return dz;
+}
+
+function offCandidates(game, year) {
+  const needs = needIds(game.themeId, year.disaster.id);
+  return [...year.lit].filter((id) => !MUST_IDS.includes(id) && !needs.includes(id));
+}
+
+function canFixByPiggy(year) {
+  return year.piggy + left(year) >= year.disaster.cost;
+}
+
+function payFromPiggyAndLeft(year) {
+  const cost = year.disaster.cost;
+  year.piggy -= Math.min(year.piggy, cost);
+  year.paid += cost;
+}
+
+function fixByPiggy(year) {
+  if (year.fixedBy) return { ok: false, reason: 'done' };
+  if (!canFixByPiggy(year)) return { ok: false, reason: 'money' };
+  payFromPiggyAndLeft(year);
+  year.fixedBy = 'piggy';
+  return { ok: true };
+}
+
+// 끌 불을 골라 돈을 마련(ids 순서대로 끄되 필요한 만큼만)
+function fixByOff(game, year, ids) {
+  if (year.fixedBy) return { ok: false, reason: 'done' };
+  const allowed = offCandidates(game, year);
+  const turnedOff = [];
+  for (const id of ids) {
+    if (canFixByPiggy(year)) break;
+    if (!allowed.includes(id) || !year.lit.has(id)) continue;
+    year.lit.delete(id);
+    turnedOff.push(id);
+  }
+  if (!canFixByPiggy(year)) {
+    for (const id of turnedOff) year.lit.add(id); // 되돌림
+    return { ok: false, reason: 'money' };
+  }
+  payFromPiggyAndLeft(year);
+  year.fixedBy = 'off';
+  year.turnedOff = turnedOff;
+  return { ok: true, turnedOff };
+}
+
+// 빚이 남아 있는 해에는 빌릴 수 없음(FR-03-05)
+function canBorrow(year) {
+  return year.debtIn === 0;
+}
+
+function fixByDebt(year) {
+  if (year.fixedBy) return { ok: false, reason: 'done' };
+  if (!canBorrow(year)) return { ok: false, reason: 'debtIn' };
+  year.debtOut = year.disaster.cost;
+  year.fixedBy = 'debt';
+  return { ok: true };
+}
+
+// 저금통·불 끄기·빌리기 어느 것으로도 해결할 수 없는지(빚이 있는 해의 큰 재난)
+function isStuck(game, year) {
+  if (canFixByPiggy(year) || canBorrow(year)) return false;
+  const freeable = offCandidates(game, year).reduce((s, id) => s + costOf(id), 0);
+  return year.piggy + left(year) + freeable < year.disaster.cost;
+}
+
+// 나라가 함께 복구해요 (Q35, 재난 및 안전관리 기본법 제60조 특별재난지역·제66조 국고 지원)
+// 빚이 남아 있어 빌릴 수 없고, 저금통·불 끄기로도 모자랄 때만: 우리 돈(저금통+남은 돈)을 먼저 다 쓰고 모자란 만큼 나라가 지원
+function canAid(game, year) {
+  return !year.fixedBy && isStuck(game, year);
+}
+
+function fixByAid(game, year) {
+  if (year.fixedBy) return { ok: false, reason: 'done' };
+  if (!isStuck(game, year)) return { ok: false, reason: 'notStuck' };
+  const own = year.piggy + left(year);
+  year.aid = year.disaster.cost - own;
+  year.piggy = 0;
+  year.paid += own;
+  year.fixedBy = 'aid';
+  return { ok: true, aid: year.aid, own };
+}
+
+// ---------- 결산 ----------
+function settle(game, year) {
+  const pIds = promiseIds(game.themeId, year.promise);
+  year.stars = {
+    promise: pIds.every((id) => year.lit.has(id)),
+    safety: year.disaster.preparedAll,
+    tomorrow: year.debtOut === 0
+  };
+  return year.stars;
+}
+
+function starCount(stars) {
+  return stars ? Number(stars.promise) + Number(stars.safety) + Number(stars.tomorrow) : 0;
+}
+
+function totalStars(game) {
+  return game.years.reduce((s, y) => s + starCount(y.stars), 0);
+}
+
+function badgeFor(total) {
+  let got = null;
+  for (const b of BADGES) if (total >= b.min) got = b;
+  return got;
+}
+
+// ---- v2/util.js ----
+// 공용 도우미
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function assetUrl(id) {
+  if (!id || !ASSETS[id]) return null;
+  const inline = typeof window !== 'undefined' && window.__ASSET_DATA && window.__ASSET_DATA[id];
+  return inline || ASSETS[id].file;
+}
+
+function assetAspect(id, fallback = 1) {
+  const a = ASSETS[id];
+  return a ? a.w / a.h : fallback;
+}
+
+function fill(str, vars) {
+  return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ''));
+}
+
+// 받침에 따라 을/를, 이/가
+function josa2(word, withBatchim, without) {
+  const ch = word.charCodeAt(word.length - 1);
+  if (ch < 0xac00 || ch > 0xd7a3) return without;
+  return (ch - 0xac00) % 28 ? withBatchim : without;
+}
+
+// ---- v2/sound.js ----
+// 소리 (개발설계서 v2 7장) — 코드로 만든 짧은 음. 처음엔 꺼짐, iPad 는 첫 터치 뒤에만 시작 가능
+
+const SND = { ctx: null, on: false, master: null };
+const MUS = { key: '', el: null, playing: '' };
+
+function soundInit() {
+  if (SND.ctx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    SND.ctx = new AC();
+    SND.master = SND.ctx.createGain();
+    SND.master.gain.value = 0.25;
+    SND.master.connect(SND.ctx.destination);
+  } catch (e) {
+    SND.ctx = null;
+  }
+}
+
+function soundOn() {
+  return SND.on;
+}
+
+function soundToggle() {
+  soundInit();
+  SND.on = !SND.on;
+  if (SND.on && SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume();
+  if (SND.on) { tone(660, 0.08, 'sine', 0.5); musicStart(); } else musicStop();
+  return SND.on;
+}
+
+function tone(freq, dur, type = 'sine', vol = 0.4, when = 0) {
+  if (!SND.on || !SND.ctx) return;
+  const t = SND.ctx.currentTime + when;
+  const o = SND.ctx.createOscillator();
+  const g = SND.ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(SND.master);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+// 글자 효과음: 말하는 사람마다 높이가 다른 짧은 '톡'
+function blip(pitch) {
+  const f = pitch * (0.92 + Math.random() * 0.16);
+  tone(f, 0.045, 'triangle', 0.22);
+}
+
+function sfx(name) {
+  switch (name) {
+    case 'step': return tone(180 + Math.random() * 30, 0.03, 'sine', 0.08);
+    case 'open': tone(523, 0.07, 'sine', 0.3); return tone(784, 0.1, 'sine', 0.3, 0.06);
+    case 'card': tone(659, 0.08, 'triangle', 0.35); tone(880, 0.08, 'triangle', 0.35, 0.07); return tone(1175, 0.16, 'triangle', 0.3, 0.14);
+    case 'light': tone(392, 0.1, 'sine', 0.3); tone(523, 0.1, 'sine', 0.3, 0.08); return tone(784, 0.2, 'sine', 0.3, 0.16);
+    case 'next': return tone(988, 0.05, 'sine', 0.2);
+    case 'deny': return tone(196, 0.12, 'square', 0.12);
+    case 'alarm': tone(330, 0.18, 'square', 0.15); tone(262, 0.18, 'square', 0.15, 0.2); return tone(330, 0.18, 'square', 0.15, 0.4);
+    case 'star': tone(784, 0.1, 'triangle', 0.3); tone(988, 0.1, 'triangle', 0.3, 0.09); tone(1319, 0.25, 'triangle', 0.3, 0.18); return undefined;
+    case 'fanfare': return fanfare();
+    default: return undefined;
+  }
+}
+
+// ---------- 배경음악 (11/07: 사용자가 고른 무료 음원, 05_음악_후보.md) ----------
+function musicSrc(key) {
+  const m = MUSIC[key];
+  if (!m) return null;
+  return (window.__MUSIC_DATA && window.__MUSIC_DATA[key]) || m.file;
+}
+
+// key: opening | village | village2 | disaster — 소리가 꺼져 있으면 기억만 해 둠
+function music(key) {
+  MUS.key = key;
+  if (SND.on) musicStart();
+}
+
+function musicStart() {
+  if (!MUS.key || MUS.playing === MUS.key) return;
+  musicStop();
+  const src = musicSrc(MUS.key);
+  if (!src) return;
+  const el = new Audio(src);
+  const total = MUSIC[MUS.key].seconds || 0;
+  el.loop = true;
+  // 소리 크기: 보통은 el.volume, iPad 처럼 volume 을 못 바꾸는 기기는 Web Audio 로
+  el.volume = 0.5;
+  let setVol = (v) => { el.volume = v; };
+  if (Math.abs(el.volume - 0.5) > 0.01 && SND.ctx) {
+    try {
+      const node = SND.ctx.createMediaElementSource(el);
+      const g = SND.ctx.createGain();
+      node.connect(g).connect(SND.ctx.destination);
+      setVol = (v) => { g.gain.value = v; };
+    } catch (e) { setVol = () => {}; }
+  }
+  setVol(0);
+  // 반복 이음매: 앞뒤 1.5초를 서서히 키우고 줄임
+  el.addEventListener('timeupdate', () => {
+    const d = total || el.duration || 60;
+    const t = el.currentTime;
+    setVol(0.32 * Math.max(0, Math.min(1, t / 1.5, (d - t) / 1.5)));
+  });
+  const p = el.play();
+  if (p && p.catch) p.catch(() => {});
+  MUS.el = el;
+  MUS.playing = MUS.key;
+}
+
+function musicStop() {
+  if (MUS.el) { MUS.el.pause(); MUS.el = null; }
+  MUS.playing = '';
+}
+
+function fanfare() {
+  if (!SND.on) return;
+  const src = musicSrc('fanfare');
+  const probe = document.createElement('audio');
+  if (src && probe.canPlayType && probe.canPlayType('audio/ogg; codecs="vorbis"')) {
+    const a = new Audio(src);
+    a.volume = 0.6;
+    const p = a.play();
+    if (p && p.catch) p.catch(() => {});
+    return;
+  }
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.32, i * 0.12));
+}
+
+// ---- v2/ui.js ----
+// 겹쳐 뜨는 창(overlay) 관리 — 창이 열리면 지도는 멈춤
+const OV = { stack: [], onChange: null };
+
+function ovSetHook(fn) {
+  OV.onChange = fn;
+}
+
+function ovOpen(html, cls = '') {
+  const el = document.createElement('div');
+  el.className = 'ov ' + cls;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.innerHTML = html;
+  document.body.appendChild(el);
+  OV.stack.push(el);
+  if (OV.onChange) OV.onChange(OV.stack.length);
+  const f = el.querySelector('[data-focus]') || el.querySelector('button:not([disabled])');
+  if (f) setTimeout(() => f.focus(), 30);
+  return el;
+}
+
+function ovClose(el) {
+  const target = el || OV.stack[OV.stack.length - 1];
+  if (!target) return;
+  target.remove();
+  OV.stack = OV.stack.filter((x) => x !== target);
+  if (OV.onChange) OV.onChange(OV.stack.length);
+}
+
+function ovTop() {
+  return OV.stack[OV.stack.length - 1] || null;
+}
+
+function ovCount() {
+  return OV.stack.length;
+}
+
+// 창 안의 HTML 을 다시 그리기(같은 창 유지)
+function ovSet(el, html) {
+  el.innerHTML = html;
+  const f = el.querySelector('[data-focus]') || el.querySelector('button:not([disabled])');
+  if (f) setTimeout(() => f.focus(), 30);
+}
+
+// ---- v2/dialog.js ----
+// 대화창 (개발설계서 v2 6장) — 글자 한 자씩 + 글자 효과음, 톡/Enter 로 넘김, 선택지
+
+const DLG = { el: null, lines: [], i: 0, typing: false, timer: 0, shown: 0, onDone: null, onChoice: null, reduce: false };
+
+function dialogMount(el, reduce) {
+  DLG.el = el;
+  DLG.reduce = reduce;
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('[data-tts]')) { e.stopPropagation(); return readAloud(); }
+    const btn = e.target.closest('[data-choice]');
+    if (btn) { e.stopPropagation(); return dlgChoose(btn.dataset.choice); }
+    dialogAdvance();
+  });
+}
+
+// 읽어 주기(브라우저 내장 음성, 인터넷 필요 없음) — 한국어 음성이 없는 기기는 기본 음성
+function readAloud() {
+  const line = DLG.lines[DLG.i];
+  if (!line || !window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(line.text.replace(/<[^>]+>/g, '').replace(/[🪙🔒🐷⭐❗🚨✅⬜📮🔍🌉📋]/gu, ''));
+  u.lang = 'ko-KR';
+  u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+
+function dialogOpen() {
+  return !!(DLG.el && !DLG.el.hidden);
+}
+
+// lines: [{who, text, choices?}], vars: {키: 값}, onDone(choiceNext?)
+function say(lines, onDone, vars = {}) {
+  DLG.lines = lines.map((l) => ({ ...l, text: l.text.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '')) }));
+  DLG.i = 0;
+  DLG.onDone = onDone || null;
+  DLG.el.hidden = false;
+  document.body.classList.add('dlg-open');
+  showLine();
+}
+
+function showLine() {
+  const line = DLG.lines[DLG.i];
+  const sp = SPEAKERS[line.who] || SPEAKERS.sys;
+  const url = sp.img ? assetUrl(sp.img) : null;
+  const face = url ? `<img src="${url}" alt="">` : `<span class="dlg-emoji" aria-hidden="true">${sp.emoji}</span>`;
+  DLG.el.innerHTML = `<div class="dlg-box" style="--sc:${sp.color}">
+    <div class="dlg-face">${face}<span class="dlg-name">${esc(sp.name)}</span></div>
+    <div class="dlg-text" aria-live="polite"></div>
+    <div class="dlg-more" aria-hidden="true">▼</div>
+    ${'speechSynthesis' in window ? '<button type="button" class="dlg-tts" data-tts aria-label="소리 내어 읽어 주기">🔈</button>' : ''}
+    <div class="dlg-choices"></div></div>`;
+  DLG.shown = 0;
+  DLG.typing = true;
+  clearInterval(DLG.timer);
+  const textEl = DLG.el.querySelector('.dlg-text');
+  if (DLG.reduce) return finishTyping();
+  const chars = Array.from(line.text.replace(/<[^>]+>/g, ''));
+  DLG.timer = setInterval(() => {
+    DLG.shown++;
+    textEl.textContent = chars.slice(0, DLG.shown).join('');
+    const c = chars[DLG.shown - 1];
+    if (c && c.trim() && DLG.shown % 2 === 1) blip(sp.pitch);
+    if (DLG.shown >= chars.length) finishTyping();
+  }, 34);
+}
+
+function finishTyping() {
+  clearInterval(DLG.timer);
+  DLG.typing = false;
+  const line = DLG.lines[DLG.i];
+  DLG.el.querySelector('.dlg-text').innerHTML = line.text;
+  DLG.el.querySelector('.dlg-box').classList.add('done');
+  if (line.choices) {
+    DLG.el.querySelector('.dlg-choices').innerHTML = line.choices
+      .map((c) => `<button type="button" class="btn" data-choice="${esc(c.next)}">${esc(c.label)}</button>`).join('');
+    const first = DLG.el.querySelector('[data-choice]');
+    if (first) first.focus();
+  }
+}
+
+function dialogAdvance() {
+  if (!dialogOpen()) return false;
+  if (DLG.typing) { finishTyping(); return true; }
+  const line = DLG.lines[DLG.i];
+  if (line.choices) return true; // 선택지를 눌러야 넘어감
+  sfx('next');
+  if (DLG.i < DLG.lines.length - 1) { DLG.i++; showLine(); return true; }
+  dlgClose(undefined);
+  return true;
+}
+
+function dlgChoose(next) {
+  sfx('next');
+  dlgClose(next);
+}
+
+function dlgClose(next) {
+  clearInterval(DLG.timer);
+  DLG.el.hidden = true;
+  DLG.el.innerHTML = '';
+  document.body.classList.remove('dlg-open');
+  const cb = DLG.onDone;
+  DLG.onDone = null;
+  if (cb) cb(next);
+}
+
+// ---- v2/album.js ----
+// 카드·도감 (기획서 v2 5장) — 카드 id: b:건물, p:약속, d:재난 대비, n:나라 일
+// 도감은 이 브라우저에만 저장(카드 번호·별 수·배지, 이름 없음, 전송 없음 — Q42)
+
+const ALBUM_KEY = 'nsm-album-v1';
+const KIND = {
+  b: { name: '건물', back: 'v2/card/back_building', grade: 'silver' },
+  p: { name: '약속', back: 'v2/card/back_promise', grade: 'sky' },
+  d: { name: '재난 대비', back: 'v2/card/back_disaster', grade: 'blue' },
+  n: { name: '나라 일', back: 'v2/card/back_nation', grade: 'gold' }
+};
+
+function cardInfo(cid) {
+  const [k, id] = cid.split(':');
+  if (k === 'b') { const b = BUILDINGS[id]; return { kind: k, name: b.name, img: `v2/bld/${id}_on`, sub: b.on, cost: costOf(id), fund: b.fund }; }
+  if (k === 'p') { const p = PROMISES[id]; return { kind: k, name: p.name, img: `v2/promise/${id}`, sub: p.desc, emoji: p.emoji }; }
+  if (k === 'd') { const d = DISASTERS[id]; return { kind: k, name: d.name + ' 대비', img: d.scene.replace('scene/', 'v2/scene/'), sub: d.tip, emoji: d.emoji }; }
+  const q = QUESTS[id];
+  return { kind: k, name: q.work, img: q.prop, sub: q.name, emoji: q.emoji };
+}
+
+function cardHtml(cid, opts = {}) {
+  const c = cardInfo(cid);
+  const K = KIND[c.kind];
+  const img = assetUrl(c.img);
+  const fund = c.fund ? `<span class="fund fund-${c.fund}">${FUNDS[c.fund].shape} ${FUNDS[c.fund].label}</span>` : '';
+  const cost = c.cost ? `<span class="c-cost">${'<i class="coin"></i>'.repeat(c.cost)}</span>` : '';
+  return `<div class="gcard g-${K.grade}${opts.cls ? ' ' + opts.cls : ''}">
+    <div class="g-art">${img ? `<img src="${img}" alt="" draggable="false">` : `<span class="g-ph">${c.emoji || '🏠'}</span>`}</div>
+    <b class="g-name">${esc(c.name)}</b>${cost}${fund}
+    ${opts.sub ? `<span class="g-sub">${esc(c.sub)}</span>` : ''}
+    <span class="g-kind">${K.name}</span></div>`;
+}
+
+function cardBackHtml(kind) {
+  const img = assetUrl(KIND[kind].back);
+  return `<div class="gcard back g-${KIND[kind].grade}" ${img ? `style="background-image:url('${img}')"` : ''}></div>`;
+}
+
+// ---------- 저장 ----------
+function albumLoad() {
+  try {
+    const a = JSON.parse(localStorage.getItem(ALBUM_KEY) || 'null');
+    if (a && Array.isArray(a.cards)) return { cards: a.cards, bestStars: a.bestStars || 0, badges: a.badges || [], plays: a.plays || 0 };
+  } catch (e) { /* 저장소를 못 쓰는 환경 */ }
+  return { cards: [], bestStars: 0, badges: [], plays: 0 };
+}
+
+function albumSave(a) {
+  try { localStorage.setItem(ALBUM_KEY, JSON.stringify(a)); } catch (e) { /* 무시 — 게임은 계속 */ }
+}
+
+function albumClear() {
+  try { localStorage.removeItem(ALBUM_KEY); } catch (e) { /* 무시 */ }
+}
+
+// ---------- 카드 얻기 연출 ----------
+function showCardPop(cid, msg, onClose, reduce) {
+  sfx('card');
+  const c = cardInfo(cid);
+  const el = ovOpen(`<div class="cardpop2">
+      <div class="flip2${reduce ? ' done' : ''}">${cardBackHtml(c.kind).replace('gcard back', 'gcard back face2 b2')}${cardHtml(cid, { cls: 'face2 f2', sub: true })}</div>
+      <p class="cp-msg">${msg}</p>
+      <button type="button" class="btn" data-pop-ok data-focus>좋아요!</button></div>`, 'ov-dim');
+  if (!reduce) setTimeout(() => { const f = el.querySelector('.flip2'); if (f) f.classList.add('done'); }, 380);
+  el.querySelector('[data-pop-ok]').addEventListener('click', () => { ovClose(el); if (onClose) onClose(); });
+}
+
+// ---------- 도감 창 ----------
+function showAlbum(album, themeId, onClose) {
+  const groups = [
+    ['b', '🏠 건물 카드', themeBuildingIds(themeId).map((id) => 'b:' + id), `우리 동네 ${themeBuildingIds(themeId).length}장 (다른 마을 건물은 새 마을에서)`],
+    ['p', '📜 약속 카드', PROMISE_ORDER.map((id) => 'p:' + id), ''],
+    ['d', '🛟 재난 대비 카드', Object.keys(DISASTERS).map((id) => 'd:' + id), '재난 때 행동요령 퀴즈를 맞히면 얻어요'],
+    ['n', '🏛️ 나라 일 카드', QUEST_ORDER.map((id) => 'n:' + id), '가을 나라 일을 마치면 얻어요']
+  ];
+  const own = new Set(album.cards);
+  const total = groups.reduce((s, g) => s + g[2].length, 0);
+  const have = groups.reduce((s, g) => s + g[2].filter((c) => own.has(c)).length, 0);
+  const html = `<div class="panel2 album">
+    <h2>🃏 카드 도감 <small>${have} / ${total}</small></h2>
+    <p class="note2">도감은 이 기기의 브라우저에만 저장돼요(이름은 저장하지 않아요). 가장 많이 모은 별: ⭐ ${album.bestStars}</p>
+    ${groups.map(([k, title, ids, note]) => `<section><h3>${title} <small>${ids.filter((c) => own.has(c)).length}/${ids.length}</small></h3>
+      ${note ? `<p class="note2">${note}</p>` : ''}
+      <div class="al-grid">${ids.map((c) => (own.has(c) ? cardHtml(c, { cls: 'mini' }) : cardBackHtml(k).replace('gcard back', 'gcard back mini empty'))).join('')}</div></section>`).join('')}
+    <div class="row2"><button type="button" class="btn ghost" data-al-clear>도감 지우기</button><button type="button" class="btn" data-al-close data-focus>닫기</button></div></div>`;
+  const el = ovOpen(html, 'ov-dim ov-scroll');
+  el.querySelector('[data-al-close]').addEventListener('click', () => { ovClose(el); if (onClose) onClose(); });
+  el.querySelector('[data-al-clear]').addEventListener('click', () => {
+    if (!window.confirm('이 기기에 저장된 도감을 지울까요? (지금 하는 게임은 계속돼요)')) return;
+    albumClear();
+    album.cards = []; album.bestStars = 0; album.badges = [];
+    ovClose(el);
+    showAlbum(album, themeId, onClose);
+  });
+}
+
+// ---- v2/world.js ----
+// 지도 엔진 (개발설계서 v2 5장) — 좌표는 지도 기준 2000×1125, 그릴 때만 화면 px 로 바꿈
+
+const BW = 2000, BH = 1125;
+const SPEED = 430;        // 초당 지도 기준 px
+const NEAR = 95;          // 조사 가능한 거리
+const NPC_NEAR = 75;
+const EMOJI_PH = { board: '📋', bridge: '🌉', fire: '🚒', school: '🏫', police: '👮', health: '🏥', lamp: '💡', bus: '🚌', lib: '📚', playground: '🛝', hall: '🏛️', post: '📮', market: '🧺' };
+
+function toBase(p) { return { x: (p.x / 100) * BW, y: (p.y / 100) * BH }; }
+function rectBase(r) { return { x1: (r.x1 / 100) * BW, y1: (r.y1 / 100) * BH, x2: (r.x2 / 100) * BW, y2: (r.y2 / 100) * BH }; }
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+function createWorld(root, opts) {
+  const M = MAPS[opts.mapId || 'base'];
+  const lots = Object.fromEntries(Object.entries(M.lots).map(([id, l]) => [id, { rect: rectBase(l.rect), door: toBase(l.door) }]));
+  // 나라 일 장소(게시판·다리터): 건물 없이 표지판만 — 문 앞 = 그 지점
+  for (const [id, sp] of Object.entries(M.spots || {})) {
+    const at = toBase(sp.at);
+    lots[id] = { rect: { x1: at.x - 40, y1: at.y - 80, x2: at.x + 40, y2: at.y }, door: at, spot: true };
+  }
+  const nodes = Object.fromEntries(Object.entries(M.nodes).map(([k, p]) => [k, toBase(p)]));
+  const adj = {};
+  for (const [a, b] of M.edges) { (adj[a] = adj[a] || []).push(b); (adj[b] = adj[b] || []).push(a); }
+  const blocks = M.blocks.map(rectBase);
+  const bounds = rectBase(M.bounds);
+  const npcs = M.npcs.map((n) => ({ id: n.id, ...toBase(n.at) }));
+
+  const W = {
+    p: toBase(M.spawn), dir: 'front', keys: new Set(), path: [], target: null, walked: 0,
+    scale: 1, mapW: 0, mapH: 0, raf: 0, last: 0, stepT: 0, paused: false, near: null, alive: true
+  };
+
+  root.innerHTML = `<div class="w-stage"><div class="w-map"></div></div>
+    <div class="w-pad" aria-label="방향 버튼">
+      <button type="button" class="w-key up" data-k="up" aria-label="위로">▲</button>
+      <button type="button" class="w-key left" data-k="left" aria-label="왼쪽으로">◀</button>
+      <button type="button" class="w-key right" data-k="right" aria-label="오른쪽으로">▶</button>
+      <button type="button" class="w-key down" data-k="down" aria-label="아래로">▼</button>
+    </div>
+    <button type="button" class="w-act" disabled>조사</button>`;
+  const stage = root.querySelector('.w-stage');
+  const mapEl = root.querySelector('.w-map');
+  const actBtn = root.querySelector('.w-act');
+
+  function blocked(x, y) {
+    if (x < bounds.x1 || x > bounds.x2 || y < bounds.y1 || y > bounds.y2) return true;
+    return blocks.some((b) => x > b.x1 && x < b.x2 && y > b.y1 && y < b.y2);
+  }
+
+  // ---------- 그리기 ----------
+  function buildingImg(id) {
+    const lit = opts.isLit(id);
+    const base = PLACES[id] ? PLACES[id].img : `v2/bld/${id}_${lit ? 'on' : 'off'}`;
+    return assetUrl(base) ? base : (PLACES[id] ? null : (assetUrl(`v2/bld/${id}_on`) ? `v2/bld/${id}_on` : null));
+  }
+
+  function layout() {
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    let H = sh * 1.55, Wd = H * (16 / 9);
+    if (Wd < sw * 1.2) { Wd = sw * 1.2; H = Wd * (9 / 16); }
+    W.mapW = Wd; W.mapH = H; W.scale = Wd / BW;
+    const mapImg = assetUrl(M.img);
+    let html = `<img class="w-bg" src="${mapImg || ''}" alt="" draggable="false" style="width:${Wd}px;height:${H}px">`;
+    for (const [id, l] of Object.entries(lots)) {
+      const name = (BUILDINGS[id] || PLACES[id]).name;
+      if (l.spot) {
+        const ev = opts.isEvent(id);
+        const s = 58 * W.scale * 2.2;
+        html += `<button type="button" class="w-spot${ev ? ' event' : ''}" data-bld="${id}" aria-label="${esc(name)}${ev ? ' (나라 일)' : ''}"
+          style="left:${l.door.x * W.scale - s / 2}px;top:${l.door.y * W.scale - s}px;width:${s}px;height:${s}px;z-index:${Math.round(l.door.y)}"><span class="w-sp-ic">${EMOJI_PH[id]}</span>
+          <span class="w-name">${esc(name)}</span><span class="w-bang" aria-hidden="true">❗</span></button>`;
+        continue;
+      }
+      const img = buildingImg(id);
+      const wpx = (l.rect.x2 - l.rect.x1) * W.scale * 1.06;
+      const hpx = img ? wpx / assetAspect(img, 1) : wpx * 0.8;
+      const left = ((l.rect.x1 + l.rect.x2) / 2) * W.scale - wpx / 2;
+      const top = l.rect.y2 * W.scale - hpx + 6 * W.scale;
+      const ev = opts.isEvent(id);
+      const face = img ? `<img src="${assetUrl(img)}" alt="" draggable="false">` : `<span class="w-ph">${EMOJI_PH[id] || '🏠'}</span>`;
+      html += `<button type="button" class="w-bld${ev ? ' event' : ''}${opts.isLit(id) ? ' lit' : ' dark'}" data-bld="${id}" aria-label="${esc(name)}${ev ? ' (조사할 곳)' : ''}"
+        style="left:${left}px;top:${top}px;width:${wpx}px;height:${hpx}px;z-index:${Math.round(l.rect.y2)}">${face}
+        <span class="w-name">${esc(name)}</span><span class="w-bang" aria-hidden="true">❗</span></button>`;
+    }
+    for (const n of npcs) {
+      const img = assetUrl(`v2/npc/${n.id}`);
+      const h = BH * 0.075 * W.scale;
+      const w = img ? h * assetAspect(`v2/npc/${n.id}`, 0.6) : h * 0.6;
+      html += `<button type="button" class="w-npc${opts.npcHappy && opts.npcHappy() ? ' happy' : ''}" data-npc="${n.id}" aria-label="주민" style="left:${n.x * W.scale - w / 2}px;top:${n.y * W.scale - h}px;width:${w}px;height:${h}px;z-index:${Math.round(n.y)}">${img ? `<img src="${img}" alt="" draggable="false">` : '🧑'}</button>`;
+    }
+    html += `<div class="w-guide" aria-hidden="true" hidden><div class="w-ring"></div><div class="w-arrow"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="M3 14 H33 V4 L57 20 L33 36 V26 H3 Z" fill="#ffcf33" stroke="#7b4f28" stroke-width="3.5" stroke-linejoin="round"/></svg></div><span class="w-gname"></span></div>`;
+    html += `<div class="w-player" aria-hidden="true"><img alt="" draggable="false"></div>`;
+    if (opts.name) html += `<div class="w-pname" aria-hidden="true">${esc(opts.name)}</div>`;
+    mapEl.innerHTML = html;
+    mapEl.style.width = Wd + 'px';
+    mapEl.style.height = H + 'px';
+    drawPlayer();
+    camera();
+  }
+
+  function playerImg() {
+    const want = `v2/player/${opts.gender}_${W.dir}`;
+    return assetUrl(want) || assetUrl(`v2/player/${opts.gender}_front`);
+  }
+
+  function drawPlayer() {
+    const el = mapEl.querySelector('.w-player');
+    if (!el) return;
+    const h = BH * 0.085 * W.scale;
+    const id = assetUrl(`v2/player/${opts.gender}_${W.dir}`) ? `v2/player/${opts.gender}_${W.dir}` : `v2/player/${opts.gender}_front`;
+    const w = h * assetAspect(id, 0.55);
+    const img = el.querySelector('img');
+    const src = playerImg();
+    if (src && img.getAttribute('src') !== src) img.setAttribute('src', src);
+    if (!src) el.classList.add('noimg');
+    el.style.width = w + 'px';
+    el.style.height = h + 'px';
+    el.style.transform = `translate(${W.p.x * W.scale - w / 2}px, ${W.p.y * W.scale - h}px)`;
+    el.style.zIndex = Math.round(W.p.y);
+    const tag = mapEl.querySelector('.w-pname');
+    if (tag) { tag.style.transform = `translate(${W.p.x * W.scale}px, ${W.p.y * W.scale - h - 6}px) translate(-50%, -100%)`; tag.style.zIndex = Math.round(W.p.y) + 1; }
+    drawGuide();
+  }
+
+  // 길 안내: 가야 할 곳(가장 가까운 목적지)을 발밑 화살표와 이름표로 알려 줌
+  function drawGuide() {
+    const g = mapEl.querySelector('.w-guide');
+    if (!g) return;
+    const ids = (opts.guideTargets ? opts.guideTargets() : []).filter((id) => lots[id]);
+    let best = null, bd = Infinity;
+    for (const id of ids) { const d = dist(W.p, lots[id].door); if (d < bd) { bd = d; best = id; } }
+    if (!best || bd < NEAR * 0.8 || dialogOpen() || W.paused) { g.hidden = true; return; }
+    g.hidden = false;
+    // 화살표는 목적지까지 길(그래프)을 따라 '다음에 갈 곳'을 가리킴 — 분수·건물에 막히지 않게
+    let t = lots[best].door;
+    const r = route(best);
+    if (r && r.length) {
+      let k = 0;
+      while (k < r.length - 1 && dist(W.p, r[k]) < 70) k++;
+      if (bd > dist(r[k], lots[best].door)) t = r[k];
+    }
+    const ang = Math.atan2(t.y - W.p.y, t.x - W.p.x);
+    // 위쪽을 가리키면 몸에 가려지므로 머리 위(이름표 위)로, 아니면 발밑 둘레에
+    const up = Math.sin(ang) < -0.55;           // 위쪽 방향: 몸 위에 그림
+    const straightUp = Math.sin(ang) < -0.85;   // 거의 똑바로 위: 머리 위로
+    const R = straightUp ? BH * 0.085 * W.scale + 62 : BH * 0.045 * W.scale + 22;
+    g.style.transform = `translate(${W.p.x * W.scale}px, ${W.p.y * W.scale}px)`;
+    g.style.zIndex = up ? Math.round(W.p.y) + 2 : Math.round(W.p.y) - 1;
+    g.querySelector('.w-arrow').style.transform = `rotate(${ang}rad) translateX(${R}px)`;
+    const lab = g.querySelector('.w-gname');
+    const name = (BUILDINGS[best] || PLACES[best]).name;
+    if (lab.textContent !== name) lab.textContent = name;
+    // 이름표: 보통은 발밑 아래, 화살표가 아래를 가리키면 반대쪽 옆 — 화살표와 겹치지 않게
+    let lx = 0, ly = 44;
+    if (Math.sin(ang) > 0.55) { lx = (Math.cos(ang) >= 0 ? -1 : 1) * 105; ly = -18; }
+    lab.style.transform = `translate(${lx}px, ${ly}px) translate(-50%, -50%)`;
+  }
+
+  function camera() {
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    const tx = Math.min(0, Math.max(sw - W.mapW, sw / 2 - W.p.x * W.scale));
+    const ty = Math.min(0, Math.max(sh - W.mapH, sh / 2 - W.p.y * W.scale));
+    mapEl.style.transform = `translate(${tx}px, ${ty}px)`;
+  }
+
+  // ---------- 가까운 곳 ----------
+  function updateNear() {
+    let best = null, bd = Infinity;
+    for (const [id, l] of Object.entries(lots)) {
+      const d = dist(W.p, l.door);
+      if (d < NEAR && d < bd) { bd = d; best = id; }
+    }
+    if (!best) for (const n of npcs) { const d = dist(W.p, n); if (d < NPC_NEAR && d < bd) { bd = d; best = 'npc:' + n.id; } }
+    if (best !== W.near) {
+      W.near = best;
+      mapEl.querySelectorAll('.w-bld.near').forEach((e) => e.classList.remove('near'));
+      if (best && !best.startsWith('npc:')) {
+        const el = mapEl.querySelector(`[data-bld="${best}"]`);
+        if (el) el.classList.add('near');
+      }
+      actBtn.disabled = !best;
+      actBtn.textContent = best ? (best.startsWith('npc:') ? '이야기' : '조사') : '조사';
+    }
+  }
+
+  // ---------- 자동 이동(길 그래프) ----------
+  function route(toId) {
+    const goal = doorNode(opts.mapId || 'base', toId);
+    if (!nodes[goal]) return null;
+    let start = null, sd = Infinity;
+    for (const [k, p] of Object.entries(nodes)) { const d = dist(W.p, p); if (d < sd) { sd = d; start = k; } }
+    const prev = { [start]: null }, q = [start];
+    while (q.length) {
+      const c = q.shift();
+      if (c === goal) break;
+      for (const n of adj[c] || []) if (!(n in prev)) { prev[n] = c; q.push(n); }
+    }
+    if (!(goal in prev)) return null;
+    const path = [];
+    for (let c = goal; c; c = prev[c]) path.unshift(nodes[c]);
+    return path;
+  }
+
+  function goTo(id) {
+    if (dist(W.p, lots[id].door) < NEAR) return opts.onInteract(id);
+    const path = route(id);
+    if (!path) return;
+    W.path = path;
+    W.target = id;
+  }
+
+  // ---------- 반복 ----------
+  function tick(t) {
+    if (!W.alive) return;
+    const dt = Math.min(0.05, (t - (W.last || t)) / 1000);
+    W.last = t;
+    let vx = 0, vy = 0;
+    const busy = W.paused || dialogOpen();
+    if (!busy) {
+      if (W.keys.has('left')) vx -= 1;
+      if (W.keys.has('right')) vx += 1;
+      if (W.keys.has('up')) vy -= 1;
+      if (W.keys.has('down')) vy += 1;
+      if (vx || vy) { W.path = []; W.target = null; }
+      else if (W.path.length) {
+        const tgt = W.path[0];
+        const dx = tgt.x - W.p.x, dy = tgt.y - W.p.y, d = Math.hypot(dx, dy);
+        if (d < 8) { W.path.shift(); if (!W.path.length && W.target) { const id = W.target; W.target = null; opts.onInteract(id); } }
+        else { vx = dx / d; vy = dy / d; }
+      }
+    }
+    const moving = !!(vx || vy);
+    if (moving) {
+      const n = Math.hypot(vx, vy);
+      vx /= n; vy /= n;
+      const auto = !W.keys.size && W.path.length;
+      const nx = W.p.x + vx * SPEED * dt, ny = W.p.y + vy * SPEED * dt * 0.9;
+      const before = { ...W.p };
+      if (auto || !blocked(nx, W.p.y)) W.p.x = nx;
+      if (auto || !blocked(W.p.x, ny)) W.p.y = ny;
+      const moved = dist(before, W.p);
+      W.walked += moved;
+      if (Math.abs(vx) > Math.abs(vy)) W.dir = vx > 0 ? 'right' : 'left'; else W.dir = vy > 0 ? 'front' : 'back';
+      W.stepT += dt;
+      if (W.stepT > 0.28) { W.stepT = 0; sfx('step'); }
+      if (opts.onMoved && moved > 0) opts.onMoved(W.walked);
+      drawPlayer();
+      camera();
+      updateNear();
+    }
+    const pl = mapEl.querySelector('.w-player');
+    if (pl) pl.classList.toggle('walking', moving && !opts.reduce);
+    if (!moving) drawGuide();
+    nextFrame();
+  }
+
+  // 다음 프레임: 보통은 requestAnimationFrame, 화면이 멈춰 프레임이 안 오면 타이머로 대신
+  function nextFrame() {
+    let done = false;
+    const run = () => {
+      if (done || !W.alive) return;
+      done = true;
+      cancelAnimationFrame(W.raf);
+      clearTimeout(W.to);
+      tick(performance.now());
+    };
+    W.raf = requestAnimationFrame(run);
+    W.to = setTimeout(run, 60);
+  }
+
+  // ---------- 입력 ----------
+  const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  function onKeyDown(e) {
+    if (KEYMAP[e.code]) { W.keys.add(KEYMAP[e.code]); e.preventDefault(); }
+  }
+  function onKeyUp(e) {
+    if (KEYMAP[e.code]) W.keys.delete(KEYMAP[e.code]);
+  }
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', () => W.keys.clear());
+
+  root.querySelectorAll('.w-key').forEach((b) => {
+    const k = b.dataset.k;
+    const on = (e) => { e.preventDefault(); W.keys.add(k); b.classList.add('pressed'); };
+    const off = () => { W.keys.delete(k); b.classList.remove('pressed'); };
+    b.addEventListener('pointerdown', on);
+    b.addEventListener('pointerup', off);
+    b.addEventListener('pointerleave', off);
+    b.addEventListener('pointercancel', off);
+  });
+  actBtn.addEventListener('click', () => W.interactNear());
+  mapEl.addEventListener('click', (e) => {
+    if (dialogOpen() || W.paused) return;
+    const b = e.target.closest('[data-bld]');
+    if (b) return goTo(b.dataset.bld);
+    const n = e.target.closest('[data-npc]');
+    if (n) { const npc = npcs.find((x) => x.id === n.dataset.npc); if (dist(W.p, npc) < NPC_NEAR * 1.6) opts.onInteract('npc:' + npc.id); }
+  });
+  const onResize = () => layout();
+  window.addEventListener('resize', onResize);
+
+  W.interactNear = () => { if (W.near && !dialogOpen() && !W.paused) opts.onInteract(W.near); };
+  W.refresh = () => { layout(); updateNear(); };
+  W.pause = (v) => { W.paused = v; W.keys.clear(); W.path = []; };
+  W.destroy = () => {
+    W.alive = false;
+    cancelAnimationFrame(W.raf);
+    clearTimeout(W.to);
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('keyup', onKeyUp);
+    window.removeEventListener('resize', onResize);
+  };
+  W.goTo = goTo;
+  W.flash = (id) => {
+    const e = mapEl.querySelector(`[data-bld="${id}"]`);
+    if (e) { e.classList.add('flash'); setTimeout(() => e.classList.remove('flash'), 1400); }
+  };
+  W.lots = lots;
+
+  layout();
+  updateNear();
+  nextFrame();
+  return W;
+}
+
+// ---- v2/summer.js ----
+// R2: 약속 고르기 · 예산 짜기(편성) · 재난 대응 (기획서 v2 3-3·5장, 규칙은 core/rules.js 그대로)
+
+function names(ids) {
+  return ids.map((id) => BUILDINGS[id].name).join('·');
+}
+function coinRow(n, cls) {
+  return ('<i class="coin ' + (cls || '') + '"></i>').repeat(Math.max(0, n));
+}
+
+// ---------- 약속 카드 고르기 ----------
+function showPromisePick(themeId, onPick) {
+  const el = ovOpen(`<div class="panel2"><h2>📜 올해의 약속 카드를 골라요</h2>
+    <div class="pick3">${PROMISE_ORDER.map((pid) => `<button type="button" class="pick-card" data-pid="${pid}">
+      ${cardHtml('p:' + pid, { sub: true })}
+      <span class="need-line">필요한 불: ${esc(names(promiseIds(themeId, pid)))}</span></button>`).join('')}</div></div>`, 'ov-dim');
+  el.querySelectorAll('[data-pid]').forEach((b) => b.addEventListener('click', () => { sfx('open'); ovClose(el); onPick(b.dataset.pid); }));
+}
+
+// ---------- 예산 짜기(편성) ----------
+// found: 조사한 건물(카드), 반환: onDone(plan Set) — plan = 올해 켤 선택 건물(이미 켜진 것 포함)
+function showPlan(game, year, found, onDone) {
+  const themeId = game.themeId;
+  const optional = themeBuildingIds(themeId).filter((id) => !MUST_IDS.includes(id) && found.has(id));
+  const marks = new Set(forecastMarks(game, year));
+  const pIds = promiseIds(themeId, year.promise);
+  const mustCost = MUST_IDS.reduce((s, id) => s + costOf(id), 0);
+  const free = year.budget - mustCost;
+  const st = { plan: new Set(optional.filter((id) => year.lit.has(id))), piggy: year.piggy, msg: '' };
+  const used = () => [...st.plan].reduce((s, id) => s + costOf(id), 0) + st.piggy;
+
+  const el = ovOpen('', 'ov-dim ov-scroll');
+  function render() {
+    const rem = free - used();
+    const pOk = pIds.map((id) => `${st.plan.has(id) ? '✅' : '⬜'} ${esc(BUILDINGS[id].name)}`).join(' ');
+    const p = PROMISES[year.promise];
+    ovSet(el, `<div class="panel2 plan">
+      <h2>🏛️ 올해 예산 짜기 <small>${year.index}년차</small></h2>
+      <div class="coinbar" aria-label="나라 돈 ${year.budget}개 중 남은 돈 ${rem}개">
+        <span class="cb-lab">나라 돈 🪙${year.budget}</span>
+        <span class="cb-coins">${coinRow(mustCost, 'c-lock')}${coinRow(used() - st.piggy, 'c-plan')}${coinRow(st.piggy, 'c-pig')}${coinRow(rem, 'c-free')}</span>
+        <span class="cb-legend"><i class="coin c-lock"></i>🔒 꼭 쓰는 돈 <i class="coin c-plan"></i>켤 불 <i class="coin c-pig"></i>저금통 <i class="coin c-free"></i>남은 돈 ${rem}</span>
+        ${year.debtIn ? `<span class="cb-debt">작년에 빌린 돈 🪙${year.debtIn}을 갚아서 올해는 🪙${year.budget}이에요.</span>` : ''}
+      </div>
+      <h3>🔒 꼭 켜야 하는 곳 (의무지출)</h3>
+      <div class="plan-row">${MUST_IDS.map((id) => `<div class="pcard locked">${cardHtml('b:' + id)}<span class="pc-tag">🔒 먼저 켜져요</span></div>`).join('')}</div>
+      <h3>어떤 불을 켤까요? 카드를 눌러 골라요</h3>
+      <div class="plan-row">${optional.map((id) => `<button type="button" class="pcard${st.plan.has(id) ? ' on' : ''}" data-bid="${id}" aria-pressed="${st.plan.has(id)}">
+        ${cardHtml('b:' + id)}
+        <span class="pc-tags">${pIds.includes(id) ? '<span class="pc-tag star">⭐ 약속</span>' : ''}${marks.has(id) ? '<span class="pc-tag warn">❗ 예보</span>' : ''}</span></button>`).join('')}</div>
+      <div class="plan-foot">
+        <div class="piggy2">🐷 비상 저금통 <b>${st.piggy}</b>
+          <button type="button" class="mini2" data-pig="-1" ${st.piggy < 1 ? 'disabled' : ''} aria-label="저금통에서 빼기">−</button>
+          <button type="button" class="mini2" data-pig="1" ${rem < 1 ? 'disabled' : ''} aria-label="저금통에 넣기">+</button>
+          <small>나라는 예비비를, 우리 지역은 재난관리기금을 모아 둬요.</small></div>
+        <div class="promise-check">${p.emoji} 약속 「${esc(p.name)}」: ${pOk}</div>
+        ${st.msg ? `<p class="plan-msg">${st.msg}</p>` : ''}
+        <button type="button" class="btn big" data-plan-ok data-focus>계획 완성! ▶</button>
+      </div></div>`);
+    el.querySelectorAll('[data-bid]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.bid;
+      st.msg = '';
+      if (st.plan.has(id)) st.plan.delete(id);
+      else if (free - used() >= costOf(id)) { st.plan.add(id); sfx('next'); }
+      else { st.msg = `${BUILDINGS[id].name}${josa2(BUILDINGS[id].name, '을', '를')} 켜려면 🪙${costOf(id)}개가 필요해요. 다른 카드를 빼거나 저금통에서 꺼내 봐요.`; sfx('deny'); }
+      render();
+    }));
+    el.querySelectorAll('[data-pig]').forEach((b) => b.addEventListener('click', () => {
+      const d = Number(b.dataset.pig);
+      if (d > 0 && free - used() < 1) return;
+      st.piggy = Math.max(0, st.piggy + d);
+      st.msg = '';
+      render();
+    }));
+    el.querySelector('[data-plan-ok]').addEventListener('click', () => {
+      // 계획에서 뺀(이미 켜진) 불은 끄고, 저금통 반영 — 계획한 불은 여름에 가서 켬
+      for (const id of optional) if (year.lit.has(id) && !st.plan.has(id)) toggle(game, year, id);
+      setPiggy(year, st.piggy - year.piggy);
+      ovClose(el);
+      onDone(new Set(st.plan));
+    });
+  }
+  render();
+}
+
+// 여름: 계획한 건물 불 켜기
+function lightBuilding(game, year, id) {
+  return toggle(game, year, id);
+}
+
+// ---------- 재난 ----------
+// ctx: { game, year, reduce, refresh(), music(key), album add(cid)→bool, cardPop(cid,msg,cb), onDone() }
+function runDisaster(ctx) {
+  const { year } = ctx;
+  const d = DISASTERS[year.disaster.id];
+  ctx.music('disaster');
+  sfx('alarm');
+  const surprise = d.mode === 'surprise';
+  const scene = assetUrl(d.scene.replace('scene/', 'v2/scene/'));
+  const el = ovOpen(`<div class="alarm ${surprise ? 'phone' : 'tv'}${surprise && !ctx.reduce ? ' shake' : ''}">
+      <div class="al-head">${surprise ? '📱 긴급재난문자' : '📺 빈이네 마을 소식'}</div>
+      ${scene ? `<img class="al-img" src="${scene}" alt="">` : `<div class="al-ph">${d.emoji}</div>`}
+      <h2>${d.emoji} ${surprise ? esc(d.alert) : esc(d.name) + josa2(d.name, '이', '가') + ' 왔어요!'}</h2>
+      <p>${esc(d.event)}</p>
+      <p class="tip2">살림이의 행동요령: ${esc(d.tip)}</p>
+      <span class="kind2">${KIND_LABEL[d.kind]}</span>
+      <button type="button" class="btn" data-al-ok data-focus>마을을 살펴봐요 ▶</button></div>`, 'ov-dim');
+  el.querySelector('[data-al-ok]').addEventListener('click', () => {
+    ovClose(el);
+    revealDisaster(ctx.game, year);
+    ctx.refresh();
+    responsePanel(ctx);
+  });
+}
+
+function responsePanel(ctx) {
+  const { game, year } = ctx;
+  const dz = year.disaster;
+  const d = DISASTERS[dz.id];
+  const need = needIds(game.themeId, dz.id);
+  const aid = canAid(game, year);
+  const el = ovOpen(`<div class="panel2 resp">
+    <h2>${d.emoji} ${esc(d.name)} 대응</h2>
+    <ul class="need2">${need.map((id) => {
+      const st = MUST_IDS.includes(id) ? '<span class="ok">🔒 늘 켜져 있어요</span>'
+        : dz.missing.includes(id) ? '<span class="urgent">⚡ 급히 켰어요 +🪙1</span>' : '<span class="ok">✅ 미리 켜 뒀어요</span>';
+      return `<li><b>🚨 ${esc(BUILDINGS[id].name)}</b> ${st}</li>`;
+    }).join('')}</ul>
+    <p class="cost2">복구하려면 🪙<b>${dz.cost}</b>개가 필요해요. ${dz.preparedAll ? '미리 준비해서 피해가 줄었어요!' : '미리 켜 두지 않은 곳은 급하게 켜느라 돈이 더 들었어요.'}</p>
+    <p class="have2">지금 가진 돈: 🐷 저금통 ${year.piggy} + 남은 돈 ${left(year)}</p>
+    <div class="opts2">
+      <button type="button" class="opt2" data-fix="piggy" ${canFixByPiggy(year) ? '' : 'disabled'}>🐷 저금통과 남은 돈으로 고쳐요</button>
+      <button type="button" class="opt2" data-fix="off" ${offCandidates(game, year).length ? '' : 'disabled'}>💡 켜 둔 불을 꺼서 돈을 마련해요</button>
+      ${canBorrow(year) ? '<button type="button" class="opt2" data-fix="debt">📝 돈을 빌려서 고쳐요 (내년에 갚아요)</button>' : '<button type="button" class="opt2" disabled>📝 빚이 남아 있어서 올해는 빌릴 수 없어요</button>'}
+      ${aid ? '<button type="button" class="opt2 aid" data-fix="aid">🤝 나라가 함께 복구해요</button>' : ''}
+    </div>
+    ${aid ? '<p class="aid2">큰 재난이 나면 특별재난지역으로 정해 나라가 복구비를 도와줘요.</p>' : ''}
+    <p class="note2">나라도 예상 못 한 일에 대비해 돈을 남겨 두거나(예비비·재난관리기금), 모자라면 돈을 빌려요(국채).</p></div>`, 'ov-dim ov-scroll');
+  el.querySelectorAll('[data-fix]').forEach((b) => b.addEventListener('click', () => {
+    const m = b.dataset.fix;
+    if (m === 'off') { ovClose(el); return offPicker(ctx); }
+    const r = m === 'piggy' ? fixByPiggy(year) : m === 'debt' ? fixByDebt(year) : fixByAid(game, year);
+    if (r.ok) { ovClose(el); recovered(ctx, m); }
+  }));
+}
+
+function offPicker(ctx) {
+  const { game, year } = ctx;
+  const cand = offCandidates(game, year);
+  const cost = year.disaster.cost;
+  const pick = new Set();
+  const el = ovOpen('', 'ov-dim ov-scroll');
+  function render() {
+    const have = year.piggy + left(year) + [...pick].reduce((s, id) => s + costOf(id), 0);
+    ovSet(el, `<div class="panel2"><h2>💡 어떤 불을 끌까요?</h2>
+      <p>끌 카드를 골라 🪙${cost}개를 만들어요. 🔒·🚨 불은 끌 수 없어요.</p>
+      <div class="plan-row">${cand.map((id) => `<button type="button" class="pcard${pick.has(id) ? ' off' : ' on'}" data-oid="${id}" aria-pressed="${pick.has(id)}">${cardHtml('b:' + id)}<span class="pc-tag">${pick.has(id) ? '끌 거예요' : '켜져 있어요'}</span></button>`).join('')}</div>
+      <p class="have2 ${have >= cost ? 'enough' : ''}">모은 돈 🪙${have} / 필요한 돈 🪙${cost}</p>
+      <div class="row2"><button type="button" class="btn ghost" data-off-back>돌아가기</button>
+      <button type="button" class="btn" data-off-ok ${have >= cost ? '' : 'disabled'}>고르고 고치기 ▶</button></div></div>`);
+    el.querySelectorAll('[data-oid]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.oid; if (pick.has(id)) pick.delete(id); else pick.add(id); render(); }));
+    el.querySelector('[data-off-back]').addEventListener('click', () => { ovClose(el); responsePanel(ctx); });
+    el.querySelector('[data-off-ok]').addEventListener('click', () => {
+      const r = fixByOff(game, year, [...pick]);
+      if (r.ok) { ovClose(el); ctx.refresh(); recovered(ctx, 'off'); }
+    });
+  }
+  render();
+}
+
+const RECOVER = {
+  piggy: '저금통 덕분에 다른 불을 끄지 않고 고쳤어요.',
+  off: '다른 불을 끄고 고쳤어요. 무엇을 포기할지 고르는 것도 나라살림이에요.',
+  debt: '빌린 돈으로 고쳤어요. 내년에는 갚아야 해서 쓸 돈이 줄어요.',
+  aid: '우리 돈을 모두 쓰고, 모자란 만큼 나라가 도와줬어요.'
+};
+
+function recovered(ctx, method) {
+  sfx('light');
+  const img = assetUrl('v2/scene/recover');
+  const el = ovOpen(`<div class="panel2 recov">${img ? `<img class="wide-img" src="${img}" alt="">` : ''}
+    <h2>🌈 마을이 회복했어요!</h2><p>${RECOVER[method]}</p>
+    ${method === 'aid' ? '<p class="aid2">큰 재난이 나면 특별재난지역으로 정해 나라가 복구비를 도와줘요.</p>' : ''}
+    <button type="button" class="btn" data-rc-ok data-focus>살림이의 퀴즈 ▶</button></div>`, 'ov-dim ov-scroll');
+  el.querySelector('[data-rc-ok]').addEventListener('click', () => { ovClose(el); disasterQuiz(ctx); });
+}
+
+// 재난 대비 퀴즈: 맞히면 🛟 카드
+function disasterQuiz(ctx) {
+  const d = DISASTERS[ctx.year.disaster.id];
+  const pool = QUIZ.filter((q) => q.kind === 'disaster' && q.tag === d.quizTag);
+  const list = pool.length ? pool : QUIZ.filter((q) => q.kind === 'disaster' && q.tag === '공통');
+  const q = list[ctx.game.rng.int(list.length)];
+  const el = ovOpen(`<div class="panel2 quiz1"><h2>🛟 살림이의 ${esc(d.name)} 퀴즈</h2>
+    <p class="q2">${esc(q.q)}</p>
+    <div class="qchoices">${q.choices.map((c, i) => `<button type="button" class="opt2" data-qa="${i}">${['①', '②', '③'][i]} ${esc(c)}</button>`).join('')}</div>
+    ${q.verified ? '' : '<p class="note2">※ 시범 문항(감수 전)</p>'}</div>`, 'ov-dim');
+  el.querySelectorAll('[data-qa]').forEach((b) => b.addEventListener('click', () => {
+    const ok = Number(b.dataset.qa) === q.answer;
+    ovClose(el);
+    ctx.music('village');
+    if (ok) {
+      const cid = 'd:' + ctx.year.disaster.id;
+      ctx.addCard(cid);
+      ctx.cardPop(cid, `정답! 🛟 「${esc(d.name)} 대비」 카드를 얻었어요!`, ctx.onDone);
+    } else {
+      sfx('deny');
+      const e2 = ovOpen(`<div class="panel2"><h2>아쉬워요!</h2><p>정답은 <b>"${esc(q.choices[q.answer])}"</b>이에요.</p>
+        <p class="tip2">${esc(d.tip)}</p><button type="button" class="btn" data-q2 data-focus>다음 ▶</button></div>`, 'ov-dim');
+      e2.querySelector('[data-q2]').addEventListener('click', () => { ovClose(e2); ctx.onDone(); });
+    }
+  }));
+}
+
+// ---- v2/quests.js ----
+// R3: 가을 나라 일 퀘스트 4종 (기획서 v2 7장) — 장면 그림 + 소품 그림과 함께, 이유를 고르는 판단형
+
+function qHead(q) {
+  const scene = assetUrl(q.scene);
+  const prop = assetUrl(q.prop);
+  return `${scene ? `<div class="q-scene" style="background-image:url('${scene}')">${prop ? `<img class="q-prop" src="${prop}" alt="">` : ''}</div>` : ''}
+    <h2>${q.emoji} ${esc(q.name)} <small>나라 일: ${esc(q.work)}</small></h2>`;
+}
+
+// ctx: { year, game, onDone(questId) }
+function runQuest(qid, ctx) {
+  const q = QUESTS[qid];
+  const el = ovOpen('', 'ov-dim ov-scroll');
+  const finish = (extra) => {
+    sfx('star');
+    ovSet(el, `<div class="panel2 quest">${qHead(q)}<p class="q-done">✨ ${extra ? extra + ' ' : ''}${esc(q.done)}</p>
+      <p class="star-get">⭐ 특수 별 「${esc(q.star)}」을 받았어요!</p>
+      <button type="button" class="btn" data-q-end data-focus>좋아요! ▶</button></div>`);
+    el.querySelector('[data-q-end]').addEventListener('click', () => { ovClose(el); ctx.onDone(qid); });
+  };
+  ({ mailbox: questMailbox, ledger: questLedger, bridge: questBridge, board: questBoard })[qid](el, q, ctx, finish);
+}
+
+// 📮 소원 우체통 — 편지 고르기 → 이유 고르기
+function questMailbox(el, q, ctx, finish) {
+  let pick = null;
+  function step1() {
+    ovSet(el, `<div class="panel2 quest">${qHead(q)}<p>${esc(q.intro)}</p>
+      <div class="letters">${q.letters.map((l) => `<button type="button" class="letter" data-l="${l.id}">
+        <span class="l-from">✉️ ${esc(l.from)}</span><span class="l-text">"${esc(l.text)}"</span><span class="l-cost">필요한 돈 🪙${l.cost}</span></button>`).join('')}</div></div>`);
+    el.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { pick = q.letters.find((x) => x.id === b.dataset.l); sfx('next'); step2(); }));
+  }
+  function step2(note) {
+    ovSet(el, `<div class="panel2 quest">${qHead(q)}<p>고른 소원: <b>"${esc(pick.text)}"</b></p>
+      <p>왜 이 소원을 골랐나요?</p>
+      <div class="qchoices">${q.reasons.map((r) => `<button type="button" class="opt2" data-r="${r.id}">${esc(r.label)}</button>`).join('')}</div>
+      ${note ? `<p class="plan-msg">${esc(note)}</p>` : ''}</div>`);
+    el.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
+      const r = q.reasons.find((x) => x.id === b.dataset.r);
+      if (!r.good) { sfx('deny'); return step2(q.badNote); }
+      finish(q.goodNote);
+    }));
+  }
+  step1();
+}
+
+// 🔍 꼼꼼 장부 — 두 번 나간 줄 찾기
+function questLedger(el, q, ctx, finish) {
+  let tries = 0;
+  function render(note) {
+    ovSet(el, `<div class="panel2 quest">${qHead(q)}<p>${esc(q.intro)}</p>
+      <table class="ledger"><thead><tr><th>가게</th><th>지원 내용</th><th>지원금</th></tr></thead><tbody>
+      ${q.rows.map((r) => `<tr><td colspan="3" class="lg-cell"><button type="button" class="lg-row" data-row="${r.id}"><span>${esc(r.shop)}</span><span>${esc(r.what)}</span><span>🪙${r.coin}</span></button></td></tr>`).join('')}
+      </tbody></table>${note ? `<p class="plan-msg">${esc(note)}</p>` : '<p class="note2">이상한 줄을 눌러 보세요.</p>'}</div>`);
+    el.querySelectorAll('[data-row]').forEach((b) => b.addEventListener('click', () => {
+      const r = q.rows.find((x) => x.id === b.dataset.row);
+      if (r.dup) return finish();
+      tries++;
+      sfx('deny');
+      render(tries > 1 ? q.hint : '이 줄은 문제없어 보여요. 다시 찾아볼까요?');
+    }));
+  }
+  render();
+}
+
+// 🌉 새 다리를 놓을까? — 카드 모두 뒤집기 → 저울 → 결정
+function questBridge(el, q, ctx, finish) {
+  const open = new Set();
+  function render() {
+    const good = q.cards.filter((c) => c.side === 'good' && open.has(c.id)).reduce((s, c) => s + c.w, 0);
+    const cost = q.cards.filter((c) => c.side === 'cost' && open.has(c.id)).reduce((s, c) => s + c.w, 0);
+    const tilt = Math.max(-12, Math.min(12, (cost - good) * 3));
+    const all = open.size === q.cards.length;
+    ovSet(el, `<div class="panel2 quest">${qHead(q)}<p>${esc(q.intro)}</p>
+      <div class="scale2"><div class="beam" style="transform:rotate(${tilt}deg)"><span class="pan good">좋은 점 ${good}</span><span class="pan cost">비용 ${cost}</span></div><div class="post2"></div></div>
+      <div class="bcards">${q.cards.map((c) => `<button type="button" class="bcard ${open.has(c.id) ? 'open ' + c.side : ''}" data-c="${c.id}" ${open.has(c.id) ? 'disabled' : ''}>
+        ${open.has(c.id) ? `<b>${c.side === 'good' ? '👍 좋은 점' : '💸 비용'}</b><span>${esc(c.text)}</span><i>무게 ${c.w}</i>` : '<b>❓</b><span>뒤집어 보기</span>'}</button>`).join('')}</div>
+      ${all ? `<p>저울을 보고 정해요.</p><div class="qchoices">${q.choices.map((c) => `<button type="button" class="opt2" data-ch="${c.id}">${esc(c.label)}</button>`).join('')}</div>` : `<p class="note2">카드 ${q.cards.length - open.size}장을 더 뒤집어요.</p>`}</div>`);
+    el.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { open.add(b.dataset.c); sfx('next'); render(); }));
+    el.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => finish(q.note[b.dataset.ch])));
+  }
+  render();
+}
+
+// 📋 마을 게시판 — 붙일 종이 고르기(모두 공개)
+function questBoard(el, q, ctx, finish) {
+  const y = ctx.year;
+  const lit = [...new Set([...y.lit, ...y.autoLit])].filter((id) => BUILDINGS[id]).map((id) => BUILDINGS[id].name);
+  const facts = {
+    lit: lit.join('·') || '없음',
+    spent: `🪙${spent(y) - y.piggy}개`,
+    disaster: y.disaster && y.disaster.revealed ? `${DISASTERS[y.disaster.id].name} 복구에 🪙${y.disaster.cost}개${y.aid ? ` (나라 지원 🪙${y.aid})` : ''}` : '아직 없음',
+    debt: y.debtOut ? `🪙${y.debtOut}개 (내년에 갚아요)` : '없음',
+    brag: '우리 마을 최고!'
+  };
+  const pinned = new Set();
+  function render(note) {
+    ovSet(el, `<div class="panel2 quest">${qHead(q)}<p>${esc(q.intro)}</p>
+      <div class="papers">${q.papers.map((p) => `<button type="button" class="paper ${pinned.has(p.id) ? 'pinned' : ''}" data-p="${p.id}" aria-pressed="${pinned.has(p.id)}">
+        <b>${pinned.has(p.id) ? '📌 ' : ''}${esc(p.label)}</b><span>${esc(facts[p.id])}</span></button>`).join('')}</div>
+      ${note ? `<p class="plan-msg">${esc(note)}</p>` : ''}
+      <button type="button" class="btn" data-pin-ok>게시판에 붙이기 ▶</button></div>`);
+    el.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.p; if (pinned.has(id)) pinned.delete(id); else pinned.add(id); sfx('next'); render(); }));
+    el.querySelector('[data-pin-ok]').addEventListener('click', () => {
+      const missing = q.papers.filter((p) => p.need && !pinned.has(p.id));
+      if (pinned.has('brag')) { sfx('deny'); return render(q.bragNote); }
+      if (missing.length) { sfx('deny'); return render(q.missNote); }
+      finish();
+    });
+  }
+  render();
+}
+
+// ---- v2/quiz.js ----
+// 사전·사후 퀴즈 (기획서 v2 11장, 퀴즈은행.md) — 저장·전송 없음, 건너뛰기 가능
+
+// 사전 3문항 = 재정 / 사후 3문항 = 재정 1(사전과 다른 것) + 이번 재난 1 + 이번 테마 1
+function pickPreQuiz(rng) {
+  return rng.shuffle(QUIZ.filter((q) => q.kind === 'finance')).slice(0, 3);
+}
+
+function pickPostQuiz(rng, preIds, disasterId, themeId) {
+  const fin = rng.shuffle(QUIZ.filter((q) => q.kind === 'finance' && !preIds.includes(q.id)))[0];
+  const tag = disasterId ? DISASTERS[disasterId].quizTag : '공통';
+  const dis = QUIZ.filter((q) => q.kind === 'disaster' && q.tag === tag);
+  const dq = rng.shuffle(dis.length ? dis : QUIZ.filter((q) => q.kind === 'disaster' && q.tag === '공통'))[0];
+  const th = rng.shuffle(QUIZ.filter((q) => q.kind === 'theme' && q.tag === themeId))[0];
+  return [fin, dq, th].filter(Boolean);
+}
+
+// onDone(맞힌 수, 문항 수) — 건너뛰면 onDone(null)
+function runQuiz(list, title, onDone) {
+  let i = 0, score = 0;
+  const el = ovOpen('', 'ov-dim');
+  function ask() {
+    const q = list[i];
+    ovSet(el, `<div class="panel2 quiz1"><h2>${esc(title)} <small>${i + 1} / ${list.length}</small></h2>
+      <p class="q2">${esc(q.q)}</p>
+      <div class="qchoices">${q.choices.map((c, k) => `<button type="button" class="opt2" data-qa="${k}">${['①', '②', '③'][k]} ${esc(c)}</button>`).join('')}</div>
+      ${q.verified ? '' : '<p class="note2">※ 시범 문항(감수 전)</p>'}
+      ${i === 0 ? '<button type="button" class="btn ghost small2" data-q-skip>건너뛰기</button>' : ''}</div>`);
+    el.querySelectorAll('[data-qa]').forEach((b) => b.addEventListener('click', () => {
+      const ok = Number(b.dataset.qa) === q.answer;
+      if (ok) { score++; sfx('card'); } else sfx('deny');
+      ovSet(el, `<div class="panel2 quiz1"><h2>${ok ? '⭕ 정답!' : '❌ 아쉬워요'}</h2>
+        <p>정답: <b>${esc(q.choices[q.answer])}</b></p>${q.why ? `<p class="tip2">${esc(q.why)}</p>` : ''}
+        <button type="button" class="btn" data-q-next data-focus>${i < list.length - 1 ? '다음 문제 ▶' : '끝! ▶'}</button></div>`);
+      el.querySelector('[data-q-next]').addEventListener('click', () => {
+        i++;
+        if (i < list.length) ask(); else { ovClose(el); onDone(score, list.length); }
+      });
+    }));
+    const sk = el.querySelector('[data-q-skip]');
+    if (sk) sk.addEventListener('click', () => { ovClose(el); onDone(null, list.length); });
+  }
+  ask();
+}
+
+// ---- v2/finale.js ----
+// R3: 겨울 결산(세트 → 별) · 임명장/상장 · 결과지·숙제 카드 (기획서 v2 6·8장)
+
+const BADGE_IMG = { sprout: 'v2/badge/sprout', tree: 'v2/badge/tree', lighthouse: 'v2/badge/lighthouse', lighthouseStar: 'v2/badge/lighthouse_star' };
+
+function bnames(ids) {
+  return ids.map((id) => BUILDINGS[id].name).join('·');
+}
+
+// ctx: { game, year, specials(이번 해 퀘스트 id[]), totalAll(모든 해 기본+특수 별), onNext() }
+function showSettlement(ctx) {
+  const { game, year } = ctx;
+  const stars = settle(game, year);
+  const pIds = promiseIds(game.themeId, year.promise);
+  const p = PROMISES[year.promise];
+  const d = DISASTERS[year.disaster.id];
+  const sets = [
+    { key: 'promise', title: '약속 세트', cards: ['p:' + year.promise, ...pIds.map((id) => 'b:' + id)], got: stars.promise,
+      why: stars.promise ? `약속 「${p.name}」에 필요한 ${bnames(pIds)}에 모두 불을 켰어요.` : `약속한 ${bnames(pIds.filter((id) => !year.lit.has(id)))}에 불을 켜지 못했어요.`,
+      hint: '다음엔 약속한 곳부터 예산에 넣어 봐요.' },
+    { key: 'safety', title: '대비 세트', cards: needIds(game.themeId, year.disaster.id).filter((id) => !MUST_IDS.includes(id)).map((id) => 'b:' + id), got: stars.safety,
+      why: stars.safety ? `${d.name} 때 꼭 필요한 곳을 미리 켜 뒀어요.` : `${bnames(year.disaster.missing)}${josa2(BUILDINGS[year.disaster.missing[year.disaster.missing.length - 1] || 'fire'].name, '을', '를')} 미리 켜 두지 않아 급하게 켰어요.`,
+      hint: d.mode === 'surprise' ? '예측할 수 없는 재난일수록 평소 준비가 중요해요.' : '일기예보를 보고 미리 준비해 봐요.' },
+    { key: 'tomorrow', title: '알뜰 세트', cards: [], got: stars.tomorrow,
+      why: stars.tomorrow ? (year.fixedBy === 'aid' ? '새 빚 없이 마쳤어요. 큰 재난은 나라가 함께 도와줬어요.' : '빚 없이 1년을 마쳤어요.') : `🪙${year.debtOut} 빚이 생겼어요. 내년 예산이 줄어요.`,
+      hint: '저금통에 조금 남겨 두면 빌리지 않아도 돼요.' }
+  ];
+  const basic = starCount(stars);
+  const special = ctx.specials;
+  const allThree = basic === 3;
+  if (allThree) sfx('fanfare'); else sfx('star');
+  const el = ovOpen(`<div class="panel2 settle">
+    <h2>❄️ 결산 — ${year.index}년차 약속을 지켰나요?</h2>
+    <p class="note2">나라도 1년이 끝나면 약속대로 썼는지 확인해요. 이걸 <b>결산</b>이라고 해요.</p>
+    <div class="sets">${sets.map((s) => `<div class="set ${s.got ? 'got' : 'miss'}">
+      <div class="set-star">${s.got ? '⭐' : '☆'}</div>
+      <div class="set-body"><b>${s.title} → ${STAR_INFO[s.key].name}</b><span class="set-mean">${STAR_INFO[s.key].meaning}</span>
+      <span>${esc(s.why)}</span>${s.got ? '' : `<em>${esc(s.hint)}</em>`}
+      ${s.cards.length ? `<div class="set-cards">${s.cards.map((c) => cardHtml(c, { cls: 'tiny' })).join('')}</div>` : ''}</div></div>`).join('')}</div>
+    ${special.length ? `<div class="specials">${special.map((qid) => `<span class="sp">⭐ ${esc(QUESTS[qid].star)} <small>${esc(QUESTS[qid].work)}</small></span>`).join('')}</div>` : ''}
+    <p class="star-sum">올해 별: 기본 ${basic} + 특수 ${special.length} = <b>${basic + special.length}</b> · 지금까지 모은 별 <b>${ctx.totalAll + basic + special.length}</b></p>
+    ${allThree ? '<p class="title-banner2">🎆 별 3개! 빈이네 마을 믿음 이장님 🎆</p>' : ''}
+    <p class="note2">별은 마을 사람들의 믿음이에요. 돈으로 바뀌지 않아요.</p>
+    <button type="button" class="btn big" data-st-ok data-focus>수여식으로 ▶</button></div>`, 'ov-dim ov-scroll' + (allThree ? ' fireworks2' : ''));
+  el.querySelector('[data-st-ok]').addEventListener('click', () => { ovClose(el); ctx.onNext(basic, special.length); });
+}
+
+function certGrade(bestBasic, totalSpecial) {
+  if (bestBasic === 3 && totalSpecial >= 1) return 'gold';
+  if (bestBasic === 3) return 'mayor';
+  return 'basic';
+}
+
+function badgeOf(total) {
+  let b = null;
+  for (const x of BADGES) if (total >= x.min) b = x;
+  return b;
+}
+
+// 수여식 → 임명장(이름 입력 후 인쇄, 저장 안 함 — Q43)
+function showCeremony(ctx) {
+  const c = CERTS[ctx.grade];
+  const scene = assetUrl('v2/cert/ceremony');
+  sfx('fanfare');
+  const el = ovOpen(`<div class="panel2 ceremony">${scene ? `<img class="wide-img" src="${scene}" alt="">` : ''}
+    <h2>🎉 빈이네 마을 수여식</h2><p>나라미와 살림이가 ${esc(ctx.heroName)}에게 <b>${esc(c.sub)} ${esc(c.title)}</b>을 건네요!</p>
+    <button type="button" class="btn big" data-cer-ok data-focus>${esc(c.title)} 받기 ▶</button></div>`, 'ov-dim ov-scroll fireworks2');
+  el.querySelector('[data-cer-ok]').addEventListener('click', () => { ovClose(el); showCertificate(ctx); });
+}
+
+function showCertificate(ctx) {
+  const c = CERTS[ctx.grade];
+  const frame = assetUrl(c.frame);
+  const badge = ctx.badge ? assetUrl(BADGE_IMG[ctx.badge.id]) : null;
+  const today = new Date();
+  const date = `${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일`;
+  const el = ovOpen(`<div class="cert-wrap">
+    <div class="cert print-me" ${frame ? `style="background-image:url('${frame}')"` : ''}>
+      <div class="cert-in">
+        <h1>${esc(c.title)}</h1><p class="cert-sub">${esc(c.sub)}</p>
+        <p class="cert-name"><span id="cert-name-out">${esc(ctx.heroName)}</span></p>
+        <p class="cert-text">${esc(c.text)}</p>
+        <p class="cert-stars">⭐ 별 ${ctx.totalStars}개 · 🃏 카드 ${ctx.cards}장${ctx.badge ? ` · ${ctx.badge.emoji} ${esc(ctx.badge.name)} 배지` : ''}</p>
+        ${badge ? `<img class="cert-badge" src="${badge}" alt="">` : ''}
+        <p class="cert-date">${date}</p>
+        <p class="cert-from">빈이네 마을 (게임 속 임명장)</p>
+      </div></div>
+    <div class="cert-side no-print">
+      <label for="cert-name">임명장에 쓸 이름</label>
+      <input id="cert-name" type="text" maxlength="10" value="${esc(ctx.heroName)}" autocomplete="off" spellcheck="false">
+      <p class="note2">이름은 저장되지 않아요. 바꾸고 인쇄하면 돼요.</p>
+      <button type="button" class="btn" data-cert-print>🖨️ 인쇄하기</button>
+      <button type="button" class="btn ghost" data-cert-ok data-focus>결과지 보기 ▶</button></div></div>`, 'ov-dim ov-scroll ov-cert');
+  const inp = el.querySelector('#cert-name');
+  inp.addEventListener('input', () => { el.querySelector('#cert-name-out').textContent = inp.value.replace(/[<>]/g, ''); });
+  el.querySelector('[data-cert-print]').addEventListener('click', () => printEl(el));
+  el.querySelector('[data-cert-ok]').addEventListener('click', () => { ovClose(el); ctx.onNext(); });
+}
+
+function printEl(el) {
+  document.body.classList.add('printing');
+  el.classList.add('print-now');
+  window.print();
+  setTimeout(() => { document.body.classList.remove('printing'); el.classList.remove('print-now'); }, 500);
+}
+
+// 결과지 + 숙제 카드 + 퀴즈 결과 → 다음(한 해 더 / 끝)
+function showResult(ctx) {
+  const yrs = ctx.game.years;
+  const rows = yrs.map((y) => {
+    const d = DISASTERS[y.disaster.id];
+    const how = { piggy: '저금통으로 고쳤어요', off: '다른 불을 끄고 고쳤어요', debt: `돈을 빌렸어요(빚 🪙${y.debtOut})`, aid: `나라가 🪙${y.aid} 도와줬어요` }[y.fixedBy] || '-';
+    const lit = [...new Set([...y.lit, ...y.autoLit])].filter((id) => BUILDINGS[id]);
+    return `<tr><td>${y.index}년차</td><td>${PROMISES[y.promise].emoji} ${esc(PROMISES[y.promise].name)}</td><td>${esc(bnames(lit))}</td>
+      <td>${d.emoji} ${esc(d.name)} — ${how}</td><td>${y.stars ? ['promise', 'safety', 'tomorrow'].map((k) => (y.stars[k] ? '⭐' : '☆')).join('') : ''} ${(ctx.specialsByYear[y.index] || []).map(() => '🌟').join('')}</td></tr>`;
+  }).join('');
+  const q = ctx.quiz;
+  const quizLine = q.pre !== null || q.post !== null
+    ? `<p>🧠 퀴즈: 사전 ${q.pre === null ? '-' : q.pre + '/3'} → 사후 ${q.post === null ? '-' : q.post + '/' + q.postN}</p>` : '';
+  const canMore = yrs.length < 3;
+  const el = ovOpen(`<div class="sheet2 print-me">
+    <h2>💡 꺼진 불을 켜라 — 빈이네 마을 나라살림 결과지</h2>
+    <p class="note2">${new Date().toLocaleDateString('ko-KR')} · ${esc(THEMES[ctx.game.themeId].name)} · 꼬마 예산 지킴이 ${esc(ctx.heroName)} · 게임 속 금액은 가상이에요.</p>
+    <table><thead><tr><th>해</th><th>약속</th><th>켠 불</th><th>재난</th><th>별</th></tr></thead><tbody>${rows}</tbody></table>
+    <p>⭐ 모은 별 <b>${ctx.totalStars}</b>개 · 🃏 카드 <b>${ctx.cards}</b>장 ${ctx.badge ? `· ${ctx.badge.emoji} ${esc(ctx.badge.name)} 배지` : ''}</p>
+    ${quizLine}
+    ${yrs.length > 1 ? '<p class="note2">빚이 다음 해에 어떤 영향을 줬나요? 친구들과 이야기해 봐요.</p>' : ''}
+    <p><b>우리 반 한 줄 제안</b> <input class="wish2" type="text" maxlength="40" placeholder="나라 돈을 이렇게 쓰면 좋겠어요! (이름은 쓰지 마세요)"></p>
+    <div class="homework2"><b>🏠 집으로 가는 숙제 카드 — 부모님과 함께</b><ol>${HOMEWORK.map((h) => `<li>${h}</li>`).join('')}</ol></div>
+    <p class="credit3">그림: OpenAI 이미지 생성 AI(gpt-image-2.5)로 만들었어요. 음악: Pixabay Music·Kenney(CC0).</p>
+    <div class="row2 no-print">
+      <button type="button" class="btn ghost" data-rs-print>🖨️ 결과지 인쇄</button>
+      ${canMore ? `<button type="button" class="btn" data-rs-more>🎆 한 해 더 하기 (${yrs.length + 1}년차)</button>` : ''}
+      <button type="button" class="btn ${canMore ? 'ghost' : ''}" data-rs-end data-focus>처음 화면으로</button></div></div>`, 'ov-dim ov-scroll');
+  el.querySelector('[data-rs-print]').addEventListener('click', () => printEl(el));
+  const more = el.querySelector('[data-rs-more]');
+  if (more) more.addEventListener('click', () => { ovClose(el); ctx.onMore(); });
+  el.querySelector('[data-rs-end]').addEventListener('click', () => { ovClose(el); ctx.onEnd(); });
+}
+
+// ---- v2/teacher.js ----
+// R5: 교사 모드(#teacher) — 장마다 시간 안내·타이머, 모둠 별 집계표(새로고침하면 사라짐, 저장 안 함)
+
+const TCH = { el: null, chapter: '', start: 0, paused: 0, pauseAt: 0, timer: 0, tally: {} };
+// 장마다 권장 시간(분) — 기획서 v2 3-3 (튜토리얼 포함 봄 7 · 여름 6 · 가을 5 · 겨울 2)
+const TCH_MIN = { '처음 안내': 2, '🌸 봄': 7, '☀️ 여름': 6, '🍂 가을': 5, '❄️ 겨울': 2 };
+
+function teacherOn() {
+  return !!TCH.el;
+}
+
+function teacherInit() {
+  document.documentElement.classList.add('teacher');
+  const el = document.createElement('div');
+  el.className = 'tch';
+  el.innerHTML = `<b class="tch-ch">처음 안내</b> <span class="tch-t">0:00</span> / <span class="tch-goal">2분</span>
+    <button type="button" class="tch-btn" data-tch="pause" aria-label="타이머 멈춤/계속">⏸</button>
+    <button type="button" class="tch-btn" data-tch="tally" aria-label="모둠 별 집계표">📊</button>`;
+  document.body.appendChild(el);
+  TCH.el = el;
+  TCH.start = Date.now();
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tch]');
+    if (!b) return;
+    if (b.dataset.tch === 'pause') {
+      if (TCH.pauseAt) { TCH.paused += Date.now() - TCH.pauseAt; TCH.pauseAt = 0; b.textContent = '⏸'; } else { TCH.pauseAt = Date.now(); b.textContent = '▶'; }
+    } else showTally();
+  });
+  TCH.timer = setInterval(tchTick, 1000);
+}
+
+function teacherChapter(name) {
+  if (!TCH.el || TCH.chapter === name) return;
+  TCH.chapter = name;
+  TCH.start = Date.now();
+  TCH.paused = 0;
+  TCH.pauseAt = 0;
+  TCH.el.querySelector('.tch-ch').textContent = name;
+  TCH.el.querySelector('.tch-goal').textContent = (TCH_MIN[name] || 5) + '분';
+  tchTick();
+}
+
+function tchTick() {
+  if (!TCH.el) return;
+  const now = TCH.pauseAt || Date.now();
+  const sec = Math.max(0, Math.floor((now - TCH.start - TCH.paused) / 1000));
+  const t = TCH.el.querySelector('.tch-t');
+  t.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  TCH.el.classList.toggle('over', sec > (TCH_MIN[TCH.chapter] || 5) * 60);
+}
+
+function showTally() {
+  const rows = [1, 2, 3, 4, 5, 6, 7, 8];
+  const el = ovOpen(`<div class="panel2"><h2>📊 모둠 별 집계표 <small>새로고침하면 사라져요</small></h2>
+    <table class="tally"><thead><tr><th>모둠</th><th>기본 별</th><th>특수 별</th><th>재난 대처</th></tr></thead><tbody>
+    ${rows.map((n) => `<tr><td>${n}모둠</td><td><input type="number" min="0" max="9" data-k="${n}-b" value="${TCH.tally[n + '-b'] || ''}"></td>
+      <td><input type="number" min="0" max="12" data-k="${n}-s" value="${TCH.tally[n + '-s'] || ''}"></td>
+      <td><select data-k="${n}-f">${['', '저금통', '불 끄기', '빌리기', '나라 지원'].map((o) => `<option ${TCH.tally[n + '-f'] === o ? 'selected' : ''}>${o}</option>`).join('')}</select></td></tr>`).join('')}
+    </tbody></table><button type="button" class="btn" data-tl-close data-focus>닫기</button></div>`, 'ov-dim ov-scroll');
+  el.addEventListener('input', (e) => { const k = e.target.dataset.k; if (k) TCH.tally[k] = e.target.value; });
+  el.querySelector('[data-tl-close]').addEventListener('click', () => ovClose(el));
+}
+
+// ---- v2/app.js ----
+// 꺼진 불을 켜라! v2 — 처음 안내 → 봄(조사·카드) → 마을회관(약속·예산) → 여름(불 켜기·재난) → 가을(나라 일) → 겨울(결산·임명장) → 한 해 더
+
+const REDUCE_M = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const HASH = Object.fromEntries(location.hash.replace(/^#/, '').split('&').filter(Boolean).map((p) => { const [k, v] = p.split('='); return [k, v === undefined ? true : decodeURIComponent(v)]; }));
+const G = {
+  screen: 'cover', gender: 'boy', name: '', themeId: 'base',
+  game: null, year: null, season: 'spring', step: 'welcome',
+  found: new Set(), plan: new Set(), quests: [], questDoneYear: new Set(), questsEver: new Set(), specialsByYear: {},
+  cards: new Set(), totalStars: 0, bestBasic: 0, totalSpecial: 0,
+  album: albumLoad(), quiz: { pre: null, post: null, postN: 0, preIds: [] },
+  world: null, boardQueue: [], boardThen: null
+};
+const rootEl = document.getElementById('app');
+dialogMount(document.getElementById('dialog'), REDUCE_M);
+if (REDUCE_M) document.documentElement.classList.add('reduce-motion');
+ovSetHook((n) => { if (G.world) G.world.pause(n > 0); });
+if (HASH.teacher) teacherInit();
+
+// 대사에 주인공 이름 넣기: {name}, {nameYa}(한빛아 / 별하야)
+function talk(lines, cb, extra = {}) {
+  const n = G.name || '친구';
+  return say(lines, cb, { name: n, nameYa: n + josa2(n, '아', '야'), ...extra });
+}
+function targets() {
+  return themeBuildingIds(G.themeId);
+}
+function yearNo() {
+  return G.game ? G.game.years.length : 1;
+}
+function newGame() {
+  G.game = createGame({ seed: Number(HASH.seed) || randomSeed(), themeId: G.themeId });
+  G.year = startYear(G.game);
+}
+function addCard(cid) {
+  G.cards.add(cid);
+  if (!G.album.cards.includes(cid)) { G.album.cards.push(cid); albumSave(G.album); return true; }
+  return false;
+}
+function cardPop(cid, msg, cb) {
+  showCardPop(cid, msg, () => { refreshMap(); if (cb) cb(); }, REDUCE_M);
+}
+
+// ---------- 처음 안내 ----------
+function showCover() {
+  G.screen = 'cover';
+  music('opening');
+  teacherChapter('처음 안내');
+  const img = assetUrl('v2/cover/cover');
+  rootEl.className = 'v2 scr-cover';
+  rootEl.innerHTML = `<div class="cover2" ${img ? `style="background-image:url('${img}')"` : ''}>
+    <div class="cover2-title"><h1>💡 꺼진 불을 켜라!</h1><p>빈이네 마을 나라살림</p></div>
+    <div class="cover2-actions"><button type="button" class="btn big" data-go="start">시작하기 ▶</button>
+    ${G.album.cards.length ? `<button type="button" class="btn ghost" data-go="album">🃏 도감 보기 (${G.album.cards.length}장)</button>` : ''}</div>
+    <p class="credit2">그림: OpenAI 이미지 생성 AI로 만들었어요 · 음악: Pixabay Music·Kenney · 게임 속 금액은 가상이에요</p></div>`;
+}
+
+function showStory(i) {
+  G.screen = 'story';
+  const s = STORY[i];
+  const img = assetUrl(s.img);
+  rootEl.className = 'v2 scr-story';
+  rootEl.innerHTML = `<div class="story" ${img ? `style="background-image:url('${img}')"` : ''}>
+    <div class="story-dots">${STORY.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  talk([{ who: 'story', text: s.text }], () => (i < STORY.length - 1 ? showStory(i + 1) : showBoards(['about', 'howto'], showPick)));
+}
+
+function boardDef(key) {
+  return BOARDS[key] || BOARDS2[key];
+}
+
+function boardHtml(key) {
+  const b = boardDef(key);
+  let inner = `<h2>${fill(b.title, { year: yearNo() })}</h2>`;
+  if (b.rows) inner += `<div class="b-rows">${b.rows.map(([ic, h, t]) => `<div class="b-row"><span class="b-ic">${ic}</span><div><b>${h}</b><p>${t}</p></div></div>`).join('')}</div>`;
+  if (b.cols) inner += `<div class="b-cols">${b.cols.map(([ic, h, t], k) => `<div class="b-col"><span class="b-ic">${ic}</span><b>${k + 1}. ${h}</b><p>${t}</p></div>`).join('')}</div><p class="b-keys">${b.keys}</p><p class="b-time">⏱ ${b.time}</p>`;
+  if (b.goals) inner += `<ol class="b-goals">${b.goals.map((g) => `<li>${g}</li>`).join('')}</ol><p class="b-have">지금 모은 것: 🃏 카드 ${G.cards.size} · ⭐ 별 ${G.totalStars}</p><p class="b-next">다음 할 일: ${b.next}</p>`;
+  if (key === 'newyear') inner += newYearHtml();
+  const img = assetUrl(b.img);
+  return `<div class="board" ${img ? `style="background-image:url('${img}')"` : ''}><div class="board-in">${inner}</div></div>`;
+}
+
+function newYearHtml() {
+  const y = G.year;
+  const fx = y.effects.map((e) => `<li>${esc(BUILDINGS[e.id].name)} 불이 꺼졌어요 → ${esc(BUILDINGS[e.id].off)}${e.hurtsPrevPromise ? ' <b>(작년 약속에 필요했던 곳!)</b>' : ''}</li>`).join('');
+  return `<ul class="b-goals">
+    <li>지난해 별: ⭐ ${G.totalStars}개 모았어요</li>
+    <li>올해 나라 돈: 🪙<b>${y.budget}</b>${y.debtIn ? ` (작년에 빌린 🪙${y.debtIn}을 갚았어요)` : ''}</li>
+    ${fx ? `<li>돈이 모자라 랜덤으로 꺼진 불:<ul>${fx}</ul></li>` : '<li>작년에 켠 불은 그대로 켜져 있어요.</li>'}
+  </ul><p class="b-next">다음 할 일: 마을회관에서 올해 약속과 예산을 정해요.</p>`;
+}
+
+function showBoards(keys, then) {
+  G.screen = 'board';
+  G.boardQueue = keys.slice();
+  G.boardThen = then;
+  music('opening');
+  nextBoard();
+}
+function nextBoard() {
+  const key = G.boardQueue.shift();
+  if (!key) return G.boardThen();
+  rootEl.className = 'v2 scr-board';
+  const last = !G.boardQueue.length;
+  rootEl.innerHTML = `${boardHtml(key)}<div class="board-actions">
+    ${!last ? '<button type="button" class="btn ghost" data-go="skipBoards">건너뛰기</button>' : ''}
+    <button type="button" class="btn" data-go="nextBoard">${last ? '시작! ▶' : '다음 ▶'}</button></div>`;
+  rootEl.querySelector('[data-go="nextBoard"]').focus();
+  return undefined;
+}
+
+function showPick() {
+  G.screen = 'pick';
+  rootEl.className = 'v2 scr-pick';
+  const card = (g, label) => {
+    const img = assetUrl(`v2/player/${g}_front`);
+    return `<button type="button" class="pick" data-go="pick" data-g="${g}">${img ? `<img src="${img}" alt="">` : `<span class="pick-ph">${g === 'boy' ? '👦' : '👧'}</span>`}<b>${label}</b></button>`;
+  };
+  rootEl.innerHTML = `<div class="pick-wrap"><h2>꼬마 예산 지킴이를 골라요</h2><div class="picks">${card('boy', '남자 어린이')}${card('girl', '여자 어린이')}</div></div>`;
+}
+
+function showName() {
+  G.screen = 'name';
+  rootEl.className = 'v2 scr-pick';
+  const list = NAMES[G.gender];
+  const img = assetUrl(`v2/player/${G.gender}_front`);
+  rootEl.innerHTML = `<div class="pick-wrap"><h2>꼬마 예산 지킴이의 이름은?</h2>
+    <div class="name-row">${img ? `<img class="name-img" src="${img}" alt="">` : ''}
+      <div class="name-box">
+        <input id="hero-name" type="text" maxlength="6" value="${esc(list[0][0])}" autocomplete="off" spellcheck="false" aria-label="주인공 이름">
+        <div class="name-chips">${list.map(([n, m]) => `<button type="button" class="name-chip" data-go="nameChip" data-n="${esc(n)}">${esc(n)}<small>${esc(m)}</small></button>`).join('')}</div>
+        <p class="name-note">추천 이름을 고르거나 직접 써도 돼요(6자까지). 이름은 저장되지 않아요.</p>
+        <button type="button" class="btn big" data-go="nameOk">이 이름으로 시작 ▶</button>
+      </div></div></div>`;
+  rootEl.querySelector('#hero-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); GO.nameOk(); } });
+}
+
+// 사전 퀴즈(건너뛰기 가능) → 봄
+function preQuiz() {
+  const list = pickPreQuiz(G.game.rng);
+  G.quiz.preIds = list.map((q) => q.id);
+  runQuiz(list, '🧠 시작 전 퀴즈', (score) => { G.quiz.pre = score; springStart(); });
+}
+
+function springStart() {
+  G.season = 'spring';
+  teacherChapter('🌸 봄');
+  showBoards(['spring'], showMap);
+}
+
+// ---------- 지도 ----------
+const SEASON_LABEL = { spring: '🌸 봄', summer: '☀️ 여름', autumn: '🍂 가을', winter: '❄️ 겨울' };
+
+function goalText() {
+  const t = targets();
+  if (G.season === 'spring' && G.step === 'collect') return `꺼진 건물 조사 <b>${G.found.size}/${t.length}</b>`;
+  if (G.season === 'spring' && G.step === 'plan') return '<b>마을회관</b>에서 약속·예산 정하기';
+  if (G.season === 'spring') return '<b>마을회관</b>으로 가요';
+  if (G.season === 'summer') {
+    const n = [...G.plan].filter((id) => !isLitB(id)).length;
+    return n ? `계획한 불 켜기 <b>${G.plan.size - n}/${G.plan.size}</b>` : '<b>마을회관</b>에서 1년 시작';
+  }
+  if (G.season === 'autumn') {
+    const n = G.quests.filter((q) => !G.questDoneYear.has(q)).length;
+    return n ? `나라 일 <b>${G.quests.length - n}/${G.quests.length}</b>` : '<b>마을회관</b>으로 가요';
+  }
+  return '<b>마을회관</b>에서 결산';
+}
+
+function hudHtml() {
+  const money = G.season === 'summer' || (G.season !== 'spring' && G.year && G.year.promise)
+    ? `<span class="hud-money" title="남은 나라 돈">🪙 ${left(G.year)}<small>/${G.year.budget}</small> 🐷 ${G.year.piggy}</span>` : '';
+  return `<div class="hud">
+    <span class="hud-season">${SEASON_LABEL[G.season]}${yearNo() > 1 ? ` <small>${yearNo()}년차</small>` : ''}</span>
+    <span class="hud-name">🙂 ${esc(G.name || '친구')}</span>
+    <span class="hud-goal">🎯 ${goalText()}</span>${money}
+    <button type="button" class="hud-btn hud-cards" data-go="album" aria-label="카드 도감">🃏 ${G.cards.size}</button>
+    <span class="hud-stars" title="모은 별">⭐ ${G.totalStars}</span>
+    <button type="button" class="hud-btn" data-go="big" aria-label="글자 크게">가+</button>
+    <button type="button" class="hud-btn" data-go="sound" aria-label="소리 켜기/끄기">${soundOn() ? '🔊' : '🔇'}</button>
+    <button type="button" class="hud-btn" data-go="help" aria-label="도움말">❓</button></div>`;
+}
+
+function isLitB(id) {
+  if (!targets().includes(id)) return true;
+  if (G.season === 'spring' && yearNo() === 1) return false;
+  return G.year.lit.has(id) || G.year.autoLit.has(id);
+}
+
+function showMap() {
+  G.screen = 'map';
+  teacherChapter(SEASON_LABEL[G.season]);
+  music(G.season === 'autumn' || G.season === 'winter' ? 'village2' : 'village');
+  rootEl.className = 'v2 scr-map';
+  rootEl.innerHTML = `${hudHtml()}<div class="world"></div>`;
+  if (G.world) G.world.destroy();
+  const greet = G.season === 'spring' && G.step === 'welcome';
+  if (greet) G.step = 'walk';
+  G.world = createWorld(rootEl.querySelector('.world'), {
+    mapId: G.themeId, gender: G.gender, reduce: REDUCE_M, name: G.name,
+    guideTargets: () => eventIds(),
+    isLit: (id) => isLitB(id),
+    isEvent: (id) => eventIds().includes(id),
+    npcHappy: () => G.season !== 'spring',
+    onInteract: interact,
+    onMoved: (d) => { if (G.step === 'walk' && d > 140) { G.step = 'goHall'; refreshMap(); talk(LINES.walked); } }
+  });
+  if (greet) talk(LINES.welcome);
+}
+
+// 지금 반짝이고 화살표가 가리킬 곳
+function eventIds() {
+  const s = G.season, st = G.step;
+  if (s === 'spring') {
+    if (st === 'collect') return targets().filter((id) => !G.found.has(id));
+    return ['walk', 'goHall', 'return', 'plan'].includes(st) ? ['hall'] : [];
+  }
+  if (s === 'summer') {
+    const todo = [...G.plan].filter((id) => !isLitB(id));
+    return todo.length ? todo : ['hall'];
+  }
+  if (s === 'autumn') {
+    const todo = G.quests.filter((q) => !G.questDoneYear.has(q)).map((q) => QUESTS[q].place);
+    return todo.length ? todo : ['hall'];
+  }
+  return ['hall'];
+}
+
+function refreshMap() {
+  if (G.screen !== 'map') return;
+  const hud = rootEl.querySelector('.hud');
+  if (hud) hud.outerHTML = hudHtml();
+  if (G.world) G.world.refresh();
+}
+
+function interact(id) {
+  if (dialogOpen() || ovCount()) return undefined;
+  if (id.startsWith('npc:')) return talk(LINES.npc[id.slice(4)] || []);
+  if (id === 'hall') return hallTalk();
+  if (G.season === 'spring') return springInteract(id);
+  if (G.season === 'summer') return summerInteract(id);
+  if (G.season === 'autumn') return autumnInteract(id);
+  return talk(LINES2.notNow);
+}
+
+function springInteract(id) {
+  if (!targets().includes(id)) return talk(LINES2.questLater);
+  const b = BUILDINGS[id];
+  if (yearNo() > 1) return talk(isLitB(id) ? LINES2.litAlready : [{ who: 'narami', text: `${b.name}는 지금 꺼져 있어. 마을회관에서 예산을 짤 때 다시 켤지 정하자.` }], null, { bname: b.name, on: b.on });
+  if (G.found.has(id)) return talk([{ who: 'narami', text: `${b.name}는 이미 조사했어. 불은 여름에 나라 돈으로 켤 수 있어.` }]);
+  if (G.step !== 'collect') return talk([{ who: 'narami', text: '먼저 반짝이는 마을회관으로 가 볼까?' }]);
+  const f = FUNDS[b.fund];
+  return talk([
+    { who: 'narami', text: `${fill(FIND_TEXT.head, { name: b.name })} ${b.off}` },
+    { who: 'narami', text: fill(FIND_TEXT.fund, { fund: `${f.shape} ${f.label}`, note: f.note }) }
+  ], () => {
+    G.found.add(id);
+    addCard('b:' + id);
+    cardPop('b:' + id, fill(FIND_TEXT.card, { name: b.name }), () => {
+      if (G.found.size === targets().length) { G.step = 'return'; refreshMap(); talk(LINES.allFound); }
+    });
+  });
+}
+
+function summerInteract(id) {
+  if (!targets().includes(id)) return talk(LINES2.questLater);
+  const b = BUILDINGS[id];
+  const v = { bname: b.name, on: b.on, cost: costOf(id) };
+  if (isLitB(id)) return talk(LINES2.litAlready, null, v);
+  if (!G.plan.has(id)) return talk(LINES2.unplanned, null, v);
+  const r = lightBuilding(G.game, G.year, id);
+  if (!r.ok) return talk([{ who: 'narami', text: '나라 돈이 모자라서 켤 수 없어.' }]);
+  sfx('light');
+  refreshMap();
+  if (G.world) G.world.flash(id);
+  return talk(LINES2.light, null, v);
+}
+
+function autumnInteract(id) {
+  const qid = G.quests.find((q) => QUESTS[q].place === id && !G.questDoneYear.has(q));
+  if (!qid) return talk(targets().includes(id) && isLitB(id) ? LINES2.litAlready : LINES2.notNow, null, { bname: (BUILDINGS[id] || {}).name, on: (BUILDINGS[id] || {}).on });
+  return runQuest(qid, { year: G.year, game: G.game, onDone: questDone });
+}
+
+function questDone(qid) {
+  G.questDoneYear.add(qid);
+  G.questsEver.add(qid);
+  (G.specialsByYear[G.year.index] = G.specialsByYear[G.year.index] || []).push(qid);
+  addCard('n:' + qid);
+  cardPop('n:' + qid, `🏛️ 금빛 「${esc(QUESTS[qid].work)}」 카드를 얻었어요!`, () => {
+    if (G.quests.every((q) => G.questDoneYear.has(q))) talk(LINES2.questAllDone);
+  });
+}
+
+// ---------- 마을회관 ----------
+function hallTalk() {
+  const s = G.season, st = G.step;
+  if (s === 'spring') {
+    if (st === 'collect') return talk(LINES.hallAgain, null, { left: targets().length - G.found.size });
+    if (st === 'return' || st === 'plan') return promiseFlow();
+    return talk(LINES.hall, () => { G.step = 'collect'; refreshMap(); sfx('open'); });
+  }
+  if (s === 'summer') {
+    const n = [...G.plan].filter((id) => !isLitB(id)).length;
+    return talk(n ? LINES2.summerHallLeft : LINES2.summerHallDone, (next) => { if (next === 'start') startDisaster(); }, { left: n });
+  }
+  if (s === 'autumn') {
+    if (G.quests.every((q) => G.questDoneYear.has(q))) return winterStart();
+    return talk([{ who: 'narami', text: '아직 나라 일이 남았어. 반짝이는 곳으로 가 봐.' }]);
+  }
+  return talk(LINES2.winterHall, settlement);
+}
+
+// 약속 고르기 → (예보) → 예산 짜기 → 여름
+function promiseFlow() {
+  talk(yearNo() > 1 ? LINES2.promiseAgain : LINES2.promiseAsk, () => showPromisePick(G.themeId, (pid) => {
+    setPromise(G.game, G.year, pid, DISASTERS[HASH.event] ? HASH.event : undefined);
+    addCard('p:' + pid);
+    cardPop('p:' + pid, `📜 「${esc(PROMISES[pid].name)}」 약속 카드를 얻었어요!`, () => {
+      const d = DISASTERS[G.year.disaster.id];
+      const afterForecast = () => talk(LINES2.planIntro, () => showPlan(G.game, G.year, G.found, (plan) => {
+        G.plan = plan;
+        talk(LINES2.planDone, summerStart);
+      }), { budget: G.year.budget });
+      if (d.mode === 'forecast') {
+        const marks = forecastMarks(G.game, G.year).map((id) => BUILDINGS[id].name).join('·') || '🔒 꼭 필요한 곳';
+        talk(LINES2.forecast, afterForecast, { forecast: d.forecast, need: marks });
+      } else afterForecast();
+    });
+  }));
+}
+
+function summerStart() {
+  G.season = 'summer';
+  G.step = 'light';
+  teacherChapter('☀️ 여름');
+  showBoards(['summer'], () => { showMap(); talk(LINES2.mustLit); });
+}
+
+function startDisaster() {
+  runDisaster({
+    game: G.game, year: G.year, reduce: REDUCE_M,
+    refresh: refreshMap, music, addCard, cardPop: (cid, msg, cb) => cardPop(cid, msg, cb),
+    onDone: autumnStart
+  });
+}
+
+function autumnStart() {
+  G.season = 'autumn';
+  G.step = 'quest';
+  G.questDoneYear = new Set();
+  const fresh = G.game.rng.shuffle(QUEST_ORDER.filter((q) => !G.questsEver.has(q)));
+  const again = G.game.rng.shuffle(QUEST_ORDER.filter((q) => G.questsEver.has(q)));
+  G.quests = HASH.quests && yearNo() === 1 ? HASH.quests.split(',') : [...fresh, ...again].slice(0, 2);
+  teacherChapter('🍂 가을');
+  showBoards(['autumn'], () => { showMap(); talk(LINES2.autumn); });
+}
+
+function winterStart() {
+  G.season = 'winter';
+  G.step = 'settle';
+  teacherChapter('❄️ 겨울');
+  showBoards(['winter'], showMap);
+}
+
+// ---------- 겨울: 결산 → 수여식 → 임명장 → (사후 퀴즈) → 결과지 ----------
+function settlement() {
+  const specials = G.specialsByYear[G.year.index] || [];
+  showSettlement({
+    game: G.game, year: G.year, specials, totalAll: G.totalStars,
+    onNext: (basic, sp) => {
+      G.totalStars += basic + sp;
+      G.totalSpecial += sp;
+      G.bestBasic = Math.max(G.bestBasic, basic);
+      const badge = badgeOf(G.totalStars);
+      G.album.bestStars = Math.max(G.album.bestStars, G.totalStars);
+      if (badge && !G.album.badges.includes(badge.id)) G.album.badges.push(badge.id);
+      albumSave(G.album);
+      refreshMap();
+      showCeremony({
+        grade: certGrade(G.bestBasic, G.totalSpecial), heroName: G.name, totalStars: G.totalStars, cards: G.cards.size, badge,
+        onNext: () => {
+          if (G.quiz.post === null && !G.quiz.postAsked) {
+            G.quiz.postAsked = true;
+            const list = pickPostQuiz(G.game.rng, G.quiz.preIds, G.year.disaster.id, G.themeId);
+            return runQuiz(list, '🧠 마무리 퀴즈', (score, n) => { G.quiz.post = score; G.quiz.postN = n; result(badge); });
+          }
+          return result(badge);
+        }
+      });
+    }
+  });
+}
+
+function result(badge) {
+  showResult({
+    game: G.game, heroName: G.name, totalStars: G.totalStars, cards: G.cards.size, badge,
+    specialsByYear: G.specialsByYear, quiz: G.quiz,
+    onMore: nextYear, onEnd: () => { G.album.plays += 1; albumSave(G.album); resetAll(); showCover(); }
+  });
+}
+
+function nextYear() {
+  G.year = startYear(G.game);
+  G.season = 'spring';
+  G.step = 'plan';
+  G.plan = new Set();
+  teacherChapter('🌸 봄');
+  showBoards(['newyear'], () => { showMap(); talk([{ who: 'narami', text: `${yearNo()}년차가 시작됐어! 마을회관에서 올해 약속과 예산을 정하자.` }]); });
+}
+
+function resetAll() {
+  if (G.world) { G.world.destroy(); G.world = null; }
+  Object.assign(G, { game: null, year: null, season: 'spring', step: 'welcome', found: new Set(), plan: new Set(), quests: [], questDoneYear: new Set(),
+    questsEver: new Set(), specialsByYear: {}, cards: new Set(), totalStars: 0, bestBasic: 0, totalSpecial: 0,
+    quiz: { pre: null, post: null, postN: 0, preIds: [] } });
+}
+
+function showHelp() {
+  const el = document.createElement('div');
+  el.className = 'helpov';
+  el.innerHTML = `${boardHtml('howto')}<div class="board-actions"><button type="button" class="btn" data-go="helpClose">닫기</button></div>`;
+  document.body.appendChild(el);
+  G.help = el;
+  if (G.world) G.world.pause(true);
+}
+
+// ---------- 입력 ----------
+const GO = {
+  start() { soundInit(); resetAll(); showStory(0); },
+  nextBoard() { sfx('next'); nextBoard(); },
+  skipBoards() { G.boardQueue = []; nextBoard(); },
+  pick(el) { G.gender = el.dataset.g; sfx('open'); showName(); },
+  nameChip(el) { const i = rootEl.querySelector('#hero-name'); if (i) { i.value = el.dataset.n; i.focus(); } },
+  nameOk() {
+    const i = rootEl.querySelector('#hero-name');
+    const v = (i ? i.value : '').replace(/[<>&"']/g, '').trim().slice(0, 6);
+    if (!v) { sfx('deny'); if (i) i.focus(); return; }
+    G.name = v;
+    sfx('open');
+    newGame();
+    preQuiz();
+  },
+  sound(el) { const on = soundToggle(); el.textContent = on ? '🔊' : '🔇'; },
+  big() { document.documentElement.classList.toggle('big'); if (G.world) G.world.refresh(); },
+  album() { showAlbum(G.album, G.themeId, () => {}); },
+  help() { showHelp(); },
+  helpClose() { if (G.help) G.help.remove(); G.help = null; if (G.world) G.world.pause(ovCount() > 0); }
+};
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-go]');
+  if (el && GO[el.dataset.go]) GO[el.dataset.go](el);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'NumpadEnter') return;
+  const ae = document.activeElement;
+  if (ae && (ae.tagName === 'BUTTON' || ae.tagName === 'INPUT' || ae.tagName === 'SELECT') && !dialogOpen()) return;
+  if (dialogOpen()) { e.preventDefault(); dialogAdvance(); return; }
+  const top = ovTop();
+  if (top) { const f = top.querySelector('[data-focus]'); if (f) { e.preventDefault(); f.click(); } return; }
+  if (G.screen === 'map' && G.world) { e.preventDefault(); G.world.interactNear(); }
+});
+
+// ---------- 바로가기(시연·캡처·테스트) ----------
+// #map=boy|girl [&collect] [&found=N] · #jump=hall|summer|autumn|winter · #event=quake · #seed=7 · #quests=mailbox,ledger · #board=… · #pick · #name=boy · #teacher
+function jumpTo(where) {
+  targets().forEach((id) => { G.found.add(id); addCard('b:' + id); });
+  if (where === 'hall') { G.step = 'return'; return showMap(); }
+  setPromise(G.game, G.year, 'learn', DISASTERS[HASH.event] ? HASH.event : undefined);
+  G.plan = new Set(targets().filter((id) => ['bus', 'lib', 'lamp'].includes(id)));
+  if (where === 'summer') { G.season = 'summer'; G.step = 'light'; return showMap(); }
+  G.plan.forEach((id) => lightBuilding(G.game, G.year, id));
+  G.season = 'summer';
+  if (where === 'ready') { G.step = 'ready'; return showMap(); }
+  // 재난을 저금통·남은 돈으로 해결한 것으로
+  revealDisaster(G.game, G.year);
+  if (!fixByPiggy(G.year).ok) fixByDebt(G.year);
+  if (where === 'autumn') { G.season = 'autumn'; G.step = 'quest'; G.quests = HASH.quests ? HASH.quests.split(',') : ['mailbox', 'ledger']; return showMap(); }
+  G.season = 'winter';
+  G.step = 'settle';
+  return showMap();
+}
+
+(function boot() {
+  const o = HASH;
+  if (o.map || o.jump) {
+    G.gender = o.map === 'girl' ? 'girl' : 'boy';
+    G.name = NAMES[G.gender][0][0];
+    newGame();
+    if (o.jump) return jumpTo(o.jump);
+    G.step = o.collect ? 'collect' : 'welcome';
+    if (o.found) targets().slice(0, Number(o.found)).forEach((id) => { G.found.add(id); addCard('b:' + id); });
+    return showMap();
+  }
+  if (o.board) return showBoards([o.board], showCover);
+  if (o.pick) return showPick();
+  if (o.name) { G.gender = o.name === 'girl' ? 'girl' : 'boy'; return showName(); }
+  return showCover();
+}());
+
+})();
+</script>
+</body>
+</html>

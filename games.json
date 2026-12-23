@@ -364,6 +364,20 @@
       }
     },
     {
+      "slug": "light-on-village",
+      "title": "꺼진 불을 켜라!",
+      "emoji": "💡",
+      "color": "#e8661c",
+      "category": "learn",
+      "genre": "배움",
+      "summary": "꼬마 예산 지킴이가 되어 빈이네 마을을 걸으며 꺼진 불을 찾고, 예산을 짜서 다시 켜요. 재난도 막고 1년이 끝나면 별로 약속을 확인해요. 2026 대국민 재정교육 아이디어 공모전 출품작.",
+      "source": "../../spark project/gongmojeon/대국민 재정교육 아이디어 공모전/20_아이_박규빈/game/dist/web",
+      "files": ["index.html", "assets"],
+      "replace": {
+        ".w-pad { position: absolute; left: 18px; bottom: 18px;": ".w-pad { position: absolute; left: 18px; bottom: 60px;"
+      }
+    },
+    {
       "slug": "newcar-news",
       "title": "신차 출시 소식",
       "emoji": "🚗",
